@@ -1,47 +1,30 @@
 # Flatstack and PHPUnit: the walls to a native run
 
-The turbocov comparison leaves the bytecode engine idle. The commonmark suite
-passes whole on the interpreter in minutes, where php with turbocov finishes in
-seconds. This document records what the engine needs before it can run that
-suite natively. It follows a probe, run on a checkout at `c59079b7`, that
-turns `flatstack` on for the local PHPUnit suite and compiles every file the
-suite loads.
+The turbocov comparison leaves the bytecode engine idle. The commonmark suite passes whole on the interpreter in minutes, where php with turbocov finishes in seconds. This document records what the engine needs before it can run that suite natively. It follows a probe, run on a checkout at `c59079b7`, that turns `flatstack` on for the local PHPUnit suite and compiles every file the suite loads.
 
 ## The probe
 
-`phpx/bench/turbocov/phpx-flatstack.yml` is a copy of the benchmark's
-`phpx.yml` with `flatstack.enabled` set. The suite starts at `launcher.php`.
-The probe uses that entrypoint and one test file:
+`phpx/bench/turbocov/phpx-flatstack.yml` is a copy of the benchmark's `phpx.yml` with `flatstack.enabled` set. The suite starts at `launcher.php`. The probe uses that entrypoint and one test file:
 
 ```sh
 cd phpx/testdata/phpunit
 phpx -f ../../bench/turbocov/phpx-flatstack.yml run launcher.php tests/ATest.php
 ```
 
-The run prints the interpreter's report, `OK (1 test, 1 assertion)`. Flatstack
-changes no output and takes no share of the work, for the reason in the first
-wall below.
+The run prints the interpreter's report, `OK (1 test, 1 assertion)`. Flatstack changes no output and takes no share of the work, for the reason in the first wall below.
 
-The test file alone declares the test class, so `lint --flatstack` reads the
-compiler verdict for it. The command calls `flatstack.Supports`, which calls
-`engine.Compile` and returns its error:
+The test file alone declares the test class, so `lint --flatstack` reads the compiler verdict for it. The command calls `flatstack.Supports`, which calls `engine.Compile` and returns its error:
 
 ```text
 $ phpx lint --flatstack tests/ATest.php
 | FAIL   | ATest.php | 1 | [flatstack unsupported] flatstack: class.ATest: unsupported extends |
 ```
 
-A run falls back to the interpreter on that error by contract. A run prints
-no verdict. `lint --flatstack` is how to read it.
+A run falls back to the interpreter on that error by contract. A run prints no verdict. `lint --flatstack` is how to read it.
 
 ## The first wall: the engine sees one file
 
-`Runtime.Run` asks `rt.flat` about the entrypoint alone
-(`runner/runner.go:72`). `includeFile` parses an included program, hoists it
-and runs it with `rt.exec` (`runner/runner_load.go:139`), and never calls
-`runFlat`. A precompile pass fills `ExprCache` with flat bytecode
-(`runner/precompiler.go:126`), and `includeFile` does not read it either. Only
-`runFlat` reads the flat cache.
+`Runtime.Run` asks `rt.flat` about the entrypoint alone (`runner/runner.go:72`). `includeFile` parses an included program, hoists it and runs it with `rt.exec` (`runner/runner_load.go:139`), and never calls `runFlat`. A precompile pass fills `ExprCache` with flat bytecode (`runner/precompiler.go:126`), and `includeFile` does not read it either. Only `runFlat` reads the flat cache.
 
 The ATest run measures the split:
 
@@ -52,26 +35,13 @@ The ATest run measures the split:
 | distinct files loaded             |   396 |
 | loaded files the compiler rejects |   289 |
 
-PHPUnit stays on the interpreter even if every file below compiles. Closing
-the language walls is necessary and not enough: `includeFile` has to run an
-included program through the same engine selection `Run` makes.
+PHPUnit stays on the interpreter even if every file below compiles. Closing the language walls is necessary and not enough: `includeFile` has to run an included program through the same engine selection `Run` makes.
 
-The work is larger than a call swap. An included program runs in the caller's
-scope, returns a value from the include and answers `*_once` on the resolved
-path. The flat VM runs a top-level frame. The frame has to seed from the
-caller scope and write back when the include ends. Factor the engine
-selection out of `Run` into one helper, pass the caller scope to it, and call it
-from `includeFile`.
+The work is larger than a call swap. An included program runs in the caller's scope, returns a value from the include and answers `*_once` on the resolved path. The flat VM runs a top-level frame. The frame has to seed from the caller scope and write back when the include ends. Factor the engine selection out of `Run` into one helper, pass the caller scope to it, and call it from `includeFile`.
 
 ## The language walls
 
-The probe parses every file the ATest run loads and calls `engine.Compile` on
-each. Of the 396 files, 289 fail. The compiler stops at the first rejected
-node. It builds the class table before it walks a method body. A declaration
-check hides every body wall in the same file. The first table
-reports the census of declaration features across the loaded tree; the second
-reports body walls seen after the probe neutralizes the declaration checks.
-Both counts are floors.
+The probe parses every file the ATest run loads and calls `engine.Compile` on each. Of the 396 files, 289 fail. The compiler stops at the first rejected node. It builds the class table before it walks a method body. A declaration check hides every body wall in the same file. The first table reports the census of declaration features across the loaded tree; the second reports body walls seen after the probe neutralizes the declaration checks. Both counts are floors.
 
 ### Declaration walls
 
@@ -99,29 +69,16 @@ Both counts are floors.
 
 ## What is not a wall
 
-Traits do not appear in this run: the loaded tree declares none. The compiler
-refuses one. Destructors do not appear either. The parser rewrites an
-enum into a class before `Compile` sees it (`parser/phpx_enum.go`). The
-compiler checks a class contract without inheriting a member from it, which
-PHPUnit's interfaces allow. Casts, `switch`, nested loops, closures and
-first-class callables already compile.
+Traits do not appear in this run: the loaded tree declares none. The compiler refuses one. Destructors do not appear either. The parser rewrites an enum into a class before `Compile` sees it (`parser/phpx_enum.go`). The compiler checks a class contract without inheriting a member from it, which PHPUnit's interfaces allow. Casts, `switch`, nested loops, closures and first-class callables already compile.
 
-The probe found no wrong answer from the engine. Every rejection above names a
-form the compiler declines as unsupported, and `docs/flatstack.md` lists most
-of them. No fixture pins a defect, because the engine answers every program it
-accepts correctly.
+The probe found no wrong answer from the engine. Every rejection above names a form the compiler declines as unsupported, and `docs/flatstack.md` lists most of them. No fixture pins a defect, because the engine answers every program it accepts correctly.
 
 ## The order to close them
 
-1. Compile included files (the first wall). Without it the language work
-   changes no wall-clock result.
-2. Flatten the class table: `extends`, traits, promotion and `abstract` in one
-   change, since all four come from the same hoist.
+1. Compile included files (the first wall). Without it the language work changes no wall-clock result.
+2. Flatten the class table: `extends`, traits, promotion and `abstract` in one change, since all four come from the same hoist.
 3. Enforce property visibility and `readonly` writes.
 4. Unpack arguments and bind named ones.
-5. The small forms: `try`/`finally`, nested declarations, the two `unset`
-   shapes, `continue` with a level, `func_get_args`, and constructors.
+5. The small forms: `try`/`finally`, nested declarations, the two `unset` shapes, `continue` with a level, `func_get_args`, and constructors.
 
-The benchmark to rerun after each step is
-`phpx/bench/turbocov/run.sh` with `PHPX=1`, and the per-file verdict is
-`phpx lint --flatstack <file>`.
+The benchmark to rerun after each step is `phpx/bench/turbocov/run.sh` with `PHPX=1`, and the per-file verdict is `phpx lint --flatstack <file>`.

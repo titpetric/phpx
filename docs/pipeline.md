@@ -48,35 +48,20 @@ The shared release skill builds through docker and names one tag. `release:notes
 
 ## The supply chain
 
-`sca:vuln` runs `govulncheck` over the module and fails on a vulnerability the
-binary reaches. `ci:daily` runs it ahead of `deploy`. A nightly image then does
-not publish a reachable advisory. The command names the tool version. The job
-runs it through `go run`, which leaves the module's own requirements alone.
+`sca:vuln` runs `govulncheck` over the module and fails on a vulnerability the binary reaches. `ci:daily` runs it ahead of `deploy`. A nightly image then does not publish a reachable advisory. The command names the tool version. The job runs it through `go run`, which leaves the module's own requirements alone.
 
-An SBOM describes one artifact. This repository publishes two, a static binary
-and a container image, and each takes its document from the build that produced
-it.
+An SBOM describes one artifact. This repository publishes two, a static binary and a container image, and each takes its document from the build that produced it.
 
-`scripts/release.sh` writes a CycloneDX document beside every binary it builds.
-The document reads the build metadata inside the binary. It names the modules
-the linker kept and the Go version that built it. A module the source tree never
-links stays out. A release holds one document per binary,
-`<name>-<goos>-<goarch>.cdx.json`. The tag supplies the version that license
-detection reads.
+`scripts/release.sh` writes a CycloneDX document beside every binary it builds. The document reads the build metadata inside the binary. It names the modules the linker kept and the Go version that built it. A module the source tree never links stays out. A release holds one document per binary, `<name>-<goos>-<goarch>.cdx.json`. The tag supplies the version that license detection reads.
 
-The image takes its document from BuildKit. Both targets in `docker-bake.hcl`
-declare `attest = ["type=sbom"]`, which makes `atkins deploy` attach an SPDX
-document to the manifest it pushes. The registry keeps the document beside the
-image, and a pull by digest brings both:
+The image takes its document from BuildKit. Both targets in `docker-bake.hcl` declare `attest = ["type=sbom"]`, which makes `atkins deploy` attach an SPDX document to the manifest it pushes. The registry keeps the document beside the image, and a pull by digest brings both:
 
 ```sh
 docker buildx imagetools inspect titpetric/phpscript:latest-amd64 \
   --format '{{json .SBOM}}'
 ```
 
-The image document covers the Alpine packages and the binary, and the release
-document covers the binary alone. A consumer that pulls the image reads the
-attestation; a consumer that downloads the binary reads the release asset.
+The image document covers the Alpine packages and the binary, and the release document covers the binary alone. A consumer that pulls the image reads the attestation; a consumer that downloads the binary reads the release asset.
 
 ## Generation
 

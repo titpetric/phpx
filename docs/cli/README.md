@@ -23,18 +23,18 @@ Use `phpscript -f config.yml ...` to load runtime and server settings from a YAM
 
 Every command accepts these. A command reads the flags it needs. Write them before the command name or after: `phpscript --cover server` and `phpscript server --cover` are the same run.
 
-| Flag              | What it does                                                                                                                       |
-|-------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| `-f`, `--file`    | Read a configuration file over the built-in defaults.                                                                              |
-| `-w`, `--workdir` | Change to this directory first and every relative path resolves below it. The command reads the configuration file from there too. |
-| `--include`       | Include a PHP file ahead of every entrypoint, when it exists. Also the `runner.include` configuration key.                         |
-| `-v`, `--verbose` | Report more. What that means is the command's: fixture failures, bound names, a coverage percentage.                               |
-| `--cpuprofile`    | Write a pprof CPU profile of the command.                                                                                          |
-| `--memprofile`    | Write a pprof heap profile when the command ends.                                                                                  |
-| `--cover`         | Measure statement coverage. `line` writes the profile, `func` and `file` also print a report.                                      |
-| `--coverfile`     | Where the profile goes. Implies `--cover`; `{time}` expands to a UTC timestamp and the command creates missing directories.        |
+| Flag              | What it does                                                                                                                                                          |
+|-------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `-f`, `--file`    | Read a configuration file over the built-in defaults.                                                                                                                 |
+| `-w`, `--workdir` | Change to this directory first and every relative path resolves below it. The command reads the configuration file from there too.                                    |
+| `--include`       | Include a PHP file ahead of every entrypoint, when it exists. Also the `runner.include` configuration key.                                                            |
+| `-v`, `--verbose` | Report more. What that means is the command's: fixture failures, bound names, a coverage percentage.                                                                  |
+| `--cpuprofile`    | Write a pprof CPU profile of the command.                                                                                                                             |
+| `--memprofile`    | Write a pprof heap profile when the command ends.                                                                                                                     |
+| `--cover`         | Measure statement coverage. `line` writes the profile, `func` and `file` also print a report.                                                                         |
+| `--coverfile`     | Where the profile goes. Implies `--cover`; `{time}` expands to a UTC timestamp and the command creates missing directories.                                           |
 | `--covermode`     | How coverage is recorded: `count` counts executions with an atomic increment, `atomic` marks a line once with a compare-and-swap. Implies `--cover`; default `count`. |
-| `--stdlib`        | Install only these binding areas: `all`, `secure`, `exec`, comma separated. Default `all`.                                         |
+| `--stdlib`        | Install only these binding areas: `all`, `secure`, `exec`, comma separated. Default `all`.                                                                            |
 
 `--stdlib` limits the standard library for the whole process. `secure` confines every binding to the runtime's sandbox. `exec` names `stdlib/pexec`, which runs a command with the permissions of the user running phpscript, outside every filesystem boundary. A name the flag leaves out stays undefined and nothing refuses it. A script calling it gets "call to undefined function" through every route: a direct call, a variable function, `call_user_func`, a callable, either engine.
 
