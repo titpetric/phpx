@@ -25,7 +25,7 @@ func TestPhpxIsRefAssign(t *testing.T) {
 }
 
 func TestPhpxElementCellAppendsAndWritesBack(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	scope := rt.newScope()
 	arr := model.NewArray()
 	scope.Set("a", arr)
@@ -40,7 +40,7 @@ func TestPhpxElementCellAppendsAndWritesBack(t *testing.T) {
 }
 
 func TestPhpxInstallTraverseAddsHelper(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	env := map[string]any{}
 	rt.phpxInstallTraverse(env)
 	if env["__phpx_traverse"] == nil {

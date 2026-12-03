@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/parser"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/stdlib"
@@ -16,7 +17,7 @@ func runSource(t *testing.T, source string) string {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatalf("run: %v", err)

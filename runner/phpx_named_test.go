@@ -16,18 +16,18 @@ func TestPhpxOwnedKeepsSlicesForTheGoBuiltinsOnly(t *testing.T) {
 	RegisterNamespace(modelutil.GoNamespace, func(*Runtime) {})
 	RegisterNamespace(modelutil.GoNamespace+`\Test\Owned`, func(*Runtime) {})
 
-	plain := New(nil, Options{})
+	plain := mustNew(t, nil, Options{})
 	if _, ok := plain.phpxOwned([]string{"a"}).(*model.Array); !ok {
 		t.Error("a runtime with no import keeps a slice")
 	}
 
-	below := New(nil, Options{})
+	below := mustNew(t, nil, Options{})
 	below.UseNamespace(modelutil.GoNamespace + `\Test\Owned`)
 	if _, ok := below.phpxOwned([]string{"a"}).(*model.Array); !ok {
 		t.Error("an import below Runtime\\Go keeps a slice")
 	}
 
-	builtins := New(nil, Options{})
+	builtins := mustNew(t, nil, Options{})
 	builtins.UseNamespace(modelutil.GoNamespace)
 	if _, ok := builtins.phpxOwned([]string{"a"}).([]string); !ok {
 		t.Error("Runtime\\Go turned a slice into an array")

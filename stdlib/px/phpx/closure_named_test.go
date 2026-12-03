@@ -10,7 +10,7 @@ import (
 )
 
 func TestNamedClosureRejectsNonCallable(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	registerNamedClosure(rt)
 	fn, ok := rt.LookupFunc("Closure::fromCallable")
 	if !ok {

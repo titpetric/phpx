@@ -26,8 +26,6 @@ import (
 	"github.com/titpetric/phpx/cmd/phpscript/list"
 	"github.com/titpetric/phpx/cmd/phpscript/run"
 	"github.com/titpetric/phpx/cmd/phpscript/server"
-	"github.com/titpetric/phpx/cmd/phpscript/test"
-	"github.com/titpetric/phpx/cmd/phpscript/toolchain"
 	"github.com/titpetric/phpx/cmd/phpscript/version"
 	"github.com/titpetric/phpx/config"
 	"github.com/titpetric/phpx/internal/flags"
@@ -35,6 +33,11 @@ import (
 	"github.com/titpetric/phpx/model"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/stdlib/ps/database"
+	"github.com/titpetric/phpx/toolchain"
+	"github.com/titpetric/phpx/toolchain/installcmd"
+	"github.com/titpetric/phpx/toolchain/testcmd"
+	"github.com/titpetric/phpx/toolchain/updatecmd"
+	"github.com/titpetric/phpx/toolchain/usecmd"
 )
 
 func main() {
@@ -49,8 +52,8 @@ func main() {
 	}
 	err := start()
 	// A script's exit() ends the process with its code after the command's
-	// deferred work ran: the CPU profile is stopped and the heap profile is
-	// written, and neither happens behind an os.Exit inside the run.
+	// deferred work ran: the command stops the CPU profile and writes the heap
+	// profile, and neither happens behind an os.Exit inside the run.
 	if exitErr, ok := runner.IsExit(err); ok {
 		os.Exit(exitErr.Code)
 	}
@@ -97,9 +100,10 @@ func start() error {
 	}
 
 	// The process environment comes first so `phpscript run` keeps the
-	// connections it had, with the env block of `config/config.yml` on top.
+	// connections it had, with the env block and the database block of
+	// `config/config.yml` on top.
 	env := append(append([]string{}, os.Environ()...), appConfig.Env...)
-	database.Default = database.New(env)
+	database.Default = database.NewConnections(env, appConfig.Database)
 
 	if os.Getenv("DEBUG") != "" {
 		log.Println("sql_drivers", sql.Drivers())
@@ -166,11 +170,14 @@ func commands() []registration {
 		{"ast", ast.Name, ast.NewCommand},
 		{"fmt", fmtcmd.Name, fmtcmd.NewCommand},
 		{"info", info.Name, info.NewCommand},
+		{"install", installcmd.Name, installcmd.NewCommand},
 		{"lint", lint.Name, lint.NewCommand},
 		{"list", list.Name, list.NewCommand},
 		{"run", run.Name, run.NewCommand},
 		{"server", server.Name, server.NewCommand},
-		{"test", test.Name, test.NewCommand},
+		{"test", testcmd.Name, testcmd.NewCommand},
+		{"update", updatecmd.Name, updatecmd.NewCommand},
+		{"use", usecmd.Name, usecmd.NewCommand},
 		{"version", version.Name, version.NewCommand},
 	}
 }

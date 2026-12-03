@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpx/flatstack"
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/parser"
 	"github.com/titpetric/phpx/stdlib"
 )
@@ -109,7 +110,7 @@ func TestFlatstackCompilesClosures(t *testing.T) {
 				t.Fatalf("expected native bytecode support: %v", err)
 			}
 			var output strings.Builder
-			runtime := flatstack.New(&output, flatstack.Options{})
+			runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 			stdlib.Register(runtime)
 			if err := runtime.Run(program); err != nil {
 				t.Fatalf("run: %v", err)

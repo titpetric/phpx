@@ -1,4 +1,4 @@
-package xxh3
+package phpx_xxh3
 
 // avx512Switch is the size at which the avx512 code is used.
 // Bigger blocks benefit more.

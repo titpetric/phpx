@@ -10,7 +10,7 @@ import (
 )
 
 func TestGeneratedConstantsDoNotOverride(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	rt.SetConst("PREG_NO_ERROR", int64(99))
 	registerGeneratedConstants(rt)
 	if v, _ := rt.Const("PREG_NO_ERROR"); v != int64(99) {

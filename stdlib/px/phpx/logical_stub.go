@@ -2,7 +2,9 @@
 
 package phpx
 
-import "github.com/titpetric/phpx/runner"
+import (
+	"github.com/titpetric/phpx/runner"
+)
 
 // The parser lowers `print x` to a call of __phpx_print in both builds, so the
 // name has to answer where the phpx runtime is absent too. The phpx build

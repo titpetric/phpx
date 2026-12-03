@@ -5,13 +5,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/runner"
 )
 
 // TestRegisterBuffers covers the functions the installer binds.
 func TestRegisterBuffers(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	RegisterBuffers(rt)
 	for _, name := range []string{"ob_start", "ob_get_level", "ob_get_contents"} {
 		if _, ok := rt.LookupFunc(name); !ok {
@@ -27,7 +28,7 @@ func TestRegisterBuffers(t *testing.T) {
 func TestBuffersNest(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	b := newBuffers(rt)
 
 	b.push()
@@ -68,7 +69,7 @@ func TestBuffersNest(t *testing.T) {
 func TestBuffersDiscardOnClean(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	b := newBuffers(rt)
 
 	rt.Output().Write([]byte("before;"))
@@ -90,7 +91,7 @@ func TestBuffersDiscardOnClean(t *testing.T) {
 // the caller this exists for.
 func TestBuffersReuseAfterDiscard(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	b := newBuffers(rt)
 
 	b.push()
@@ -118,7 +119,7 @@ func TestBuffersReuseAfterDiscard(t *testing.T) {
 func TestBuffersCleanKeepsTheLevel(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := mustNew(t, &out, runner.Options{})
 	b := newBuffers(rt)
 
 	b.push()
@@ -153,7 +154,7 @@ func TestBuffersCleanKeepsTheLevel(t *testing.T) {
 // aliasing the buffer would make ob_get_contents depend on what happened next.
 func TestBuffersContentsIsACopy(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	b := newBuffers(rt)
 
 	b.push()
@@ -176,7 +177,7 @@ func TestBuffersContentsIsACopy(t *testing.T) {
 func TestBuffersFinishFlushesOpenLevels(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := mustNew(t, &out, runner.Options{})
 	b := newBuffers(rt)
 
 	b.push()
@@ -198,7 +199,7 @@ func TestBuffersFinishFlushesOpenLevels(t *testing.T) {
 // A script can tell an empty buffer from an absent buffer.
 func TestBuffersReportAbsence(t *testing.T) {
 	t.Parallel()
-	b := newBuffers(runner.New(&strings.Builder{}, runner.Options{}))
+	b := newBuffers(testutil.Runtime(t, &strings.Builder{}, runner.Options{}))
 
 	if contents, ok := b.contents(); ok || contents != "" {
 		t.Errorf("contents() = %q, %t with no level open", contents, ok)

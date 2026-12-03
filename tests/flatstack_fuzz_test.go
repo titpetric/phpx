@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpx/flatstack"
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/parser"
 	"github.com/titpetric/phpx/runner"
 )
@@ -31,11 +32,11 @@ func FuzzFlatstackImportSwapFallback(f *testing.F) {
 		}
 
 		var runnerOutput strings.Builder
-		runnerRuntime := runner.New(&runnerOutput, runner.Options{})
+		runnerRuntime := testutil.Runtime(t, &runnerOutput, runner.Options{})
 		runnerErr := runnerRuntime.Run(program)
 
 		var flatOutput strings.Builder
-		flatRuntime := flatstack.New(&flatOutput, flatstack.Options{})
+		flatRuntime := testutil.FlatRuntime(t, &flatOutput, flatstack.Options{})
 		flatErr := flatRuntime.Run(program)
 
 		if (runnerErr == nil) != (flatErr == nil) {

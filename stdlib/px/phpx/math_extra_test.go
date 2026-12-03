@@ -11,7 +11,7 @@ import (
 )
 
 func TestMathExtra(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	registerMathExtra(rt)
 	call := func(name string, args ...any) any {
 		fn, ok := rt.Callable(name)

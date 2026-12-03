@@ -11,7 +11,7 @@ import (
 )
 
 func TestTmpfileIsAnonymous(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	registerTmpfile(rt)
 	fn, _ := rt.Callable("tmpfile")
 	h, err := fn()
@@ -32,7 +32,7 @@ func TestTmpfileIsAnonymous(t *testing.T) {
 }
 
 func TestUmaskRestores(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	registerTmpfile(rt)
 	fn, _ := rt.Callable("umask")
 	first, _ := fn()

@@ -71,7 +71,7 @@ func TestPDOMemoryDSN(t *testing.T) {
 // named database.
 func TestPDOMemoryKeepsDataAcrossReopen(t *testing.T) {
 	ctx := context.Background()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	p, err := newPDO(rt, ctx, "sqlite::memory:")
 	if err != nil {
 		t.Fatal(err)
@@ -99,7 +99,7 @@ func TestPDOMemoryKeepsDataAcrossReopen(t *testing.T) {
 // is per handle, so two PDOs keep two databases as php's do.
 func TestPDOMemoryHandlesAreSeparate(t *testing.T) {
 	ctx := context.Background()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	first, err := newPDO(rt, ctx, "sqlite::memory:")
 	if err != nil {
 		t.Fatal(err)

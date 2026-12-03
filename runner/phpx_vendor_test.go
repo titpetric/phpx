@@ -20,7 +20,7 @@ class Greeter { public function hi() { return "hi"; } }
 `)},
 	}
 	var out strings.Builder
-	rt := New(&out, Options{RootFS: fstest.MapFS{}})
+	rt := mustNew(t, &out, Options{RootFS: fstest.MapFS{}})
 	rt.Vendor(vendor)
 	program, err := rt.Load(`<?php echo (new Lib\Greeter())->hi(), "\n";`)
 	if err != nil {

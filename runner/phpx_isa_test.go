@@ -8,7 +8,7 @@ import (
 )
 
 func TestPhpxIsAClassNameNeedsAllowString(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	if rt.PhpxIsA("stdClass", "stdClass", false) {
 		t.Fatal("a class name string is no object without allow_string")
 	}
@@ -21,7 +21,7 @@ func TestPhpxIsAClassNameNeedsAllowString(t *testing.T) {
 }
 
 func TestPhpxParentClassOfBuiltins(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	if got := rt.PhpxParentClass("UnexpectedValueException"); got != "RuntimeException" {
 		t.Errorf("parent = %v", got)
 	}

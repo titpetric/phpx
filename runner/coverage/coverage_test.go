@@ -9,6 +9,30 @@ import (
 	"github.com/titpetric/phpx/runner/coverage"
 )
 
+// TestParseMode covers the value a --covermode flag may name.
+func TestParseMode(t *testing.T) {
+	for _, tt := range []struct {
+		value string
+		want  coverage.Mode
+	}{
+		{"", coverage.DefaultMode},
+		{"count", coverage.ModeCount},
+		{"atomic", coverage.ModeAtomic},
+	} {
+		got, err := coverage.ParseMode(tt.value)
+		if err != nil {
+			t.Errorf("ParseMode(%q) error: %v", tt.value, err)
+			continue
+		}
+		if got != tt.want {
+			t.Errorf("ParseMode(%q) = %q, want %q", tt.value, got, tt.want)
+		}
+	}
+	if _, err := coverage.ParseMode("bogus"); err == nil {
+		t.Error("ParseMode(\"bogus\") answered no error")
+	}
+}
+
 // collect returns a collector holding one registration of src under filename,
 // with count hits reported for each registered statement.
 func collect(t *testing.T, filename, src string, count int) *coverage.Collector {

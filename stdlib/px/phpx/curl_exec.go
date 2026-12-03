@@ -3,7 +3,6 @@
 package phpx
 
 import (
-	"github.com/titpetric/phpx/modelutil"
 	"bytes"
 	"compress/flate"
 	"compress/gzip"
@@ -13,6 +12,7 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
+	"github.com/titpetric/phpx/modelutil"
 	"io"
 	"net"
 	"net/http"

@@ -18,7 +18,7 @@ func TestPhpxMethodMemoizesLookup(t *testing.T) {
 		"__GET": {Name: "__GET"},
 	}}
 	other := &model.Class{Name: "B"}
-	rt := New(nil, Options{})
+	rt := mustNew(t, nil, Options{})
 	for _, tc := range []struct {
 		name   string
 		class  *model.Class

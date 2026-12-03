@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/titpetric/phpx/config"
@@ -96,10 +97,10 @@ func (s *Suite) Provider() model.DatabaseProvider {
 		return nil
 	}
 	s.once.Do(func() {
-		if !config.Declares(s.Declared, "env") {
+		if !config.Declares(s.Declared, "env") && !config.Declares(s.Declared, "database") {
 			return
 		}
-		s.provider = database.New(s.Config.Env)
+		s.provider = database.NewConnections(s.Config.Env, s.Config.Database)
 	})
 	return s.provider
 }
@@ -127,6 +128,37 @@ func (s *Suite) Include() string {
 		return ""
 	}
 	return s.Config.Test.Include
+}
+
+// Excluded reports whether path is inside a directory test.exclude names,
+// resolved from the suite root.
+func (s *Suite) Excluded(path string) bool {
+	if s == nil {
+		return false
+	}
+	for _, dir := range s.Config.Test.Exclude {
+		if underDir(filepath.Join(s.Dir, dir), path) {
+			return true
+		}
+	}
+	return false
+}
+
+// underDir reports whether path is dir itself or a file below it.
+func underDir(dir, path string) bool {
+	dir, err := filepath.Abs(dir)
+	if err != nil {
+		return false
+	}
+	path, err = filepath.Abs(path)
+	if err != nil {
+		return false
+	}
+	rel, err := filepath.Rel(dir, path)
+	if err != nil {
+		return false
+	}
+	return rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))
 }
 
 // Setup names the hook the session runs before the fixtures, or "".
@@ -168,7 +200,10 @@ func (s *Suite) RunHook(ctx context.Context, file string, out io.Writer) error {
 	// the application's own helpers needs the autoloader's declarations.
 	options.Include = s.Include()
 
-	rt := runner.New(out, options)
+	rt, err := runner.New(out, options)
+	if err != nil {
+		return err
+	}
 	rt.RegisterConstructor("Storage", NewStorage)
 	rt.RegisterConstructor("FailStorage", NewFailStorage)
 	registerPanicBindings(rt)
@@ -195,7 +230,7 @@ func (s *Suite) RunHook(ctx context.Context, file string, out io.Writer) error {
 
 // RunSetup runs the setup hooks of every suite, outermost first, and stops at
 // the first failure. A suite that lays down no state leaves its fixtures
-// nothing to assert against. The run fails once, before a fixture executes,
+// nothing to assert. The run fails once, before a fixture executes,
 // and reports the missing table once.
 func RunSetup(ctx context.Context, suites []*Suite, out io.Writer) error {
 	for _, suite := range suites {

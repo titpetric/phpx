@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/parser"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/stdlib"
@@ -51,7 +52,7 @@ func benchmarkSessionManager(b *testing.B, users int) {
 		b.Fatal(err)
 	}
 
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(b, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 	stdlib.RegisterFS(rt, root)
 	ctx := runner.NewContext()

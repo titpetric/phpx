@@ -4,6 +4,7 @@ import (
 	"io"
 	"testing"
 
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/stdlib"
 )
@@ -11,7 +12,7 @@ import (
 // benchCalls runs body in a loop of 100. A per-call figure is the reported one
 // minus the baseline, divided by a hundred.
 func benchCalls(b *testing.B, body string) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(b, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 	rt.FreezeStdlib()
 	program, err := rt.Load(`<?php for ($i = 0; $i < 100; $i++) { ` + body + ` }`)

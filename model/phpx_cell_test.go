@@ -1,6 +1,8 @@
 package model
 
-import "testing"
+import (
+	"testing"
+)
 
 // TestArrayCellAt pins the reference element lookup: only a bound element
 // answers a cell.

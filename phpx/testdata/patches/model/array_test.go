@@ -845,7 +845,7 @@ func benchPromote(b *testing.B, n int) {
 	}
 }
 
-func BenchmarkArrayPromote50(b *testing.B)  { benchPromote(b, 50) }
+func BenchmarkArrayPromote50(b *testing.B) { benchPromote(b, 50) }
 
 func BenchmarkArrayPromote500(b *testing.B) { benchPromote(b, 500) }
 

@@ -21,7 +21,7 @@ func TestPhpxInvokeArgsStripsForBuiltinName(t *testing.T) {
 	old := model.PhpxAnyByRef.Load()
 	model.PhpxAnyByRef.Store(true)
 	defer model.PhpxAnyByRef.Store(old)
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	in := []any{&model.RefArg{Value: 7}}
 	if got := rt.phpxInvokeArgs("is_array", in); got[0] != 7 {
 		t.Fatalf("builtin name kept the wrapper: %v", got)

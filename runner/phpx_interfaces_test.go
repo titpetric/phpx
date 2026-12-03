@@ -16,7 +16,7 @@ import (
 func TestPhpxContractAcceptsInheritedMethods(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 	program, err := rt.Load(`<?php
 interface Speaker { public function speak(); }
 class Base { public function speak() { return "base"; } }
@@ -39,7 +39,7 @@ echo (new Child)->speak(), "\n";
 func TestPhpxContractAcceptsTraitMethods(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 	program, err := rt.Load(`<?php
 interface Speaker { public function speak(); }
 trait Talk { public function speak() { return "trait"; } }
@@ -61,7 +61,7 @@ echo (new Child)->speak(), "\n";
 // contract exists for: a method nothing contributes is still named.
 func TestPhpxContractRefusesAMissingMethod(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	program, err := rt.Load(`<?php
 interface Speaker { public function speak(); }
 class Child implements Speaker {}
@@ -82,7 +82,7 @@ class Child implements Speaker {}
 func TestPhpxInterfaceConstantsFromAnotherFile(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 
 	contract, err := rt.Load(`<?php interface Quota { const LIMIT = 5; }`)
 	if err != nil {
@@ -114,7 +114,7 @@ echo Store::LIMIT, "\n";
 func TestPhpxInterfaceConstantsReachTheClass(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 	program, err := rt.Load(`<?php
 interface Base { const X = 1; }
 interface Wide extends Base { const Y = 2; }
@@ -133,7 +133,7 @@ echo Wide::X, " ", Child::X, " ", Child::Y, "\n";
 }
 
 func TestPhpxInterfaceConstTreeWithoutExtends(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	id := &model.InterfaceDecl{Name: "I", Consts: []model.Field{{Name: "A"}}}
 	if got := rt.phpxInterfaceConstTree(id, nil); len(got) != 1 {
 		t.Fatalf("got %d constants", len(got))

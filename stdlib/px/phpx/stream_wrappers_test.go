@@ -10,7 +10,7 @@ import (
 )
 
 func TestStreamWrapperRegistry(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	registry := wrappersFor(rt)
 	registry.Lock()
 	registry.schemes = append(registry.schemes, "hoa")
@@ -18,13 +18,13 @@ func TestStreamWrapperRegistry(t *testing.T) {
 	if got := registeredStreamWrappers(rt); len(got) != 1 || got[0] != "hoa" {
 		t.Fatalf("schemes = %v", got)
 	}
-	if got := registeredStreamWrappers(runner.New(io.Discard, runner.Options{})); len(got) != 0 {
+	if got := registeredStreamWrappers(mustNew(t, io.Discard, runner.Options{})); len(got) != 0 {
 		t.Fatalf("a second runtime sees %v", got)
 	}
 }
 
 func TestStreamWrapperUnregister(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	registerStreamWrappers(rt)
 	unregister, ok := rt.Callable("stream_wrapper_unregister")
 	if !ok {

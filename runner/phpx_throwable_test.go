@@ -15,7 +15,7 @@ func TestPhpxThrowableHierarchy(t *testing.T) {
 	if len(decls) != len(phpxThrowableParents) {
 		t.Fatalf("declared %d of %d built-in throwables", len(decls), len(phpxThrowableParents))
 	}
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	c, ok, err := rt.phpxThrowableParent("\\BadMethodCallException", nil, nil, map[string]bool{})
 	if !ok || err != nil {
 		t.Fatalf("BadMethodCallException: ok=%v err=%v", ok, err)

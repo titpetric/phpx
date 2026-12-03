@@ -15,8 +15,8 @@ import (
 	"github.com/titpetric/cli"
 
 	"github.com/titpetric/phpx/config"
-	"github.com/titpetric/phpx/model"
 	"github.com/titpetric/phpx/internal/flags"
+	"github.com/titpetric/phpx/model"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/runner/coverage"
 	"github.com/titpetric/phpx/stdlib"
@@ -144,7 +144,10 @@ func runOnce(ctx context.Context, script, source, root string, argv []string, co
 	if config.Flatstack.Enabled {
 		newRuntime = runner.NewFlatStack
 	}
-	rt := newRuntime(os.Stdout, options)
+	rt, err := newRuntime(os.Stdout, options)
+	if err != nil {
+		return err
+	}
 	// The signal context sends Ctrl-C and reload signals to the script. A
 	// binding that blocks - a server parked in wait() - is waiting on this.
 	rt.SetContext(ctx)
@@ -159,7 +162,6 @@ func runOnce(ctx context.Context, script, source, root string, argv []string, co
 	}
 
 	var prog *model.Program
-	var err error
 	if source != "" {
 		prog, err = rt.LoadNamed(argv[0], source)
 	} else {

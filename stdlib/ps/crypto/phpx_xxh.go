@@ -34,12 +34,12 @@ func (h *xxhBuffer) BlockSize() int              { return 32 }
 
 func xxh3Sum(data []byte) []byte {
 	var out [8]byte
-	binary.BigEndian.PutUint64(out[:], xxh3.Hash(data))
+	binary.BigEndian.PutUint64(out[:], phpx_xxh3.Hash(data))
 	return out[:]
 }
 
 func xxh128Sum(data []byte) []byte {
-	sum := xxh3.Hash128(data)
+	sum := phpx_xxh3.Hash128(data)
 	var out [16]byte
 	binary.BigEndian.PutUint64(out[:8], sum.Hi)
 	binary.BigEndian.PutUint64(out[8:], sum.Lo)

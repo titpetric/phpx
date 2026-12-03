@@ -32,7 +32,7 @@ func TestPDOConstants(t *testing.T) {
 
 func TestPDOClassConstantsResolve(t *testing.T) {
 	installPDOClass()
-	rt := runner.New(nil, runner.Options{})
+	rt := mustNew(t, nil, runner.Options{})
 	if got, err := rt.PhpxClassConst("PDO", "FETCH_OBJ"); err != nil || got != int64(5) {
 		t.Fatalf("PDO::FETCH_OBJ = %v, %v", got, err)
 	}

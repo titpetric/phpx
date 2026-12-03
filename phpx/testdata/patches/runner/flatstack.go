@@ -3,12 +3,23 @@ package runner
 import (
 	"errors"
 	"fmt"
+	"io"
 	"reflect"
 	"strings"
 
 	flatvm "github.com/titpetric/phpx/flatstack/engine"
 	"github.com/titpetric/phpx/model"
 )
+
+// NewFlatStack returns a Runtime that runs through the flat bytecode backend.
+func NewFlatStack(w io.Writer, opts Options) (*Runtime, error) {
+	rt, err := New(w, opts)
+	if err != nil {
+		return nil, err
+	}
+	rt.flat = true
+	return rt, nil
+}
 
 func (rt *Runtime) runFlat(ast *model.Program) (bool, error) {
 	if rt.errorHandler != nil {

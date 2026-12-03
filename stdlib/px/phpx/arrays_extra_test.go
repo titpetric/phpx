@@ -20,7 +20,7 @@ func list(vals ...any) *model.Array {
 }
 
 func TestSetOpDiffAndIntersect(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	diff, err := runSetOp(rt, "array_diff_ukey", setOps["array_diff_ukey"], []any{list("a", "b", "c"), list("x"), func(a, b any) int64 { return 0 }})
 	_ = diff
 	_ = err

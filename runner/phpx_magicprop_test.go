@@ -29,7 +29,7 @@ func TestPhpxGuardClears(t *testing.T) {
 }
 
 func TestPhpxInQuietTracksIssetDepth(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	if rt.phpxInQuiet() {
 		t.Fatal("quiet before isset")
 	}

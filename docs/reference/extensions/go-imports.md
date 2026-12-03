@@ -199,9 +199,9 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | Kind     | Name                                     | Signature                  |
 |----------|------------------------------------------|----------------------------|
 | function | [`Getenv`](https://pkg.go.dev/os#Getenv) | `Getenv(string): string`   |
-| constant | [`Stderr`](https://pkg.go.dev/os#Stderr) | `&{0x25087c880120}`        |
-| constant | [`Stdin`](https://pkg.go.dev/os#Stdin)   | `&{0x25087c880060}`        |
-| constant | [`Stdout`](https://pkg.go.dev/os#Stdout) | `&{0x25087c8800c0}`        |
+| constant | [`Stderr`](https://pkg.go.dev/os#Stderr) | `&{0x2708282c0c0}`         |
+| constant | [`Stdin`](https://pkg.go.dev/os#Stdin)   | `&{0x2708282c000}`         |
+| constant | [`Stdout`](https://pkg.go.dev/os#Stdout) | `&{0x2708282c060}`         |
 | class    | [`File`](https://pkg.go.dev/os#File)     | `new Runtime\Go\Os\File()` |
 
 ### `Runtime\Go\Path` (`path`)
@@ -321,19 +321,15 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 
 ### `Runtime\PS\Compat`
 
-| Kind     | Name               | Signature                   |
-|----------|--------------------|-----------------------------|
-| function | `ob_clean`         | `ob_clean(): bool`          |
-| function | `ob_end_clean`     | `ob_end_clean(): bool`      |
-| function | `ob_end_flush`     | `ob_end_flush(): bool`      |
-| function | `ob_flush`         | `ob_flush(): bool`          |
-| function | `ob_get_clean`     | `ob_get_clean(): mixed`     |
-| function | `ob_get_contents`  | `ob_get_contents(): mixed`  |
-| function | `ob_get_flush`     | `ob_get_flush(): mixed`     |
-| function | `ob_get_length`    | `ob_get_length(): mixed`    |
-| function | `ob_get_level`     | `ob_get_level(): int`       |
-| function | `ob_list_handlers` | `ob_list_handlers(): array` |
-| function | `ob_start`         | `ob_start(mixed ...): bool` |
+| Kind     | Name              | Signature                   |
+|----------|-------------------|-----------------------------|
+| function | `ob_end_clean`    | `ob_end_clean(): bool`      |
+| function | `ob_end_flush`    | `ob_end_flush(): bool`      |
+| function | `ob_get_clean`    | `ob_get_clean(): mixed`     |
+| function | `ob_get_contents` | `ob_get_contents(): mixed`  |
+| function | `ob_get_flush`    | `ob_get_flush(): mixed`     |
+| function | `ob_get_level`    | `ob_get_level(): int`       |
+| function | `ob_start`        | `ob_start(mixed ...): bool` |
 
 ### `Runtime\PS\HTTP\SAPI`
 

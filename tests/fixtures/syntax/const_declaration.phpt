@@ -6,7 +6,7 @@ description: >
   declares each entry in order, and one entry may read the one before it.
   define() and a class const are here to show all three spellings of a
   constant agree. Guards the fix for
-  https://github.com/titpetric/phpscript/issues/85.
+  https://github.com/titpetric/phpx/issues/85.
 ---
 <?php
 

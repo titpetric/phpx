@@ -12,7 +12,7 @@ import (
 func TestPhpxFuncDeclDeclaresWhenReached(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 	program, err := rt.Load(`<?php
 namespace Lib;
 $run = true;

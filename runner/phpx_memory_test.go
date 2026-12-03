@@ -18,7 +18,7 @@ var memorySink int64
 // and never below the peak already read.
 func TestPhpxRealMemoryUsage(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 
 	real := rt.RealMemoryUsage()
 	if real <= 0 {
@@ -42,7 +42,7 @@ func TestPhpxRealMemoryUsage(t *testing.T) {
 // saw more containers than memVisitKeep drops them rather than keeping the
 // buckets a large heap made.
 func TestPhpxMemoryWalkReusesVisitedSet(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 
 	rt.MemoryWalk()
 	if got := testing.AllocsPerRun(10, func() { memorySink = rt.MemoryWalk() }); got != 0 {
@@ -63,7 +63,7 @@ func TestPhpxMemoryWalkReusesVisitedSet(t *testing.T) {
 // BenchmarkPhpxRealMemoryUsage measures the read behind memory_get_usage(true),
 // which a queue worker calls once per job.
 func BenchmarkPhpxRealMemoryUsage(b *testing.B) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(b, io.Discard, Options{})
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
 		memorySink = rt.RealMemoryUsage()
@@ -81,7 +81,7 @@ func BenchmarkPhpxRealMemoryUsageReadMemStats(b *testing.B) {
 
 // BenchmarkPhpxMemoryWalk measures a walk over a thousand live arrays.
 func BenchmarkPhpxMemoryWalk(b *testing.B) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(b, io.Discard, Options{})
 	for i := 0; i < 1000; i++ {
 		item := model.NewArray()
 		for j := 0; j < 4; j++ {

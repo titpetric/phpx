@@ -9,7 +9,7 @@ import (
 
 func TestPhpxCloneGoStruct(t *testing.T) {
 	type host struct{ N int }
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	src := &host{N: 1}
 	got, err := rt.PhpxClone(src)
 	if err != nil {

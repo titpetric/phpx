@@ -29,7 +29,7 @@ $attrs = $m->getAttributes();
 echo count($attrs), " ", $attrs ? $attrs[0]->getName() : "-", "\n";
 `
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{RootFS: fstest.MapFS{
+	rt := mustNew(t, &out, runner.Options{RootFS: fstest.MapFS{
 		"script.php": &fstest.MapFile{Data: []byte(src)},
 	}})
 	stdlib.Register(rt)
@@ -54,7 +54,7 @@ func TestPhpxEvalWithoutCaller(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := mustNew(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatalf("run: %v", err)

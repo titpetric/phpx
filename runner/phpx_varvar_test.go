@@ -5,7 +5,7 @@ package runner
 import "testing"
 
 func TestPhpxInstallVarVarAddsHelpers(t *testing.T) {
-	rt := New(nil, Options{})
+	rt := mustNew(t, nil, Options{})
 	env := map[string]any{}
 	rt.phpxInstallVarVar(env, &scopeRef{scope: rt.newScope()})
 	if env["__phpx_varvar"] == nil || env["__phpx_varvar_set"] == nil {

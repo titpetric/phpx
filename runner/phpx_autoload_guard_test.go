@@ -8,7 +8,7 @@ import (
 )
 
 func TestPhpxEnterAutoloadRefusesReentry(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	release, ok := phpxEnterAutoload(rt, "Vendor\\Thing")
 	if !ok {
 		t.Fatal("first entry refused")

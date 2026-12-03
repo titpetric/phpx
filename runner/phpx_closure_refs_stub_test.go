@@ -8,5 +8,5 @@ import (
 
 func TestPhpxSyncRefsStub(t *testing.T) {
 	t.Parallel()
-	New(nil, Options{}).phpxSyncRefs(closureEnv{}, nil)()
+	mustNew(t, nil, Options{}).phpxSyncRefs(closureEnv{}, nil)()
 }

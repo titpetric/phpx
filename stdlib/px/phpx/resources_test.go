@@ -11,7 +11,7 @@ import (
 )
 
 func TestResourcesClosedState(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	rt.RegisterFunc("fclose", func(any) bool { return true })
 	rt.RegisterFunc("gettype", func(any) string { return "other" })
 	rt.RegisterFunc("get_debug_type", func(any) string { return "other" })

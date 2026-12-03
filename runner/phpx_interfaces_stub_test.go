@@ -14,7 +14,7 @@ import (
 // confers nothing there. The fork's build is phpx_interfaces_test.go.
 func TestPhpxContractReadsOnlyTheClassUntagged(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	program, err := rt.Load(`<?php
 interface Speaker { public function speak(); }
 class Base { public function speak() { return "base"; } }

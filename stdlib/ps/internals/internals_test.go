@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/parser"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/stdlib"
@@ -16,7 +17,7 @@ import (
 // is at least the live estimate and is not a multiple of two megabytes.
 func TestRegister(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(&strings.Builder{}, runner.Options{})
+	rt := testutil.Runtime(t, &strings.Builder{}, runner.Options{})
 	for _, name := range []string{"memory_get_usage", "memory_get_peak_usage"} {
 		if rt.FunctionExists(name) {
 			t.Fatalf("a bare runtime answers for %s before anything registered it", name)
@@ -42,7 +43,7 @@ echo ($peak >= $real) ? "[peak>=real]" : "[peak<real]";
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt = runner.New(&out, runner.Options{})
+	rt = testutil.Runtime(t, &out, runner.Options{})
 	internals.Register(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatalf("run: %v", err)
@@ -59,7 +60,7 @@ func runScript(t *testing.T, src string, opts runner.Options) (string, error) {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, opts)
+	rt := testutil.Runtime(t, &out, opts)
 	stdlib.Register(rt)
 	err = rt.Run(prog)
 	return out.String(), err

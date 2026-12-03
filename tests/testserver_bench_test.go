@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/model"
 	"github.com/titpetric/phpx/parser"
 	"github.com/titpetric/phpx/runner"
@@ -20,8 +21,8 @@ import (
 // pool parses the program once, resolves each handler once at $mux->handle(),
 // forks the workers once and streams the response. `phpscript server` is
 // Path A and builds a runtime per request; a number from one never belongs in a
-// table with a number from the other. docs/agents/performance.md owns the
-// comparison and scripts/bench-http.sh is the latency half of the same harness.
+// table with a number from the other. scripts/bench-http.sh is the latency
+// half of the same harness.
 //
 // The benchmark runs the real testdata/phpscript-http-bridge/server.php. It
 // takes the file's class declaration and leaves its two trailing statements.
@@ -36,7 +37,7 @@ import (
 // benchServerDriver holds the two statements run() reaches before the socket:
 // the limit the real script sets before it listens, then the router passed to
 // Go in place of HTTP\Server. The limit is the script's. The forks do not
-// inherit that limit, there as here. The request's own context arms a worker's
+// inherit that limit, here or there. The request's own context arms a worker's
 // per-statement deadline check, and benchServerRequest below builds one.
 const benchServerDriver = `<?php
 set_time_limit(3600);
@@ -45,7 +46,7 @@ bench_mux((new Server)->mount());
 
 // benchServerRoutes are the routes that price the request path. /slow is
 // twenty usleep calls and prices the deadline machinery instead; /info is
-// phpinfo(). docs/agents/performance.md says why each is in or out.
+// phpinfo().
 var benchServerRoutes = []struct {
 	name   string
 	method string
@@ -126,7 +127,7 @@ func newTestServerHandler(b *testing.B, workers, queue int) http.Handler {
 	mounted.Stmts = append(mounted.Stmts, driver.Stmts...)
 
 	var routed http.Handler
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(b, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 	rt.RegisterFunc("bench_mux", func(value any) error {
 		mux, ok := value.(http.Handler)

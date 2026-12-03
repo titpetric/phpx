@@ -23,6 +23,7 @@ routes:
 # The defaults `phpscript test` runs under. docs/configuration.md#test-suites names the scope of each key.
 test:
   include: ""
+  exclude: []
   hooks:
     setup: ""
     teardown: ""
@@ -48,6 +49,11 @@ telemetry:
   track_memory_use: true
   live_stream: true
   driver: memory
+
+# Named connection strings, keyed by the name `new Database($name)` uses, in
+# `<driver>://<dsn>` form. A name here overrides one an `env` entry declares.
+# docs/configuration.md#database-connections.
+database: {}
 
 # The servers `mail()` and `new Mail($name)` deliver through, keyed by name. docs/configuration.md#mail-servers.
 mail: {}

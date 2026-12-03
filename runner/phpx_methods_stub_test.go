@@ -10,7 +10,7 @@ import (
 // the field exists so runtime.go compiles in both, and nothing fills it.
 func TestPhpxMethodMemoUnusedUntagged(t *testing.T) {
 	t.Parallel()
-	rt := New(nil, Options{})
+	rt := mustNew(t, nil, Options{})
 	if rt.phpxMethods != nil {
 		t.Fatal("an untagged runtime fills no method memo")
 	}

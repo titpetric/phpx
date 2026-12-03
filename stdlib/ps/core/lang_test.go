@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/stdlib"
 )
@@ -103,7 +104,7 @@ echo call_user_func_array(function () { return "none"; }, []);`)
 func TestGetTypeSeparatesAnArrayFromAStruct(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	rt.RegisterConstructor("Holder", func() any { return &holder{Name: "held"} })
 

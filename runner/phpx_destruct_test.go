@@ -36,7 +36,7 @@ func TestPhpxDestructRuns(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 	rt.UpdateFilename("main.php")
 	if err := rt.Run(prog); err != nil {
 		t.Fatalf("run: %v", err)
@@ -58,7 +58,7 @@ func TestPhpxDestructDeclinesTheEngine(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := NewFlatStack(&out, Options{})
+	rt := mustFlatNew(t, &out, Options{})
 	rt.UpdateFilename("main.php")
 	if err := rt.Run(prog); err != nil {
 		t.Fatalf("run: %v", err)

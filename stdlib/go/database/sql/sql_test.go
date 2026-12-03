@@ -6,6 +6,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/stdlib"
 	"github.com/titpetric/phpx/stdlib/ps/database"
@@ -14,7 +15,7 @@ import (
 func run(t *testing.T, src string) string {
 	t.Helper()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{Database: database.New(nil)})
+	rt := testutil.Runtime(t, &out, runner.Options{Database: database.New(nil)})
 	stdlib.Register(rt)
 	program, err := rt.Load("<?php " + src)
 	if err != nil {

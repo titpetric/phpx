@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-12-01 - upstream 8467f374
+
+- follow `8467f374`, 105 commits ahead of the last one
+- `migrations/run.sh` wrote the generated tree again, 73 files dropped
+- the 105 commits are a toolchain move (the test, install and update commands under `toolchain/`), a
+  generated class map that `runner.New` loads (and refuses a bad one for: `New` now answers
+  `(*Runtime, error)`, and `newRuntime` keeps the constructor), a re-rooted test command, and the new
+  `stdlib.RegisterFS` seam. Every overlay was three-way merged onto that upstream; 108 merged cleanly and
+  four needed a hand (`runner/runtime.go`, `runner/coverage/coverage_test.go`, `runner/runtime_registry_test.go`
+  and the moved `runner/coverage/cover_test.go`). The fork keeps its seams: the prelude and slot hooks in
+  `runner/helpers.go`, the trait and abstract rules, `PhpxRunLate` after `RegisterFS`, and the fork's
+  coverage default
+- `runner/coverage/phpx_reserve.go` is new: upstream's `stmtTable` refactor dropped `reserve`, which the
+  fork's batched profile writer calls, so it moves to a fork-owned file instead of an edit to upstream's
+  `table.go`
+- `lint` follows upstream's `ClassExists(class, true)`, which autoloads the fork's PHP prelude. A script
+  naming `ReflectionClass` or `ReflectionMethod` is then known, as it is at runtime. Upstream's
+  `TestFileReportsUndefinedClasses` asserted the opposite, so `lint/lint_test.go` is overlaid with
+  `UndefinedClass`/`UndefinedMethod` in the two negative cases and keeps one positive host class
+- fork Go tests now build a runtime through a `mustNew` helper, because `runner.New` answers an error. The
+  helpers are fork-owned (`runner/phpx_testutil_test.go`, `stdlib/{px/phpx,ps/compat,ps/files,ps/pexec}/phpx_testutil*_test.go`)
+- the generated documents were regenerated with `-tags phpx` (`internal/apidoc/godoc.json`,
+  `docs/reference/extensions/implemented-apis.md`, `docs/reference/README.md`); the untagged generator
+  publishes 42 classes, the phpx build 56
+- direct edits the earlier runs had committed to upstream files (the coalesce lowering in `runner/errors.go`
+  and `runner/runner_coalesce.go`, the compat buffers, the core closure and string compare, the http
+  wrappers) were discarded by the verbatim checkout and are back as overlay files, so the next follow keeps
+  them
+- gates: `go build ./...`, `go build -tags phpx ./...`, `go vet` under both tags, `go test ./...` and
+  `go test -tags phpx ./...`, 327/327 upstream fixtures on all three runtimes, the fork's own
+  `phpx/testdata/*` matrix, `test-hello-world`, `test-shebang`, the database fixture on sqlite/mysql/postgres
+  and `scripts/test-lifecycle.sh`
+
 ## 2026-11-28 - a generator's goroutine ends when its consumer drops it
 
 - **A `foreach` that left a generator early left the body's goroutine parked for the process's life.** The

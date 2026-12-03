@@ -26,7 +26,7 @@ type XMLWriter struct {
 	// inAttribute is set by startAttribute and ended by endAttribute.
 	inAttribute bool
 	// uri is the file openUri named; empty writes to memory.
-	uri string
+	uri     string
 	started bool
 }
 

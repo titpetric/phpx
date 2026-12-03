@@ -1,0 +1,220 @@
+package testcmd
+
+import (
+	"fmt"
+	"io"
+	"strconv"
+	"strings"
+	"text/tabwriter"
+
+	"github.com/titpetric/phpx/internal/table"
+	"github.com/titpetric/phpx/runner/coverage"
+	"github.com/titpetric/phpx/tests"
+)
+
+// folderCover counts covered files and covered statements, two readings of one folder.
+type folderCover struct {
+	Dir          string
+	FilesCovered int
+	FilesTotal   int
+	LinesCovered int
+	LinesTotal   int
+	// Files is the per-file breakdown, which -v prints below the folder row.
+	Files []coverage.Row
+}
+
+// files renders the file ratio for a folder with files to measure.
+func (f folderCover) files() string {
+	if f.FilesTotal == 0 {
+		return noCoverage
+	}
+	return ratio(f.FilesCovered, f.FilesTotal)
+}
+
+// lines renders the line column: "1532/8000 (19%)".
+func (f folderCover) lines() string {
+	if f.LinesTotal == 0 {
+		return noCoverage
+	}
+	return ratio(f.LinesCovered, f.LinesTotal)
+}
+
+// ratio is the form both coverage columns take, "N/M (J%)".
+func ratio(covered, total int) string {
+	return fmt.Sprintf("%d/%d (%d%%)", covered, total, percentOf(covered, total))
+}
+
+// noCoverage marks a folder whose fixtures loaded no PHP file to measure.
+const noCoverage = "-"
+
+// percentOf rounds a ratio to whole percent.
+func percentOf(covered, total int) int {
+	if total == 0 {
+		return 0
+	}
+	return int(float64(covered)/float64(total)*100 + 0.5)
+}
+
+// folderCoverage measures each fixture group against the files its include root loaded.
+func folderCoverage(groups []fixtureGroup) []folderCover {
+	out := make([]folderCover, 0, len(groups))
+	for _, group := range groups {
+		rows := coverage.FileRows(reportBlocks(mergeCoverBlocks(group.Fixtures)), coverFiles(group.Fixtures))
+		summary := folderCover{Dir: group.Dir, FilesTotal: len(rows), Files: rows}
+		for _, r := range rows {
+			// A file holding no runnable statement, a bag of declarations,
+			// has nothing left to reach and counts as reached.
+			// coverage.Row.Percent counts the file the same way.
+			if r.Covered > 0 || r.Total == 0 {
+				summary.FilesCovered++
+			}
+			summary.LinesCovered += r.Covered
+			summary.LinesTotal += r.Total
+		}
+		out = append(out, summary)
+	}
+	return out
+}
+
+// folderSummary holds a folder's row without a fixture table, with coverage when measured.
+type folderSummary struct {
+	groupTotals
+	cover *folderCover
+}
+
+// writeFolderTable prints one row per folder, adding timing and coverage columns when measured.
+func writeFolderTable(w io.Writer, rows []folderSummary, markdown, timings bool) {
+	headers := []string{"Path", "Fixtures", "Passed", "Failed"}
+	// A matrix run records a duration per engine, and the folder rows split
+	// theirs into a column per runner next to the wall-clock column.
+	var engines []engineDuration
+	if len(rows) > 0 {
+		engines = rows[0].Engines
+	}
+	if timings {
+		headers = append(headers, "Duration (ms)")
+		for _, engine := range engines {
+			headers = append(headers, matrixHeaders[engine.Runner]+" (ms)")
+		}
+	}
+	covered := len(rows) > 0 && rows[0].cover != nil
+	if covered {
+		headers = append(headers, "Files", "Lines")
+	}
+
+	values := make([][]string, 0, len(rows))
+	for _, row := range rows {
+		cells := []string{
+			row.Dir,
+			strconv.Itoa(row.Total),
+			strconv.Itoa(row.Passed),
+			strconv.Itoa(row.Failed),
+		}
+		if timings {
+			cells = append(cells, formatDuration(row.Duration))
+			for _, engine := range engines {
+				cells = append(cells, formatDuration(engineTime(engine.Runner, row.Engines)))
+			}
+		}
+		if covered && row.cover != nil {
+			cells = append(cells, row.cover.files(), row.cover.lines())
+		}
+		values = append(values, cells)
+	}
+
+	widths := make([]int, len(headers))
+	for i, header := range headers {
+		widths[i] = table.Width(header)
+	}
+	for _, row := range values {
+		for i, cell := range row {
+			widths[i] = max(widths[i], table.Width(cell))
+		}
+	}
+
+	if markdown {
+		writeMarkdownGrid(w, headers, values, widths)
+		return
+	}
+	writeTerminalGrid(w, headers, values, widths)
+}
+
+// writeFolderFileReport prints per-file coverage for each folder that loaded a PHP file.
+func writeFolderFileReport(w io.Writer, covers []folderCover) {
+	for _, cover := range covers {
+		if len(cover.Files) == 0 {
+			continue
+		}
+		fmt.Fprintf(w, "\n## coverage: %s\n\n", cover.Dir)
+		tw := tabwriter.NewWriter(w, 0, 8, 1, ' ', 0)
+		for _, r := range cover.Files {
+			fmt.Fprintf(tw, "%s\t%d/%d lines covered\t%.1f%%\n", r.File, r.Covered, r.Total, r.Percent())
+		}
+		_ = tw.Flush()
+		fmt.Fprintln(w)
+	}
+}
+
+func writeMarkdownGrid(w io.Writer, headers []string, values [][]string, widths []int) {
+	row := func(cells []string) {
+		padded := make([]string, len(cells))
+		for i, cell := range cells {
+			padded[i] = cell + strings.Repeat(" ", max(0, widths[i]-table.Width(cell)))
+		}
+		fmt.Fprintln(w, "| "+strings.Join(padded, " | ")+" |")
+	}
+	row(headers)
+	separators := make([]string, len(widths))
+	for i, width := range widths {
+		separators[i] = strings.Repeat("-", width)
+	}
+	row(separators)
+	for _, cells := range values {
+		row(cells)
+	}
+	fmt.Fprintln(w)
+}
+
+func writeTerminalGrid(w io.Writer, headers []string, values [][]string, widths []int) {
+	border := func(left, middle, right string) {
+		segments := make([]string, len(widths))
+		for i, width := range widths {
+			segments[i] = strings.Repeat(table.BoxHorizontal, width+2)
+		}
+		fmt.Fprintln(w, table.ColorSeparator+left+strings.Join(segments, middle)+right+table.ColorReset)
+	}
+	row := func(cells []string, color string) {
+		reset := ""
+		if color != "" {
+			reset = table.ColorReset
+		}
+		padded := make([]string, len(cells))
+		for i, cell := range cells {
+			padding := strings.Repeat(" ", max(0, widths[i]-table.Width(cell)))
+			padded[i] = " " + color + cell + padding + reset + " "
+		}
+		separator := table.ColorSeparator + table.BoxVertical + table.ColorReset
+		fmt.Fprintln(w, separator+strings.Join(padded, separator)+separator)
+	}
+
+	border(table.BoxTopLeft, table.BoxTeeDown, table.BoxTopRight)
+	row(headers, table.ColorHeader)
+	border(table.BoxTeeRight, table.BoxCross, table.BoxTeeLeft)
+	for _, cells := range values {
+		row(cells, table.ColorWhite)
+	}
+	border(table.BoxBottomLeft, table.BoxTeeUp, table.BoxBottomRight)
+	fmt.Fprintln(w)
+}
+
+// fixtureCoverage returns a fixture's statement coverage over the PHP source its .phpt loaded.
+func fixtureCoverage(fx *tests.Fixture) string {
+	if fx == nil || fx.Coverage() == nil {
+		return "-"
+	}
+	blocks := reportBlocks(fixtureCoverBlocks(fx))
+	if len(blocks) == 0 {
+		return "-"
+	}
+	return fmt.Sprintf("%.1f%%", coverage.Percent(blocks))
+}

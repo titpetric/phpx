@@ -5,7 +5,7 @@ description: >
   `use` alias answers the check the way the declared name does. get_class
   and Baz::class report the declared name; both spellings of the check are
   true. Guards the fix for
-  https://github.com/titpetric/phpscript/issues/84.
+  https://github.com/titpetric/phpx/issues/84.
 ---
 <?php
 

@@ -32,26 +32,26 @@ type closure = func(env *Env) (any, error)
 // anything that re-enters the interpreter (__call, __get, __new, registered
 // functions) stays an env lookup, because those are per-runtime closures.
 type Helpers struct {
-	Truthy     func(v any) bool
-	Concat     func(a, b any) string
-	Str        func(v any) string
-	Pair       func(key, val any) model.ArrayItemValue
-	Array      func(items ...model.ArrayItemValue) *model.Array
-	GoLit      func(mapLit bool, keyType, valType string, items ...model.ArrayItemValue) (any, error)
-	Index      func(base, idx any) any
-	Cast       func(typ string, v any) any
-	Arith      func(op string, a, b any) (any, error)
-	Compare    func(op string, a, b any) bool
-	Spaceship  func(a, b any) int64
+	Truthy    func(v any) bool
+	Concat    func(a, b any) string
+	Str       func(v any) string
+	Pair      func(key, val any) model.ArrayItemValue
+	Array     func(items ...model.ArrayItemValue) *model.Array
+	GoLit     func(mapLit bool, keyType, valType string, items ...model.ArrayItemValue) (any, error)
+	Index     func(base, idx any) any
+	Cast      func(typ string, v any) any
+	Arith     func(op string, a, b any) (any, error)
+	Compare   func(op string, a, b any) bool
+	Spaceship func(a, b any) int64
 	// CompareResult and SpaceshipResult answer the same and carry php's Error
 	// for a comparison that reaches itself, which the compiled operator path
 	// returns to the script.
 	CompareResult   func(op string, a, b any) (any, error)
 	SpaceshipResult func(a, b any) (any, error)
-	Bitwise    func(op string, a, b any) (any, error)
-	BitNot     func(v any) any
-	InstanceOf func(value, class any) bool
-	Negate     func(v any) any
+	Bitwise         func(op string, a, b any) (any, error)
+	BitNot          func(v any) any
+	InstanceOf      func(value, class any) bool
+	Negate          func(v any) any
 
 	// PanicError converts a recovered panic into the error the runner's own
 	// call boundary would have produced; a host panic stays catchable as the

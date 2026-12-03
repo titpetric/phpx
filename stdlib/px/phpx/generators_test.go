@@ -20,7 +20,7 @@ import (
 // The php column is not applicable: php bounds no Go goroutine, so the fixture
 // matrix cannot express this. The test drives the binding directly.
 func TestAbandonedGeneratorStopsItsGoroutine(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	registerPhpxGenerators(rt)
 	rawGen, ok := rt.LookupFunc("__phpx_generator")
 	if !ok {

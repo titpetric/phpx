@@ -7,7 +7,7 @@ description: >
   the type, that it is positive, and that the two spellings agree.
   putenv/getenv and bin2hex(random_bytes()) cover the neighbouring jobs of
   a per-process key. Guards the fix for
-  https://github.com/titpetric/phpscript/issues/90.
+  https://github.com/titpetric/phpx/issues/90.
 ---
 <?php
 

@@ -5,6 +5,7 @@ import (
 	"io"
 	"testing"
 
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/parser"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/stdlib"
@@ -26,7 +27,7 @@ echo $n;`)
 		b.Fatal(err)
 	}
 
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(b, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 	rt.RegisterFunc("bench_ctx", func(ctx context.Context) int64 {
 		if ctx == nil {

@@ -4,6 +4,7 @@ import (
 	"io"
 	"testing"
 
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/stdlib"
 )
@@ -16,7 +17,7 @@ import (
 // test names a package for each area.
 func TestRegisterInstallsEveryImportedArea(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 
 	for _, test := range []struct {
@@ -68,7 +69,7 @@ func TestRegisterInstallsEveryImportedArea(t *testing.T) {
 // InvalidArgumentException fails on the throw, not on the condition.
 func TestRegisterInstallsTheThrowableClasses(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	stdlib.Mount(rt, stdlib.Secure)
 
 	for _, class := range []string{

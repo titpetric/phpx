@@ -127,9 +127,9 @@ func TestLoadSuiteFS(t *testing.T) {
 }
 
 // TestSuite_Provider covers the connections the fixtures below one suite root
-// resolve. A folder that named no env answers nothing; the binding stays on
-// the process environment. A folder that named an env gets only the names
-// only those names, the rule a virtual host is already held to.
+// resolve. A folder that named no env or database answers nothing; the binding
+// stays on the process environment. A folder that named either gets only the
+// names it wrote, the rule a virtual host is already held to.
 func TestSuite_Provider(t *testing.T) {
 	declared := writeSuite(t, "env:\n  - \"PLATFORM_DB_DEFAULT=sqlite://:memory:\"\n")
 	suite, err := LoadSuite(declared, config.New(), true)
@@ -142,6 +142,19 @@ func TestSuite_Provider(t *testing.T) {
 	}
 	if second := suite.Provider(); second != provider {
 		t.Error("Provider() built a second provider; the setup hook and the fixtures must share one pool")
+	}
+
+	mapped := writeSuite(t, "database:\n  app: \"sqlite://:memory:\"\n")
+	mappedSuite, err := LoadSuite(mapped, config.New(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mappedProvider := mappedSuite.Provider()
+	if mappedProvider == nil {
+		t.Fatal("Provider() answered nothing for a suite that declared database")
+	}
+	if _, err := mappedProvider.Open(t.Context(), "app"); err != nil {
+		t.Errorf("Open(app) through the suite provider: %v", err)
 	}
 
 	plain := writeSuite(t, "test:\n  include: prelude.php\n")
@@ -193,7 +206,7 @@ func TestSuite_Mail(t *testing.T) {
 }
 
 // TestSuite_Include covers the prelude the fixtures below a suite root load.
-// A nil suite answers "". A fixture tree without a phpscript.yml takes the
+// A nil suite answers "". A fixture tree holding no phpscript.yml takes the
 // same path as a tree whose file named no include.
 func TestSuite_Include(t *testing.T) {
 	dir := writeSuite(t, "test:\n  include: bootstrap.php\n")
@@ -363,4 +376,31 @@ func loadHookSuite(t *testing.T, tag, setup, teardown string) *Suite {
 		t.Fatal(err)
 	}
 	return suite
+}
+
+// TestSuite_Excluded covers the directories test.exclude names: a fixture
+// inside one is not part of the run, and a sibling with the same prefix is.
+// The entries resolve from the suite root.
+func TestSuite_Excluded(t *testing.T) {
+	dir := writeSuite(t, "test:\n  exclude:\n    - ext\n    - build/generated\n")
+	suite, err := LoadSuite(dir, config.New(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range []string{"ext/acme/tests/a.phpt", "build/generated/b.phpt"} {
+		if !suite.Excluded(filepath.Join(dir, filepath.FromSlash(name))) {
+			t.Errorf("%s is not excluded", name)
+		}
+	}
+	for _, name := range []string{"tests/a.phpt", "extensions/a.phpt", "build/other/a.phpt"} {
+		if suite.Excluded(filepath.Join(dir, filepath.FromSlash(name))) {
+			t.Errorf("%s is excluded", name)
+		}
+	}
+
+	var absent *Suite
+	if absent.Excluded(filepath.Join(dir, "ext/a.phpt")) {
+		t.Error("a missing suite excludes nothing")
+	}
 }

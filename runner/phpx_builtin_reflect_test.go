@@ -21,7 +21,7 @@ func TestPhpxGoParamInfo(t *testing.T) {
 }
 
 func TestPhpxNamedCallableUnknownName(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	if _, ok := rt.PhpxNamedCallable("no_such_function_here"); ok {
 		t.Fatal("an unknown name produced a callable")
 	}

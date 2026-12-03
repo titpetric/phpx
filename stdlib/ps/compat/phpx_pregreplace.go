@@ -3,8 +3,8 @@
 package compat
 
 import (
-	"github.com/titpetric/phpx/modelutil"
 	"errors"
+	"github.com/titpetric/phpx/modelutil"
 	"strconv"
 	"strings"
 

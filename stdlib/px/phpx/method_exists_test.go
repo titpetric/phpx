@@ -10,7 +10,7 @@ import (
 )
 
 func TestMethodExistsUnknownClass(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	registerMethodExists(rt)
 	fn, ok := rt.LookupFunc("method_exists")
 	if !ok {

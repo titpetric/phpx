@@ -9,7 +9,7 @@ import (
 )
 
 func TestPhpxHooksSkipAClassWithNone(t *testing.T) {
-	rt := New(nil, Options{})
+	rt := mustNew(t, nil, Options{})
 	if _, handled, _ := rt.phpxHookGet(&model.Object{}, "x", nil); handled {
 		t.Error("a nil object has no hook")
 	}

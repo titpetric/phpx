@@ -4,6 +4,7 @@ import (
 	"io"
 	"testing"
 
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/stdlib"
 )
@@ -16,7 +17,7 @@ import (
 // declares. A suite calling Register itself would pass.
 func TestInit(t *testing.T) {
 	t.Parallel()
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := testutil.Runtime(t, io.Discard, runner.Options{})
 	stdlib.Register(rt)
 
 	for _, class := range []string{"HTTP\\Request", "HTTP\\Client", "HTTP\\Mux"} {

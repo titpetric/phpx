@@ -30,7 +30,7 @@ unset($a);
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := New(&out, Options{})
+	rt := mustNew(t, &out, Options{})
 	rt.UpdateFilename("main.php")
 	if err := rt.Run(prog); err != nil {
 		t.Fatalf("run: %v", err)

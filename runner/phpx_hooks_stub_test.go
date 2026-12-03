@@ -7,7 +7,7 @@ import (
 )
 
 func TestPhpxHooksStubAnswersNothing(t *testing.T) {
-	rt := New(nil, Options{})
+	rt := mustNew(t, nil, Options{})
 	if _, handled, _ := rt.phpxHookGet(nil, "x", nil); handled {
 		t.Error("untagged build has no hook")
 	}

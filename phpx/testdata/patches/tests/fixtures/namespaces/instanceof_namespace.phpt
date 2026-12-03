@@ -4,7 +4,7 @@ description: >
   `Foo\Bar`, the same relative resolution every other class-name site gets,
   and the fully qualified spelling agrees with it. From the global
   namespace, `use Foo\Bar` resolves the bare name the same way. Guards the
-  fix for https://github.com/titpetric/phpscript/issues/84.
+  fix for https://github.com/titpetric/phpx/issues/84.
 ---
 <?php
 

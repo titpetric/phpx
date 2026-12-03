@@ -279,8 +279,8 @@ class Declared {
 }
 $a = new Declared();
 $b = new Exception("registered host class");
-$c = new ReflectionClass("nope");
-ReflectionMethod::export();
+$c = new UndefinedClass("nope");
+UndefinedMethod::export();
 $anon = new class {
 	function touch() {}
 };
@@ -293,8 +293,8 @@ $d = Missing::$prop;
 		t.Fatalf("File returned an error: %v", err)
 	}
 	want := []string{
-		`classes.php:9: new: undefined class "ReflectionClass"`,
-		`classes.php:10: static call ReflectionMethod::export(): unknown class`,
+		`classes.php:9: new: undefined class "UndefinedClass"`,
+		`classes.php:10: static call UndefinedMethod::export(): unknown class`,
 		`classes.php:14: class constant Missing::NAME: unknown class`,
 		`classes.php:16: static property Missing::$prop: unknown class`,
 	}

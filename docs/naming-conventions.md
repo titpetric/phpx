@@ -90,7 +90,7 @@ A binding that reaches outside the runtime's sandbox - a process, where the file
 
 Inside a package, a file takes its name from the area it covers: `stdlib/ps/compat/` holds `regex.go` and `buffers.go`, `stdlib/ps/core/` holds `strings.go`, `arrays.go` and `shared_memory.go`. The pattern for a multi-file subject is `<subject>_<aspect>.go`, sorted together by the subject. A package that covers one subject drops the prefix: `stdlib/ps/database/` holds `query.go` and `migrate.go`, not the `database_query.go` form, and `stdlib/ps/session/` holds `manager.go` and `storage_disk.go`.
 
-In `stdlib/ps/core` each file also holds an `init()`, registering that area alone. The files are independent: adding, moving or dropping an area touches no other file. No file in the package depends on another. `internal/phpval` holds the coercion they all need, since a shared file beside the package is the coupling the split removes.
+In `stdlib/ps/core` each file also holds an `init()`, registering that area alone. The files are independent: adding, moving or dropping an area touches no other file. No file in the package depends on another. `internal/phpval` holds the coercion they all need, since a shared file alongside the package is the coupling the split removes.
 
 `stdlib/shared` is the sole exception, and not for sharing between stdlib packages. `stdlib` imports `runner`. The reverse import does not exist. A behaviour both perform belongs to neither package: the form decoder builds `$_GET` in the runner and answers `parse_str()` in a script, where both must agree. That package imports `model` and `internal/phpval` alone, which keeps it importable from both sides. A helper only stdlib needs belongs in `internal/phpval`, and one only the runner needs belongs in `runner`.
 
@@ -144,7 +144,7 @@ The comment describes the behaviour a script sees: the arguments as PHP variable
 
 [`docs/reference/extensions/implemented-apis.md`](reference/extensions/implemented-apis.md) is the inventory: every function and class the standard CLI runtime registers, the Go package of each binding, its doc comment and its signature. `go run ./scripts/list-apis` writes it from the live runtime and the source tree, and `atkins test:introspection` regenerates it.
 
-The names there record the convention in use. The fixtures and the demos both type every name listed, `new Database("dbadmin")` and `new Database\Migrate("dbadmin")` among them.
+The names there record the convention in use. The fixtures and the [demos](https://github.com/titpetric/phpscript-demos) both type every name listed, `new Database("dbadmin")` and `new Database\Migrate("dbadmin")` among them.
 
 ### Areas of interest
 
@@ -180,4 +180,4 @@ Some of PHP's surface stays in `runner`. `func_get_args` returns the current fra
 
 `stdlib/ps/core` is the catch-all: the areas of PHP's own library that compute, plus the phpscript extensions each too small to be worth a package, `SharedMemory`, `defer` and `register_shutdown_function`. An area that grows past that gets a package: `stdlib/ps/mail`, `stdlib/ps/span` and `stdlib/ps/http`, `Database` when it moved to `stdlib/ps/database`, and `Session\*` when it moved to `stdlib/ps/session`. Moving one costs nothing a script can see, because the Go package of a binding is not part of the name a script types.
 
-Renaming a registered class is the expensive change, hence the rule applies before a binding lands. If one is ever needed, the change registers the new name first and keeps the old as a second registration of the same constructor. Removal is a separate change, after the fixtures and the demos move.
+Renaming a registered class is the expensive change, hence the rule applies before a binding lands. If one is ever needed, the change registers the new name first and keeps the old as a second registration of the same constructor. Removal is a separate change, after the fixtures and the demos in phpscript-demos move.

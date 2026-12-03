@@ -21,7 +21,6 @@ func init() {
 
 // Process is the value proc_open returns, a resource in php.
 type Process struct {
-
 	cmd      *exec.Cmd
 	command  string
 	finished bool

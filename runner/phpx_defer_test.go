@@ -28,7 +28,7 @@ func TestPhpxDeferOnlyMissingParents(t *testing.T) {
 }
 
 func TestPhpxDeclareNestedKnownClassIsLeftAlone(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	cd := &model.ClassDecl{Name: "Nested"}
 	if err := rt.phpxDeclareNested(cd); err != nil {
 		t.Fatal(err)

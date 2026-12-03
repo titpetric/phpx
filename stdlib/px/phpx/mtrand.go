@@ -3,9 +3,9 @@
 package phpx
 
 import (
-	"github.com/titpetric/phpx/modelutil"
 	crand "crypto/rand"
 	"encoding/binary"
+	"github.com/titpetric/phpx/modelutil"
 	"math"
 
 	"github.com/titpetric/phpx/internal/phpval"

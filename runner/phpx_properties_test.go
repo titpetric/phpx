@@ -13,7 +13,7 @@ import (
 // family, private for the declaring class alone, and a private of an ancestor
 // reads as no property.
 func TestPhpxPropVerdict(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	a := &model.Class{Name: "A", Fields: []model.Field{{Name: "p", Visibility: "protected"}, {Name: "q", Visibility: "private"}, {Name: "r"}}}
 	phpxBindProps(a, a.Fields, nil)
 	b := &model.Class{Name: "B", Ancestors: []string{"A"}, Fields: a.Fields}

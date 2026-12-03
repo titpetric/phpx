@@ -1,4 +1,4 @@
-package xxh3
+package phpx_xxh3
 
 import (
 	"math/bits"

@@ -10,7 +10,7 @@ import (
 )
 
 func TestStreamFilterRegistry(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	registerStreamFilters(rt)
 	register, ok := rt.Callable("stream_filter_register")
 	if !ok {
@@ -32,7 +32,7 @@ func TestStreamFilterRegistry(t *testing.T) {
 	if registry != filtersFor(rt) {
 		t.Fatal("the registry is not stable per runtime")
 	}
-	if names := registeredStreamFilters(runner.New(io.Discard, runner.Options{})); len(names) != 0 {
+	if names := registeredStreamFilters(mustNew(t, io.Discard, runner.Options{})); len(names) != 0 {
 		t.Fatalf("a second runtime sees %v", names)
 	}
 }

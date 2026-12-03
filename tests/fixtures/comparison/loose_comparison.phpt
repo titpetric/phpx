@@ -12,7 +12,7 @@ description: >
   expr, which types them as Go values, so `$copy == 1` against "1" answered
   false silently and the literal `"1" == 1` aborted the statement with a
   mismatched-types message, while switch, in_array, arithmetic and the
-  flatstack host already coerced. https://github.com/titpetric/phpscript/issues/88
+  flatstack host already coerced. https://github.com/titpetric/phpx/issues/88
 ---
 <?php
 

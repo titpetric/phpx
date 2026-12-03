@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpx/flatstack"
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/parser"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/stdlib"
@@ -25,7 +26,7 @@ func TestSharedMemoryBindingAcrossRequests(t *testing.T) {
 		}
 
 		buf := new(bytes.Buffer)
-		rt := flatstack.New(buf, flatstack.Options{})
+		rt := testutil.FlatRuntime(t, buf, flatstack.Options{})
 		rt.SetContext(core.SharedMemoryContext(context.Background(), shm))
 		stdlib.Register(rt)
 
@@ -60,7 +61,7 @@ func TestSharedMemoryBindingAcrossRequests(t *testing.T) {
 func TestSharedMemoryInfo(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := testutil.Runtime(t, &out, runner.Options{})
 	core.RegisterSharedMemory(rt)
 
 	if err := rt.PHPInfo(); err != nil {

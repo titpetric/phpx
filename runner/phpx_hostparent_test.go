@@ -11,7 +11,7 @@ import (
 )
 
 func TestPhpxHostInheritWithoutHostAncestor(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	c := &model.Class{Name: "Plain", Ancestors: []string{"NotAHostClass"}}
 	obj := model.NewObject(c)
 	if err := rt.phpxHostInherit(obj, c, nil, rt.newScope()); err != nil {
@@ -45,7 +45,7 @@ func TestPhpxHostArgOfPlainObject(t *testing.T) {
 }
 
 func TestPhpxHostClassConstOfOtherClass(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	if _, ok := rt.phpxHostClassConst("ArrayObject", "ATOM", &scopeRef{scope: rt.newScope()}); ok {
 		t.Fatal("ArrayObject has no date constants")
 	}

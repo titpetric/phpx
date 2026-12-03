@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpx/flatstack"
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/parser"
 	"github.com/titpetric/phpx/stdlib"
 )
@@ -67,7 +68,7 @@ func TestFlatstackBitwiseOperators(t *testing.T) {
 				t.Fatalf("expected native bytecode support: %v", err)
 			}
 			var output strings.Builder
-			runtime := flatstack.New(&output, flatstack.Options{})
+			runtime := testutil.FlatRuntime(t, &output, flatstack.Options{})
 			// ArithmeticError is a stdlib class registration. Without the
 			// registration, the catch clause has no name to match.
 			stdlib.Register(runtime)

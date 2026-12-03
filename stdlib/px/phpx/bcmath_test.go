@@ -13,7 +13,7 @@ import (
 // answers. The expected values are what php 8.3 printed for the same calls;
 // the default scale is bcscale()'s, zero unless the script set another.
 func TestBcmath(t *testing.T) {
-	rt := runner.New(io.Discard, runner.Options{})
+	rt := mustNew(t, io.Discard, runner.Options{})
 	registerBcmath(rt)
 	call := func(name string, args ...any) any {
 		fn, ok := rt.Callable(name)

@@ -25,7 +25,7 @@ echo stream_get_contents($pipes[1]), "|", proc_close($p), "\n";`)
 		t.Fatal(err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{})
+	rt := mustNew(t, &out, runner.Options{})
 	stdlib.Register(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatal(err)

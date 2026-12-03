@@ -5,6 +5,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/titpetric/phpx/internal/testutil"
 	"github.com/titpetric/phpx/parser"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/stdlib"
@@ -30,7 +31,7 @@ func runWorkdir(t *testing.T, src string) string {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{SAPI: "cli", RootFS: workdirTree()})
+	rt := testutil.Runtime(t, &out, runner.Options{SAPI: "cli", RootFS: workdirTree()})
 	stdlib.Register(rt)
 	if err := rt.Run(prog); err != nil {
 		t.Fatalf("run: %v", err)
@@ -166,7 +167,7 @@ func TestWorkDirDoesNotOutliveASession(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 	var out strings.Builder
-	rt := runner.New(&out, runner.Options{SAPI: "cli", RootFS: workdirTree()})
+	rt := testutil.Runtime(t, &out, runner.Options{SAPI: "cli", RootFS: workdirTree()})
 	stdlib.Register(rt)
 	if err := rt.Run(prog); err != nil {
 		t.Fatalf("first run: %v", err)

@@ -92,7 +92,7 @@ func TestPhpxClassRejectsTraitCollisions(t *testing.T) {
 }
 
 func TestPhpxTraitExistsUnknown(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	if rt.PhpxTraitExists("No\\Such\\Trait", true) {
 		t.Fatal("an unknown trait does not exist")
 	}

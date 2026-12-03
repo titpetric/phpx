@@ -17,7 +17,7 @@ import (
 func TestPhpxAutoloadResolvesTheParent(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
-	rt := New(&out, Options{RootFS: fstest.MapFS{
+	rt := mustNew(t, &out, Options{RootFS: fstest.MapFS{
 		"lib/acme/base.php": &fstest.MapFile{Data: []byte(`<?php
 namespace Acme;
 
@@ -56,7 +56,7 @@ echo (new Child())->greet(), "\n";
 // answers: consulting the queue changes nothing for a parent nothing declares.
 func TestPhpxAutoloadOfAMissingParentFails(t *testing.T) {
 	t.Parallel()
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	program, err := rt.Load(`<?php class Child extends Absent {}`)
 	if err != nil {
 		t.Fatalf("Load: %v", err)

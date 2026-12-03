@@ -8,7 +8,7 @@ import (
 )
 
 func TestPhpxClassAliasOfInterface(t *testing.T) {
-	rt := New(io.Discard, Options{})
+	rt := mustNew(t, io.Discard, Options{})
 	if rt.PhpxClassAlias("No\\Such\\Thing", "Alias", false) {
 		t.Fatal("an unknown original was aliased")
 	}
