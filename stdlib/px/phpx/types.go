@@ -99,6 +99,9 @@ func debugType(value any) string {
 	if modelutil.IsCollection(value) {
 		return "array"
 	}
+	if _, ok := value.(*runner.Callable); ok {
+		return "Closure"
+	}
 	if t, ok := value.(interface{ ThrowableClass() string }); ok && t.ThrowableClass() != "" {
 		return t.ThrowableClass()
 	}
@@ -107,6 +110,9 @@ func debugType(value any) string {
 	}
 	if is, _ := value.(io.Reader); is != nil {
 		return "resource (stream)"
+	}
+	if name := runner.PhpxClassOf(value); name != "" {
+		return name
 	}
 	return "object"
 }

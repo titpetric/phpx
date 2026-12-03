@@ -3,14 +3,13 @@
 package phpx
 
 import (
-	"github.com/titpetric/phpx/modelutil"
 	"github.com/titpetric/phpx/internal/phpval"
+	"github.com/titpetric/phpx/modelutil"
 	"net/url"
 	"os"
 	"regexp"
 	"strconv"
 	"strings"
-	"syscall"
 
 	"github.com/titpetric/phpx/model"
 	"github.com/titpetric/phpx/runner"
@@ -23,16 +22,6 @@ func init() {
 // registerPhpxVendorFuncs installs what the composer libraries call: url
 // parsing, stream metadata, the small string and filesystem helpers.
 func registerPhpxVendorFuncs(rt *runner.Runtime) {
-	rt.RegisterFunc("fileinode", func(path string) any {
-		info, err := os.Stat(path)
-		if err != nil {
-			return false
-		}
-		if st, ok := info.Sys().(*syscall.Stat_t); ok {
-			return int64(st.Ino)
-		}
-		return int64(0)
-	})
 	rt.RegisterFunc("parse_url", func(raw string, component ...int64) any {
 		parts := phpxParseURL(raw)
 		if parts == nil {
@@ -151,10 +140,6 @@ func registerPhpxVendorFuncs(rt *runner.Runtime) {
 	rt.RegisterFunc("stream_set_chunk_size", func(_ any, n int64) int64 { return n })
 	rt.RegisterFunc("stream_set_timeout", func(_ any, _ ...int64) bool { return true })
 	rt.RegisterFunc("stream_set_blocking", func(_ any, _ bool) bool { return true })
-	rt.RegisterFunc("is_link", func(name string) bool {
-		fi, err := os.Lstat(name)
-		return err == nil && fi.Mode()&os.ModeSymlink != 0
-	})
 	rt.RegisterFunc("sys_get_temp_dir", func() string { return os.TempDir() })
 	rt.RegisterFunc("strspn", func(s, mask string, rest ...int64) int64 { return phpxSpan(s, mask, true, rest) })
 	rt.RegisterFunc("strip_tags", func(s string, _ ...any) string {

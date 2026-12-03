@@ -16,16 +16,22 @@ func (rt *Runtime) PhpxIsA(value any, class string, allowString bool) bool {
 		if !allowString {
 			return false
 		}
-		// php autoloads the class a name spells, which is how livewire reads an
-		// attribute class that no earlier line touched.
-		if ok, _ := rt.ClassExists(strings.TrimPrefix(name, "\\"), true); !ok {
-			return false
+		// php autoloads the name a string spells, once, which is how livewire
+		// reads an attribute class that no earlier line touched. A name already
+		// declared is not autoloaded again, and the one autoload may declare
+		// either a class or an interface.
+		short := strings.TrimPrefix(name, "\\")
+		if _, ok := rt.lookupInterface(short); !ok {
+			if ok, _ := rt.ClassExists(short, true); !ok {
+				if _, ok := rt.lookupInterface(short); !ok {
+					return false
+				}
+			}
 		}
-		c, found := rt.lookupClass(strings.TrimPrefix(name, "\\"))
-		if !found {
-			return false
+		if c, found := rt.lookupClass(short); found {
+			return classIsA(c, strings.TrimPrefix(class, "\\"))
 		}
-		return classIsA(c, strings.TrimPrefix(class, "\\"))
+		return rt.phpxInterfaceIsA(short, strings.TrimPrefix(class, "\\"))
 	}
 	return phpInstanceOf(value, class)
 }
@@ -41,6 +47,19 @@ func classIsA(c *model.Class, want string) bool {
 			if strings.EqualFold(name, want) {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+// phpxInterfaceIsA reports whether the interface name is want, or extends it.
+func (rt *Runtime) phpxInterfaceIsA(name, want string) bool {
+	if strings.EqualFold(name, want) {
+		return true
+	}
+	for _, parent := range rt.phpxInterfaceChain(name, nil) {
+		if strings.EqualFold(rt.phpxInterfaceName(parent), want) || strings.EqualFold(parent, want) {
+			return true
 		}
 	}
 	return false

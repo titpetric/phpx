@@ -141,13 +141,16 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | function | [`CanonicalHeaderKey`](https://pkg.go.dev/net/http#CanonicalHeaderKey)               | `CanonicalHeaderKey(string): string`                     |
 | function | [`DetectContentType`](https://pkg.go.dev/net/http#DetectContentType)                 | `DetectContentType(string): string`                      |
 | function | [`Error`](https://pkg.go.dev/net/http#Error)                                         | `Error(object, string, int): void`                       |
+| function | [`FileServer`](https://pkg.go.dev/net/http#FileServer)                               | `FileServer(string): object`                             |
 | function | [`Get`](https://pkg.go.dev/net/http#Get)                                             | `Get(string): object`                                    |
 | function | [`Head`](https://pkg.go.dev/net/http#Head)                                           | `Head(string): object`                                   |
 | function | `IgnoreUserAbort`                                                                    | `IgnoreUserAbort(): void`                                |
 | function | [`NewRequest`](https://pkg.go.dev/net/http#NewRequest)                               | `NewRequest(string, string, object): object`             |
 | function | [`NotFound`](https://pkg.go.dev/net/http#NotFound)                                   | `NotFound(object, object): void`                         |
 | function | [`ParseTime`](https://pkg.go.dev/net/http#ParseTime)                                 | `ParseTime(string): object`                              |
+| function | [`ServeFile`](https://pkg.go.dev/net/http#ServeFile)                                 | `ServeFile(mixed, mixed, string): void`                  |
 | function | [`StatusText`](https://pkg.go.dev/net/http#StatusText)                               | `StatusText(int): string`                                |
+| function | [`StripPrefix`](https://pkg.go.dev/net/http#StripPrefix)                             | `StripPrefix(string, mixed): object`                     |
 | constant | [`MethodDelete`](https://pkg.go.dev/net/http#MethodDelete)                           | `"DELETE"`                                               |
 | constant | [`MethodGet`](https://pkg.go.dev/net/http#MethodGet)                                 | `"GET"`                                                  |
 | constant | [`MethodHead`](https://pkg.go.dev/net/http#MethodHead)                               | `"HEAD"`                                                 |
@@ -196,9 +199,9 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | Kind     | Name                                     | Signature                  |
 |----------|------------------------------------------|----------------------------|
 | function | [`Getenv`](https://pkg.go.dev/os#Getenv) | `Getenv(string): string`   |
-| constant | [`Stderr`](https://pkg.go.dev/os#Stderr) | `&{0x308c19eb2120}`        |
-| constant | [`Stdin`](https://pkg.go.dev/os#Stdin)   | `&{0x308c19eb2060}`        |
-| constant | [`Stdout`](https://pkg.go.dev/os#Stdout) | `&{0x308c19eb20c0}`        |
+| constant | [`Stderr`](https://pkg.go.dev/os#Stderr) | `&{0x25087c880120}`        |
+| constant | [`Stdin`](https://pkg.go.dev/os#Stdin)   | `&{0x25087c880060}`        |
+| constant | [`Stdout`](https://pkg.go.dev/os#Stdout) | `&{0x25087c8800c0}`        |
 | class    | [`File`](https://pkg.go.dev/os#File)     | `new Runtime\Go\Os\File()` |
 
 ### `Runtime\Go\Path` (`path`)
@@ -318,15 +321,19 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 
 ### `Runtime\PS\Compat`
 
-| Kind     | Name              | Signature                   |
-|----------|-------------------|-----------------------------|
-| function | `ob_end_clean`    | `ob_end_clean(): bool`      |
-| function | `ob_end_flush`    | `ob_end_flush(): bool`      |
-| function | `ob_get_clean`    | `ob_get_clean(): mixed`     |
-| function | `ob_get_contents` | `ob_get_contents(): mixed`  |
-| function | `ob_get_flush`    | `ob_get_flush(): mixed`     |
-| function | `ob_get_level`    | `ob_get_level(): int`       |
-| function | `ob_start`        | `ob_start(mixed ...): bool` |
+| Kind     | Name               | Signature                   |
+|----------|--------------------|-----------------------------|
+| function | `ob_clean`         | `ob_clean(): bool`          |
+| function | `ob_end_clean`     | `ob_end_clean(): bool`      |
+| function | `ob_end_flush`     | `ob_end_flush(): bool`      |
+| function | `ob_flush`         | `ob_flush(): bool`          |
+| function | `ob_get_clean`     | `ob_get_clean(): mixed`     |
+| function | `ob_get_contents`  | `ob_get_contents(): mixed`  |
+| function | `ob_get_flush`     | `ob_get_flush(): mixed`     |
+| function | `ob_get_length`    | `ob_get_length(): mixed`    |
+| function | `ob_get_level`     | `ob_get_level(): int`       |
+| function | `ob_list_handlers` | `ob_list_handlers(): array` |
+| function | `ob_start`         | `ob_start(mixed ...): bool` |
 
 ### `Runtime\PS\HTTP\SAPI`
 
@@ -335,7 +342,7 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | function | `apache_request_headers` | `apache_request_headers(): array`       |
 | function | `get_all_headers`        | `get_all_headers(): array`              |
 | function | `getallheaders`          | `getallheaders(): array`                |
-| function | `header`                 | `header(string, mixed ...): void`       |
+| function | `header`                 | `header(mixed, mixed ...): mixed`       |
 | function | `http_response_code`     | `http_response_code(mixed ...): mixed`  |
 | function | `setcookie`              | `setcookie(string, mixed ...): bool`    |
 | function | `setrawcookie`           | `setrawcookie(string, mixed ...): bool` |

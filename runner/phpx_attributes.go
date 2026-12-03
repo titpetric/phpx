@@ -18,13 +18,20 @@ type phpxDeclMeta struct {
 	Groups []string // the text between #[ and ], one entry per group
 }
 
+// phpxParamMeta is what sits above one parameter of a declaration: its
+// attribute groups, as written.
+type phpxParamMeta struct {
+	Groups []string
+}
+
 // phpxSourceMeta is a file read once for the metadata Reflection exposes. The
 // lexer drops comments and attributes, so this scans the text itself. Keys are
-// "Class", "Class::method" and "Class::$property".
+// "Class", "Class::method", "Class::$property" and a function's name.
 type phpxSourceMeta struct {
 	Namespace string
 	Uses      map[string]string
 	Decls     map[string]phpxDeclMeta
+	Params    map[string][]phpxParamMeta
 }
 
 var phpxMetaCache sync.Map // file -> *phpxSourceMeta
@@ -34,6 +41,9 @@ var phpxMetaCache sync.Map // file -> *phpxSourceMeta
 func (m *phpxSourceMeta) merge(other *phpxSourceMeta) {
 	for key, decl := range other.Decls {
 		m.Decls[key] = decl
+	}
+	for key, params := range other.Params {
+		m.Params[key] = params
 	}
 	for name, full := range other.Uses {
 		if _, ok := m.Uses[name]; !ok {
@@ -72,7 +82,7 @@ func (rt *Runtime) PhpxSourceMeta(file string) *phpxSourceMeta {
 // phpxScanSource finds each class-like, method and property declaration and
 // the doc comment and attributes written ahead of it.
 func phpxScanSource(src string) *phpxSourceMeta {
-	meta := &phpxSourceMeta{Uses: map[string]string{}, Decls: map[string]phpxDeclMeta{}}
+	meta := &phpxSourceMeta{Uses: map[string]string{}, Decls: map[string]phpxDeclMeta{}, Params: map[string][]phpxParamMeta{}}
 	var (
 		doc, class string
 		groups     []string
@@ -110,22 +120,9 @@ func phpxScanSource(src string) *phpxSourceMeta {
 			}
 			i += 2 + end + 2
 		case c == '#' && i+1 < n && src[i+1] == '[':
-			start := i + 2
-			level := 1
-			i += 2
-			for i < n && level > 0 {
-				switch src[i] {
-				case '[':
-					level++
-				case ']':
-					level--
-				case '\'', '"':
-					skipString(src[i])
-					continue
-				}
-				i++
-			}
-			groups = append(groups, src[start:i-1])
+			text, end := phpxScanAttrGroup(src, i)
+			groups = append(groups, text)
+			i = end
 		case c == '\'' || c == '"':
 			skipString(c)
 		case c == '<' && strings.HasPrefix(src[i:], "<<<"):
@@ -186,17 +183,38 @@ func phpxScanSource(src string) *phpxSourceMeta {
 				}
 				groups, doc = nil, ""
 			case "function":
-				if class == "" || depth != classDepth+1 {
+				if class != "" && depth != classDepth+1 || class == "" && depth != 0 {
 					break
 				}
 				for i < n && (src[i] == ' ' || src[i] == '\t' || src[i] == '&' || src[i] == '\n') {
 					i++
 				}
 				name := phpxNextName(src, &i)
-				if name != "" && (len(groups) > 0 || doc != "") {
-					meta.Decls[class+"::"+name] = phpxDeclMeta{Doc: doc, Groups: groups}
+				if name == "" {
+					groups, doc = nil, ""
+					break
+				}
+				key := name
+				if class != "" {
+					key = class + "::" + name
+				}
+				if len(groups) > 0 || doc != "" {
+					meta.Decls[key] = phpxDeclMeta{Doc: doc, Groups: groups}
 				}
 				groups, doc = nil, ""
+				// The parameter list is scanned for the attributes a
+				// ReflectionParameter reports. Reading past it also keeps the
+				// defaults it holds out of the declaration scan.
+				for i < n && (src[i] == ' ' || src[i] == '\t' || src[i] == '\n' || src[i] == '\r') {
+					i++
+				}
+				if i < n && src[i] == '(' {
+					params, end := phpxScanParams(src, i)
+					if phpxParamsHaveAttributes(params) {
+						meta.Params[key] = params
+					}
+					i = end
+				}
 			}
 		default:
 			i++
@@ -207,6 +225,123 @@ func phpxScanSource(src string) *phpxSourceMeta {
 
 func phpxIdentByte(c byte) bool {
 	return c == '_' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c >= 0x80
+}
+
+// phpxScanAttrGroup reads the attribute group that opens at i (a "#[") and
+// answers its text and the offset just past the closing bracket.
+func phpxScanAttrGroup(src string, i int) (string, int) {
+	n := len(src)
+	start := i + 2
+	level := 1
+	i += 2
+	for i < n && level > 0 {
+		switch src[i] {
+		case '[':
+			level++
+		case ']':
+			level--
+		case '\'', '"':
+			q := src[i]
+			i++
+			for i < n && src[i] != q {
+				if src[i] == '\\' {
+					i++
+				}
+				i++
+			}
+		case '/':
+			// A comment is prose: an apostrophe or bracket in it is not a
+			// string or a nested group.
+			if i+1 < n && src[i+1] == '/' {
+				for i < n && src[i] != '\n' {
+					i++
+				}
+				continue
+			}
+			if i+1 < n && src[i+1] == '*' {
+				end := strings.Index(src[i+2:], "*/")
+				if end < 0 {
+					return src[start:n], n
+				}
+				i += 2 + end + 2
+				continue
+			}
+		case '#':
+			if !(i+1 < n && src[i+1] == '[') {
+				for i < n && src[i] != '\n' {
+					i++
+				}
+				continue
+			}
+		}
+		i++
+	}
+	return src[start:max(start, i-1)], i
+}
+
+// phpxScanParams reads the parameter list that opens at i and answers the
+// attributes of each parameter and the offset just past the closing paren.
+func phpxScanParams(src string, i int) ([]phpxParamMeta, int) {
+	var params []phpxParamMeta
+	var groups []string
+	depth := 0
+	n := len(src)
+	flush := func() {
+		params = append(params, phpxParamMeta{Groups: groups})
+		groups = nil
+	}
+	for i++; i < n; i++ {
+		switch c := src[i]; {
+		case c == '\'' || c == '"':
+			q := c
+			i++
+			for i < n && src[i] != q {
+				if src[i] == '\\' {
+					i++
+				}
+				i++
+			}
+		case c == '/' && i+1 < n && src[i+1] == '/', c == '#' && !(i+1 < n && src[i+1] == '['):
+			for i < n && src[i] != '\n' {
+				i++
+			}
+		case c == '/' && i+1 < n && src[i+1] == '*':
+			if end := strings.Index(src[i+2:], "*/"); end >= 0 {
+				i += 2 + end + 2 - 1
+			} else {
+				i = n
+			}
+		case c == '#' && i+1 < n && src[i+1] == '[':
+			text, end := phpxScanAttrGroup(src, i)
+			groups = append(groups, text)
+			i = end - 1
+		case c == '(' || c == '[' || c == '{':
+			depth++
+		case c == ']' || c == '}':
+			depth--
+		case c == ')':
+			if depth == 0 {
+				flush()
+				return params, i + 1
+			}
+			depth--
+		case c == ',':
+			if depth == 0 {
+				flush()
+			}
+		}
+	}
+	return params, n
+}
+
+// phpxParamsHaveAttributes reports whether any parameter carries an attribute.
+func phpxParamsHaveAttributes(params []phpxParamMeta) bool {
+	for _, p := range params {
+		if len(p.Groups) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // phpxNextName reads the next name after whitespace and advances past it.
@@ -297,7 +432,60 @@ func (rt *Runtime) PhpxAttributes(file, key string) (attrs *model.Array, doc any
 	if decl.Doc != "" {
 		doc = decl.Doc
 	}
-	for _, group := range decl.Groups {
+	return phpxAttrPairs(meta, decl.Groups), doc
+}
+
+// PhpxParamAttributes lists the attributes above parameter position of the
+// function or method key ("Class::method" or "function") declared in file.
+func (rt *Runtime) PhpxParamAttributes(file, key string, position int) *model.Array {
+	attrs := model.NewArray()
+	meta := rt.PhpxSourceMeta(file)
+	if meta == nil {
+		return attrs
+	}
+	params, ok := phpxParamMetaFor(meta, key)
+	if !ok || position < 0 || position >= len(params) {
+		return attrs
+	}
+	return phpxAttrPairs(meta, params[position].Groups)
+}
+
+// phpxParamMetaFor finds the parameter list of a declaration key. A trait
+// method is declared under the trait's name in the trait's file, while the
+// hoisted method keeps that file and is asked about under the using class;
+// the method name alone names it there.
+func phpxParamMetaFor(meta *phpxSourceMeta, key string) ([]phpxParamMeta, bool) {
+	short := key
+	if i := strings.LastIndexByte(key, '\\'); i >= 0 {
+		short = key[i+1:]
+	}
+	if params, ok := meta.Params[short]; ok {
+		return params, true
+	}
+	at := strings.LastIndex(short, "::")
+	if at < 0 {
+		return nil, false
+	}
+	suffix := strings.ToLower(short[at:])
+	var found []phpxParamMeta
+	matches := 0
+	for name, params := range meta.Params {
+		if strings.HasSuffix(strings.ToLower(name), suffix) {
+			found = params
+			matches++
+		}
+	}
+	if matches == 1 {
+		return found, true
+	}
+	return nil, false
+}
+
+// phpxAttrPairs answers the attributes of the written groups as
+// [[name, "args source"], ...].
+func phpxAttrPairs(meta *phpxSourceMeta, groups []string) *model.Array {
+	attrs := model.NewArray()
+	for _, group := range groups {
 		for _, one := range phpxSplitTop(group) {
 			one = strings.TrimSpace(one)
 			if one == "" {
@@ -313,7 +501,34 @@ func (rt *Runtime) PhpxAttributes(file, key string) (attrs *model.Array, doc any
 			attrs.Append(pair)
 		}
 	}
-	return attrs, doc
+	return attrs
+}
+
+// phpxParamNames answers the resolved attribute names above parameter position
+// of the key declared in file.
+func (rt *Runtime) phpxParamNames(file, key string, position int) []string {
+	meta := rt.PhpxSourceMeta(file)
+	if meta == nil {
+		return nil
+	}
+	params, ok := phpxParamMetaFor(meta, key)
+	if !ok || position < 0 || position >= len(params) {
+		return nil
+	}
+	pairs := phpxAttrPairs(meta, params[position].Groups)
+	var names []string
+	pairs.Range(func(_, pair any) bool {
+		if p, ok := pair.(*model.Array); ok {
+			p.Range(func(_, name any) bool {
+				if s, ok := name.(string); ok {
+					names = append(names, s)
+				}
+				return false
+			})
+		}
+		return true
+	})
+	return names
 }
 
 // phpxSplitTop splits s at the commas that sit outside brackets and quotes.
@@ -334,6 +549,24 @@ func phpxSplitTop(s string) []string {
 					i++
 				}
 				i++
+			}
+		case '/':
+			if i+1 < len(s) && s[i+1] == '/' {
+				for i < len(s) && s[i] != '\n' {
+					i++
+				}
+			} else if i+1 < len(s) && s[i+1] == '*' {
+				if end := strings.Index(s[i+2:], "*/"); end >= 0 {
+					i += 2 + end + 2 - 1
+				} else {
+					i = len(s)
+				}
+			}
+		case '#':
+			if !(i+1 < len(s) && s[i+1] == '[') {
+				for i < len(s) && s[i] != '\n' {
+					i++
+				}
 			}
 		case ',':
 			if level == 0 {
@@ -385,6 +618,8 @@ func (rt *Runtime) PhpxAttributeArguments(file, class, args string) (any, error)
 func phpxNamedToKeys(args string) string {
 	parts := phpxSplitTop(args)
 	for i, part := range parts {
+		part = phpxStripComments(part)
+		parts[i] = part
 		trimmed := strings.TrimSpace(part)
 		j := 0
 		for j < len(trimmed) && phpxIdentByte(trimmed[j]) {
@@ -398,6 +633,47 @@ func phpxNamedToKeys(args string) string {
 		}
 	}
 	return strings.Join(parts, ",")
+}
+
+// phpxStripComments drops the comments of an argument list, which carry no
+// value, while leaving the text inside a string alone.
+func phpxStripComments(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case c == '\'' || c == '"':
+			q := c
+			b.WriteByte(c)
+			i++
+			for i < len(s) && s[i] != q {
+				if s[i] == '\\' && i+1 < len(s) {
+					b.WriteByte(s[i])
+					i++
+				}
+				b.WriteByte(s[i])
+				i++
+			}
+			if i < len(s) {
+				b.WriteByte(s[i])
+			}
+		case c == '/' && i+1 < len(s) && s[i+1] == '/', c == '#' && !(i+1 < len(s) && s[i+1] == '['):
+			for i < len(s) && s[i] != '\n' {
+				i++
+			}
+			b.WriteByte(' ')
+		case c == '/' && i+1 < len(s) && s[i+1] == '*':
+			if end := strings.Index(s[i+2:], "*/"); end >= 0 {
+				i += 2 + end + 2 - 1
+			} else {
+				i = len(s)
+			}
+			b.WriteByte(' ')
+		default:
+			b.WriteByte(c)
+		}
+	}
+	return b.String()
 }
 
 // phpxSkipHeredoc answers the offset just past the heredoc or nowdoc that opens

@@ -50,6 +50,20 @@ func arrayColumnValue(row any, key any) (any, bool) {
 	if key == nil {
 		return row, true
 	}
+	// An object row answers its public properties, as `$row->$column` reads
+	// them; a protected or private one is out of reach and the row is skipped.
+	if obj, ok := row.(*model.Object); ok {
+		name, isString := key.(string)
+		if !isString {
+			return nil, false
+		}
+		if obj.Class != nil {
+			if field, declared := obj.Class.Field(name); declared && field.Visibility != "" && field.Visibility != "public" {
+				return nil, false
+			}
+		}
+		return obj.Prop(name)
+	}
 	return arrayHasKey(row, key)
 }
 

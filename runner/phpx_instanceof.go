@@ -17,6 +17,10 @@ func PhpxClassOfError(value any) (string, bool) {
 	return "", false
 }
 
+// PhpxClassOf names the class a script sees for a value, or "" when it names
+// none. get_debug_type() reads it for an object a binding built.
+func PhpxClassOf(value any) string { return instanceOfClass(value) }
+
 // phpxHostThrowableIs answers `$e instanceof Name` for a throwable a Go binding built.
 func phpxHostThrowableIs(value any, want string) bool {
 	if obj, ok := value.(*model.Object); ok && obj.Class != nil && strings.EqualFold(want, "Traversable") {

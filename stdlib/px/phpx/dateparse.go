@@ -18,6 +18,7 @@ import (
 type parsedDate struct {
 	y, m, d       int
 	haveDate      bool
+	haveYear      bool // an explicit year was read, zero included
 	h, i, s, us   int
 	haveTime      bool
 	loc           *time.Location
@@ -189,6 +190,7 @@ func parseDate(s string) (*parsedDate, bool) {
 		}
 		if m := reCompact.FindStringSubmatch(r); m != nil && (m[4] == "t" || m[5] == "") {
 			p.y, _ = strconv.Atoi(m[1])
+			p.haveYear = true
 			p.m, _ = strconv.Atoi(m[2])
 			p.d, _ = strconv.Atoi(m[3])
 			p.haveDate = true
@@ -211,6 +213,7 @@ func parseDate(s string) (*parsedDate, bool) {
 					y = twoDigitYear(y)
 				}
 				p.y, p.haveDate = y, true
+				p.haveYear = true
 				pos += len(m[0])
 				continue
 			}
@@ -218,6 +221,7 @@ func parseDate(s string) (*parsedDate, bool) {
 		if m := reDashMonthMDY.FindStringSubmatch(r); m != nil {
 			if mon, ok := monthNames[m[1]]; ok {
 				p.m, p.d, p.y, p.haveDate = mon, mustAtoi(m[2]), mustAtoi(m[3]), true
+				p.haveYear = true
 				pos += len(m[0])
 				continue
 			}
@@ -225,6 +229,7 @@ func parseDate(s string) (*parsedDate, bool) {
 		if m := reDashYMonthD.FindStringSubmatch(r); m != nil {
 			if mon, ok := monthNames[m[2]]; ok {
 				p.y, p.m, p.d, p.haveDate = mustAtoi(m[1]), mon, mustAtoi(m[3]), true
+				p.haveYear = true
 				pos += len(m[0])
 				continue
 			}
@@ -234,6 +239,7 @@ func parseDate(s string) (*parsedDate, bool) {
 				return nil, false
 			}
 			p.y, _ = strconv.Atoi(m[1])
+			p.haveYear = true
 			p.m, _ = strconv.Atoi(m[2])
 			p.d, _ = strconv.Atoi(m[3])
 			p.haveDate = true
@@ -245,6 +251,7 @@ func parseDate(s string) (*parsedDate, bool) {
 		}
 		if m := reSlashYMD.FindStringSubmatch(r); m != nil {
 			p.y, _ = strconv.Atoi(m[1])
+			p.haveYear = true
 			p.m, _ = strconv.Atoi(m[2])
 			p.d, _ = strconv.Atoi(m[3])
 			p.haveDate = true
@@ -253,6 +260,7 @@ func parseDate(s string) (*parsedDate, bool) {
 		}
 		if m := reYearMonth.FindStringSubmatch(r); m != nil {
 			p.y, _ = strconv.Atoi(m[1])
+			p.haveYear = true
 			p.m, _ = strconv.Atoi(m[2])
 			p.d, p.haveDate = 1, true
 			pos += 7
@@ -267,6 +275,7 @@ func parseDate(s string) (*parsedDate, bool) {
 					y = twoDigitYear(y)
 				}
 				p.y = y
+				p.haveYear = true
 			}
 			p.haveDate = true
 			pos += len(m[0])
@@ -276,6 +285,7 @@ func parseDate(s string) (*parsedDate, bool) {
 			p.d, _ = strconv.Atoi(m[1])
 			p.m, _ = strconv.Atoi(m[2])
 			p.y, _ = strconv.Atoi(m[3])
+			p.haveYear = true
 			p.haveDate = true
 			pos += len(m[0])
 			continue
@@ -285,6 +295,7 @@ func parseDate(s string) (*parsedDate, bool) {
 			p.m, _ = strconv.Atoi(m[2])
 			y, _ := strconv.Atoi(m[3])
 			p.y = twoDigitYear(y)
+			p.haveYear = true
 			p.haveDate = true
 			pos += len(m[1]) + len(m[2]) + len(m[3]) + 2
 			continue
@@ -485,6 +496,7 @@ func parseDate(s string) (*parsedDate, bool) {
 		}
 		if m := reYear4.FindStringSubmatch(r); m != nil {
 			p.y, _ = strconv.Atoi(m[1])
+			p.haveYear = true
 			p.haveDate = true
 			if p.haveMonthOnly {
 				p.d, p.haveMonthOnly = 1, false
@@ -542,7 +554,7 @@ func (p *parsedDate) resolve(base time.Time) time.Time {
 	y, mo, d := base.Year(), int(base.Month()), base.Day()
 	h, mi, s, ns := base.Hour(), base.Minute(), base.Second(), base.Nanosecond()
 	if p.haveDate {
-		if p.y != 0 {
+		if p.haveYear {
 			y = p.y
 		}
 		if p.m != 0 {

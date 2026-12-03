@@ -3,19 +3,20 @@
 package phpx
 
 import (
-	"github.com/titpetric/phpx/modelutil"
 	"bytes"
 	"compress/flate"
 	"compress/gzip"
 	"compress/zlib"
 	"context"
 	"fmt"
+	"github.com/titpetric/phpx/modelutil"
 	"io"
 	"net"
 	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode"
 
 	"github.com/titpetric/phpx/internal/phpval"
@@ -189,20 +190,15 @@ func registerPhpxStandard(rt *runner.Runtime) {
 		}
 		return false
 	})
-	ini := map[string]string{
-		"allow_url_fopen": "1", "memory_limit": "128M", "precision": "14", "serialize_precision": "-1",
-		"default_charset": "UTF-8", "display_errors": "", "error_reporting": "", "max_execution_time": "0",
-		"date.timezone": "UTC", "zend.assertions": "-1", "user_agent": "", "default_socket_timeout": "60",
-	}
 	rt.RegisterFunc("ini_get", func(option string) any {
-		if value, ok := ini[option]; ok {
+		if value, ok := phpxIniGet(option); ok {
 			return value
 		}
 		return false
 	})
 	rt.RegisterFunc("ini_set", func(option string, value any) any {
-		old, ok := ini[option]
-		ini[option] = phpval.String(value)
+		text := phpval.String(value)
+		old, ok := phpxIniSet(option, text)
 		if !ok {
 			return false
 		}
@@ -905,4 +901,33 @@ func phpxFilterIP(text string, flags int64, fail func() any) any {
 		return fail()
 	}
 	return text
+}
+
+// phpxIniValues is the ini table ini_get and ini_set answer from, shared with
+// the runtime's question about zend.exception_ignore_args.
+var phpxIniValues = struct {
+	sync.Mutex
+	values map[string]string
+}{values: map[string]string{
+	"allow_url_fopen": "1", "memory_limit": "128M", "precision": "14", "serialize_precision": "-1",
+	"default_charset": "UTF-8", "display_errors": "", "error_reporting": "", "max_execution_time": "0",
+	"date.timezone": "UTC", "zend.assertions": "-1", "user_agent": "", "default_socket_timeout": "60",
+	"zend.exception_ignore_args": "1",
+}}
+
+// phpxIniGet answers a setting from the ini table.
+func phpxIniGet(name string) (string, bool) {
+	phpxIniValues.Lock()
+	defer phpxIniValues.Unlock()
+	value, ok := phpxIniValues.values[name]
+	return value, ok
+}
+
+// phpxIniSet writes a setting and answers the value it held.
+func phpxIniSet(name, value string) (string, bool) {
+	phpxIniValues.Lock()
+	defer phpxIniValues.Unlock()
+	old, ok := phpxIniValues.values[name]
+	phpxIniValues.values[name] = value
+	return old, ok
 }

@@ -242,6 +242,9 @@ func (rt *Runtime) bindParams(decl *model.FuncDecl, args []any, scope *Scope) er
 			return nil
 		}
 		if i < len(args) {
+			if err := rt.phpxCheckParam(decl, p, i, args[i], scope); err != nil {
+				return err
+			}
 			scope.Set(p.Name, phpxBindArray(decl, p.Name, args[i]))
 			continue
 		}

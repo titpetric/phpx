@@ -63,6 +63,10 @@ func (rt *Runtime) phpxHostConstruct(name, method string, args []any, scope *Sco
 // phpxHostValue is the Go value behind a script object that extends a host class.
 func phpxHostValue(obj *model.Object) (any, bool) { return phpxHosts.Load(obj) }
 
+// PhpxHostValue is phpxHostValue for a binding that has to read the host value
+// behind a script object, such as a comparison of two dates.
+func PhpxHostValue(obj *model.Object) (any, bool) { return phpxHostValue(obj) }
+
 // phpxHostInherit builds the Go value behind an object whose class extends a
 // host class and declares no constructor of its own: php runs the parent's
 // constructor with the arguments `new` was given.

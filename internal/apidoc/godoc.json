@@ -458,6 +458,11 @@
         "code"
       ]
     },
+    "SensitiveParameterValue": {
+      "params": [
+        "value"
+      ]
+    },
     "Session\\Manager": {
       "comment": [
         "Session\\Manager starts, reads and validates the request's session",
@@ -1605,7 +1610,8 @@
         },
         "Format": {
           "comment": [
-            "format writes the moment as php's date() does."
+            "format writes the moment as php's date() does. A date Go's calendar reads",
+            "differently from the fields php kept formats from those fields."
           ],
           "params": [
             "layout"
@@ -1832,6 +1838,15 @@
             "name",
             "callable",
             "nargs"
+          ]
+        }
+      }
+    },
+    "github.com/titpetric/phpx/stdlib/px/phpx.SensitiveParameterValue": {
+      "methods": {
+        "GetValue": {
+          "comment": [
+            "get_value answers the wrapped value, as SensitiveParameterValue::getValue()."
           ]
         }
       }

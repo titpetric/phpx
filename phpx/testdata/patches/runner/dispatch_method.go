@@ -212,12 +212,21 @@ func throwableMethod(base any, method string) (any, bool) {
 		}
 		return nil, true
 	case "getfile":
+		if mismatch, ok := err.(*TypeError); ok && mismatch.File != "" {
+			return mismatch.File, true
+		}
 		return "", true
 	case "getline":
 		return int64(0), true
 	case "gettrace":
+		if mismatch, ok := err.(*TypeError); ok && mismatch.Trace != nil {
+			return mismatch.Trace, true
+		}
 		return model.NewArray(), true
 	case "gettraceasstring":
+		if mismatch, ok := err.(*TypeError); ok && mismatch.Trace != nil {
+			return PhpxTraceString(mismatch.Trace), true
+		}
 		return "#0 {main}", true
 	}
 	return nil, false

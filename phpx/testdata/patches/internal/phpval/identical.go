@@ -4,6 +4,7 @@ import (
 	"reflect"
 
 	"github.com/titpetric/phpx/model"
+	"github.com/titpetric/phpx/modelutil"
 )
 
 // This file is PHP's === over the values a script holds. Compare answers ==,
@@ -14,6 +15,13 @@ import (
 
 // Identical answers PHP's ===.
 func Identical(a, b any) bool {
+	// A binding returns a list as a Go slice or map beside the *model.Array an
+	// array literal builds, and php sees one array either way. The walk runs on
+	// the array view so the two shapes compare equal.
+	if xa, ok := identicalArray(a); ok {
+		ya, ok := identicalArray(b)
+		return ok && IdenticalArrays(xa, ya)
+	}
 	switch x := a.(type) {
 	case nil:
 		return b == nil
@@ -43,9 +51,6 @@ func Identical(a, b any) bool {
 	case float64:
 		y, ok := b.(float64)
 		return ok && x == y
-	case *model.Array:
-		y, ok := b.(*model.Array)
-		return ok && IdenticalArrays(x, y)
 	case *model.Object:
 		y, ok := b.(*model.Object)
 		return ok && x == y
@@ -55,6 +60,21 @@ func Identical(a, b any) bool {
 	}
 	// A binding's []string is not comparable and would panic under ==.
 	return reflect.TypeOf(a) == reflect.TypeOf(b) && reflect.DeepEqual(a, b)
+}
+
+// identicalArray answers v's PHP array view, a Go slice or map included.
+func identicalArray(v any) (*model.Array, bool) {
+	switch x := v.(type) {
+	case *model.Array:
+		return x, x != nil
+	case nil, bool, int, int64, float64, string, []byte:
+		// The scalar cases the switch answers without a reflect call.
+		return nil, false
+	}
+	if modelutil.IsCollection(v) {
+		return modelutil.ToArray(v), true
+	}
+	return nil, false
 }
 
 // IdenticalArrays reports the same key/value pairs in the same order, compared

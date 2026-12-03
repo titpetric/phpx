@@ -1,10 +1,10 @@
 # phpscript language reference
 
-| Reference area | Status | Notes |
-| --- | --- | --- |
-| PHP language reference | Partial compatibility | phpscript implements only the documented chapters and features. |
-| phpscript extensions | Compatibility | Documented separately because these APIs and syntax do not exist in PHP. |
-| Fibers, generators, attributes, enums, stream contexts and wrappers | Not implemented | Omitted from the sitemap because phpscript has no corresponding feature. |
+| Reference area                                                      | Status                | Notes                                                                    |
+|---------------------------------------------------------------------|-----------------------|--------------------------------------------------------------------------|
+| PHP language reference                                              | Partial compatibility | phpscript implements only the documented chapters and features.          |
+| phpscript extensions                                                | Compatibility         | Documented separately because these APIs and syntax do not exist in PHP. |
+| Fibers, generators, attributes, enums, stream contexts and wrappers | Not implemented       | Omitted from the sitemap because phpscript has no corresponding feature. |
 
 A PHP language-reference-shaped guide to the syntax and runtime behavior implemented by phpscript.
 
@@ -353,6 +353,7 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
     - [Runtime\PS\Time](extensions/implemented-apis.md#runtimepstime)
     - [Runtime\PX\Arrays](extensions/implemented-apis.md#runtimepxarrays)
     - [Runtime\PX\ArraysExtra](extensions/implemented-apis.md#runtimepxarraysextra)
+    - [Runtime\PX\Bcmath](extensions/implemented-apis.md#runtimepxbcmath)
     - [Runtime\PX\CSV](extensions/implemented-apis.md#runtimepxcsv)
     - [Runtime\PX\Classes](extensions/implemented-apis.md#runtimepxclasses)
       - [Runtime\PX\Classes](extensions/implemented-apis.md#runtimepxclasses-1)
@@ -374,8 +375,6 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
     - [Runtime\PX\Enums](extensions/implemented-apis.md#runtimepxenums)
     - [Runtime\PX\Environment](extensions/implemented-apis.md#runtimepxenvironment)
     - [Runtime\PX\Errors](extensions/implemented-apis.md#runtimepxerrors)
-    - [Runtime\PX\Exec](extensions/implemented-apis.md#runtimepxexec)
-      - [Runtime\PX\Exec\Proc](extensions/implemented-apis.md#runtimepxexecproc)
     - [Runtime\PX\Generators](extensions/implemented-apis.md#runtimepxgenerators)
     - [Runtime\PX\HTMLEntities](extensions/implemented-apis.md#runtimepxhtmlentities)
     - [Runtime\PX\JSON](extensions/implemented-apis.md#runtimepxjson)
@@ -391,6 +390,7 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
     - [Runtime\PX\PDO](extensions/implemented-apis.md#runtimepxpdo)
     - [Runtime\PX\Pack](extensions/implemented-apis.md#runtimepxpack)
     - [Runtime\PX\Pointer](extensions/implemented-apis.md#runtimepxpointer)
+    - [Runtime\PX\Posix](extensions/implemented-apis.md#runtimepxposix)
     - [Runtime\PX\Reflection](extensions/implemented-apis.md#runtimepxreflection)
     - [Runtime\PX\RuntimeFuncs](extensions/implemented-apis.md#runtimepxruntimefuncs)
     - [Runtime\PX\Rusage](extensions/implemented-apis.md#runtimepxrusage)
@@ -407,15 +407,18 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
       - [Runtime\PX\Strings\Edit](extensions/implemented-apis.md#runtimepxstringsedit)
     - [Runtime\PX\StringsExtra](extensions/implemented-apis.md#runtimepxstringsextra)
     - [Runtime\PX\Tmpfile](extensions/implemented-apis.md#runtimepxtmpfile)
+    - [Runtime\PX\Trace](extensions/implemented-apis.md#runtimepxtrace)
     - [Runtime\PX\Types](extensions/implemented-apis.md#runtimepxtypes)
     - [Runtime\PX\Unpack](extensions/implemented-apis.md#runtimepxunpack)
     - [Runtime\PX\VendorFuncs](extensions/implemented-apis.md#runtimepxvendorfuncs)
+    - [Runtime\PX\WeakReference](extensions/implemented-apis.md#runtimepxweakreference)
   - [Classes](extensions/implemented-apis.md#classes)
     - [`Auth\Storage\PasswordFile`](extensions/implemented-apis.md#authstoragepasswordfile)
     - [`DOMComment`](extensions/implemented-apis.md#domcomment)
     - [`DOMDocument`](extensions/implemented-apis.md#domdocument)
     - [`DOMElement`](extensions/implemented-apis.md#domelement)
     - [`DOMText`](extensions/implemented-apis.md#domtext)
+    - [`DOMXPath`](extensions/implemented-apis.md#domxpath)
     - [`Database`](extensions/implemented-apis.md#database)
     - [`Database\Migrate`](extensions/implemented-apis.md#databasemigrate)
     - [`DateInterval`](extensions/implemented-apis.md#dateinterval)
@@ -434,6 +437,7 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
     - [`PDO`](extensions/implemented-apis.md#pdo)
     - [`Regexp\Compile`](extensions/implemented-apis.md#regexpcompile)
     - [`Regexp\CompilePOSIX`](extensions/implemented-apis.md#regexpcompileposix)
+    - [`SensitiveParameterValue`](extensions/implemented-apis.md#sensitiveparametervalue)
     - [`Session\Manager`](extensions/implemented-apis.md#sessionmanager)
     - [`Session\Storage\Disk`](extensions/implemented-apis.md#sessionstoragedisk)
     - [`Session\Storage\Memory`](extensions/implemented-apis.md#sessionstoragememory)
@@ -441,3 +445,5 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
     - [`Time`](extensions/implemented-apis.md#time)
     - [`Time\Duration`](extensions/implemented-apis.md#timeduration)
     - [`Time\Location`](extensions/implemented-apis.md#timelocation)
+    - [`WeakReference`](extensions/implemented-apis.md#weakreference)
+    - [`XMLWriter`](extensions/implemented-apis.md#xmlwriter)

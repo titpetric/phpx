@@ -95,6 +95,9 @@ func registerPhpxReflection(rt *runner.Runtime) {
 		_, doc := rt.PhpxAttributes(file, key)
 		return doc
 	})
+	rt.RegisterFunc("__phpx_param_attributes", func(file, key string, position int64) any {
+		return rt.PhpxParamAttributes(file, key, int(position))
+	})
 	rt.RegisterFunc("__phpx_attribute_args", func(file, class, args string) (any, error) {
 		return rt.PhpxAttributeArguments(file, class, args)
 	})

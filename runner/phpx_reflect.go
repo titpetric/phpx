@@ -209,6 +209,26 @@ func (rt *Runtime) phpxDescribeClassBuild(c *model.Class) *model.Array {
 		}
 		addDecl(cd, c.Name)
 	}
+	// A method a trait contributed belongs to the class that used it, which is
+	// what php's ReflectionMethod reports, and it precedes the parent's method
+	// of that name. The flattened table carries it and the declaration does not.
+	var fromTrait []string
+	for name := range c.Methods {
+		if seen[strings.ToLower(name)] {
+			continue
+		}
+		if owner, ok := c.MethodOwner[name]; ok && strings.EqualFold(owner, c.Name) {
+			fromTrait = append(fromTrait, name)
+		}
+	}
+	sort.Strings(fromTrait)
+	for _, name := range fromTrait {
+		seen[strings.ToLower(name)] = true
+		methods.Set(name, phpxMethodInfo(c.Methods[name], c.Name, false))
+		if file == false && c.Methods[name].Filename != "" {
+			file = c.Methods[name].Filename
+		}
+	}
 	for _, anc := range c.Ancestors {
 		if pc, ok := rt.lookupClass(anc); ok {
 			if pd := phpxDeclOf(pc); pd != nil {
@@ -480,6 +500,8 @@ func phpxRecordFunc(fd *model.FuncDecl) { phpxFuncDecls.Store(strings.ToLower(fd
 // or answers false for a name no declaration holds.
 func (rt *Runtime) PhpxFuncInfo(f any) any {
 	var fd *model.FuncDecl
+	var this any
+	scope := ""
 	name := "{closure}"
 	switch t := f.(type) {
 	case string:
@@ -491,8 +513,19 @@ func (rt *Runtime) PhpxFuncInfo(f any) any {
 		switch {
 		case t.closure != nil:
 			fd = &model.FuncDecl{Params: t.closure.Params, Body: t.closure.Body}
+			this = t.env.this
+			if s, ok := t.env.class.(string); ok {
+				scope = s
+			}
 		case t.fn != nil:
 			fd, name = t.fn, t.fn.Name
+			this = t.obj
+			if t.obj != nil && t.obj.Class != nil {
+				scope = t.obj.Class.Name
+			}
+			if t.class != nil {
+				scope = t.class.Name
+			}
 		}
 	}
 	if fd == nil {
@@ -502,7 +535,12 @@ func (rt *Runtime) PhpxFuncInfo(f any) any {
 	if fd.ReturnType != "" {
 		ret = phpxPrefer(fd.ResolvedReturn, fd.ReturnType)
 	}
-	return phpxMap("name", name, "params", phpxParamInfo(fd), "returnType", ret, "file", fd.Filename)
+	var scopeClass any
+	if scope != "" {
+		scopeClass = scope
+	}
+	return phpxMap("name", name, "params", phpxParamInfo(fd), "returnType", ret, "file", fd.Filename,
+		"closureThis", this, "closureScope", scopeClass)
 }
 
 // PhpxClosureUses answers the variables a closure captured from its defining

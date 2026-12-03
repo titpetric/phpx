@@ -20,13 +20,25 @@ class ReflectionAttribute {
     public function isRepeated() { return false; }
 }
 
+function __phpx_attr_match($pair, $name, $flags) {
+    return $name === null || strcasecmp(ltrim($name, '\\'), $pair[0]) === 0
+        || ((($flags & 2) !== 0) && is_a($pair[0], ltrim($name, '\\'), true));
+}
+
 function __phpx_attributes_of($file, $key, $class, $name, $flags) {
     $out = [];
     if (!is_string($file)) { return $out; }
     foreach (__phpx_attributes($file, $key) as $pair) {
-        $match = $name === null || strcasecmp(ltrim($name, '\\'), $pair[0]) === 0
-            || ((($flags & 2) !== 0) && is_a($pair[0], ltrim($name, '\\'), true));
-        if ($match) { $out[] = new ReflectionAttribute($pair[0], $pair[1], $file, $class); }
+        if (__phpx_attr_match($pair, $name, $flags)) { $out[] = new ReflectionAttribute($pair[0], $pair[1], $file, $class); }
+    }
+    return $out;
+}
+
+function __phpx_param_attributes_of($file, $key, $position, $class, $name, $flags) {
+    $out = [];
+    if (!is_string($file)) { return $out; }
+    foreach (__phpx_param_attributes($file, $key, $position) as $pair) {
+        if (__phpx_attr_match($pair, $name, $flags)) { $out[] = new ReflectionAttribute($pair[0], $pair[1], $file, $class); }
     }
     return $out;
 }
@@ -41,7 +53,7 @@ class ReflectionNamedType {
     }
     public function isBuiltin() {
         return in_array(strtolower(ltrim($this->type, '?')), ['int', 'float', 'string', 'bool', 'array', 'mixed',
-            'void', 'null', 'callable', 'iterable', 'object', 'never', 'false', 'true', 'static', 'self'], true);
+            'void', 'null', 'callable', 'iterable', 'object', 'never', 'false', 'true'], true);
     }
     public function __toString() { return $this->type; }
 }
@@ -97,7 +109,11 @@ class ReflectionParameter {
     public function isVariadic() { return $this->info['variadic']; }
     public function isPassedByReference() { return $this->info['byRef']; }
     public function isPromoted() { return $this->info['promoted']; }
-    public function getAttributes($name = null, $flags = 0) { return []; }
+    public function getAttributes($name = null, $flags = 0) {
+        $file = $this->owner[3] ?? null;
+        $key = $this->owner[0] === '' ? ($this->owner[4] ?? '') : $this->owner[0] . '::' . $this->owner[1];
+        return __phpx_param_attributes_of($file, $key, $this->info['position'], $this->owner[0], $name, $flags);
+    }
     public function getDeclaringFunction() { return $this->owner[1] === '' ? new ReflectionFunction($this->owner[2]) : new ReflectionMethod($this->owner[0], $this->owner[1]); }
 }
 
@@ -164,7 +180,7 @@ class ReflectionMethod extends ReflectionFunctionAbstract {
         }
         throw new ReflectionException('Method ' . $cls['name'] . '::' . $method . '() does not exist');
     }
-    protected function owner() { return [$this->class, $this->name, '']; }
+    protected function owner() { return [$this->class, $this->name, '', $this->info['file']]; }
     public function getDocComment() { return is_string($this->info['file']) ? __phpx_doc($this->info['file'], $this->class . '::' . $this->name) : false; }
     public function getAttributes($name = null, $flags = 0) { return __phpx_attributes_of($this->info['file'], $this->class . '::' . $this->name, $this->class, $name, $flags); }
     public function isPublic() { return $this->info['visibility'] === 'public'; }
@@ -203,15 +219,15 @@ class ReflectionFunction extends ReflectionFunctionAbstract {
         $this->info = $info;
         $this->name = $info['name'];
     }
-    protected function owner() { return ['', '', $this->callable]; }
+    protected function owner() { return ['', '', $this->callable, $this->info['file'], $this->name]; }
     public function invoke(...$args) { return call_user_func_array($this->callable, $args); }
     public function invokeArgs(array $args = []) { return call_user_func_array($this->callable, $args); }
     public function isClosure() { return $this->callable instanceof Closure; }
     public function isAnonymous() { return str_starts_with($this->name, '{closure'); }
     public function isStatic() { return false; }
-    public function getClosureThis() { return null; }
-    public function getClosureCalledClass() { return null; }
-    public function getClosureScopeClass() { return null; }
+    public function getClosureThis() { return $this->info['closureThis'] ?? null; }
+    public function getClosureCalledClass() { $c = $this->info['closureScope'] ?? null; return $c === null ? null : new ReflectionClass($c); }
+    public function getClosureScopeClass() { $c = $this->info['closureScope'] ?? null; return $c === null ? null : new ReflectionClass($c); }
     public function getClosure() { return $this->callable; }
     public function getClosureUsedVariables() { return __phpx_closure_uses($this->callable); }
     public function getStaticVariables() { return __phpx_closure_uses($this->callable); }

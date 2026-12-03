@@ -2088,10 +2088,26 @@ function file_put_contents(string $filename, string $data, int ...$flags): mixed
 
 ```php
 /**
+ * fileinode returns the inode number of $filename, or false when nothing
+ * is there.
+ */
+function fileinode(string $filename): mixed
+```
+
+```php
+/**
  * filemtime returns the modification time of $filename as a Unix
  * timestamp, or 0 when nothing is there, where PHP returns false.
  */
 function filemtime(string $filename): int
+```
+
+```php
+/**
+ * fileperms returns the mode bits of $filename, or false when nothing is
+ * there. It follows a final link, as php does.
+ */
+function fileperms(string $filename): mixed
 ```
 
 ```php
@@ -2209,6 +2225,14 @@ function is_executable(string $filename): bool
  * missing path.
  */
 function is_file(string $filename): bool
+```
+
+```php
+/**
+ * is_link reports whether $filename names a symlink, which lstat reads
+ * without following it.
+ */
+function is_link(string $filename): bool
 ```
 
 ```php
@@ -2848,6 +2872,44 @@ function natcasesort(mixed $value): bool
 
 ```php
 function natsort(mixed $value): bool
+```
+
+### Runtime\PX\Bcmath
+
+```php
+function bcadd(mixed $a, mixed $b, int ...$scale): string
+```
+
+```php
+function bccomp(mixed $a, mixed $b, int ...$scale): int
+```
+
+```php
+function bcdiv(mixed $a, mixed $b, int ...$scale): string
+```
+
+```php
+function bcmod(mixed $a, mixed $b, int ...$scale): string
+```
+
+```php
+function bcmul(mixed $a, mixed $b, int ...$scale): string
+```
+
+```php
+function bcpow(mixed $a, mixed $b, int ...$scale): string
+```
+
+```php
+function bcscale(int ...$scale): int
+```
+
+```php
+function bcsqrt(mixed $a, int ...$scale): string
+```
+
+```php
+function bcsub(mixed $a, mixed $b, int ...$scale): string
 ```
 
 ### Runtime\PX\CSV
@@ -3809,6 +3871,28 @@ function pos(mixed $arr): mixed
 function prev(mixed $arr): mixed
 ```
 
+### Runtime\PX\Posix
+
+```php
+// posix_getegid returns the effective group id of the running process.
+function posix_getegid(): int
+```
+
+```php
+// posix_geteuid returns the effective user id of the running process.
+function posix_geteuid(): int
+```
+
+```php
+// posix_getgid returns the real group id of the running process.
+function posix_getgid(): int
+```
+
+```php
+// posix_getuid returns the real user id of the running process.
+function posix_getuid(): int
+```
+
 ### Runtime\PX\Reflection
 
 ```php
@@ -3849,6 +3933,10 @@ function __phpx_func_info(mixed $f): mixed
 
 ```php
 function __phpx_new_noctor(string $class): mixed
+```
+
+```php
+function __phpx_param_attributes(string $file, string $key, int $position): mixed
 ```
 
 ```php
@@ -4433,6 +4521,24 @@ function tmpfile(): mixed
 function umask(mixed ...$mask): int
 ```
 
+### Runtime\PX\Trace
+
+```php
+function __phpx_exception_ignore_args(): bool
+```
+
+```php
+function __phpx_sensitive_wrap(mixed $v): mixed
+```
+
+```php
+function __phpx_throwable_init(): mixed
+```
+
+```php
+function __phpx_trace_string(mixed $trace): string
+```
+
 ### Runtime\PX\Types
 
 ```php
@@ -4488,19 +4594,11 @@ function fflush(mixed $unused): bool
 ```
 
 ```php
-function fileinode(string $path): mixed
-```
-
-```php
 function flock(mixed $unused1, int $unused2, mixed ...$unused3): bool
 ```
 
 ```php
 function fstat(mixed $f): mixed
-```
-
-```php
-function is_link(string $name): bool
 ```
 
 ```php
@@ -4968,7 +5066,10 @@ class DateTimeImmutable
     // diff returns the interval to another moment.
     public function diff(mixed $other, bool ...$absolute): DateInterval {}
 
-    // format writes the moment as php's date() does.
+    /**
+     * format writes the moment as php's date() does. A date Go's calendar reads
+     * differently from the fields php kept formats from those fields.
+     */
     public function format(string $layout): string {}
 
     // get_microsecond is the microsecond part, php 8.4.
@@ -5640,6 +5741,22 @@ class Regexp\CompilePOSIX
     public function subexp_names(): array {}
 
     public function unmarshal_text(string $string): void {}
+}
+```
+
+### `SensitiveParameterValue`
+
+Registered from `stdlib/px/phpx`.
+
+Area `Runtime\PX\Sensitive`.
+
+```php
+class SensitiveParameterValue
+{
+    public function __construct(mixed $value) {}
+
+    // get_value answers the wrapped value, as SensitiveParameterValue::getValue().
+    public function get_value(): mixed {}
 }
 ```
 

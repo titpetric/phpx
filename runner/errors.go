@@ -109,6 +109,16 @@ type TypeError struct {
 	Position int
 	Want     string
 	Got      string
+
+	// Param names the parameter a refused userland call declares, which PHP
+	// reports as "($name)". A Go binding's parameter names do not survive
+	// reflection and leave it empty.
+	Param string
+
+	// Trace and File carry what the refused call's frames answer, so a caught
+	// TypeError reports the trace and the file PHP reports.
+	Trace any
+	File  string
 }
 
 // ThrowableClass names the PHP class, implementing Throwable.
@@ -120,9 +130,11 @@ func (e *TypeError) Error() string {
 	if name == "" {
 		name = "call"
 	}
-	// PHP also names the parameter ("Argument #3 ($limit)"). A Go binding's
-	// parameter names are not recoverable through reflect and the position
-	// stands alone.
+	// PHP also names the parameter. A Go binding's parameter names are not
+	// recoverable through reflect and the position stands alone.
+	if e.Param != "" {
+		return fmt.Sprintf("%s(): Argument #%d ($%s) must be of type %s, %s given", name, e.Position, e.Param, e.Want, e.Got)
+	}
 	return fmt.Sprintf("%s(): Argument #%d must be of type %s, %s given", name, e.Position, e.Want, e.Got)
 }
 

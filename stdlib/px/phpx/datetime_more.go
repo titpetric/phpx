@@ -22,11 +22,23 @@ func init() {
 func instantOf(v any) (time.Time, bool) {
 	switch t := runner.PhpxUnwrapHost(v).(type) {
 	case *DateTime:
-		return t.t, true
+		return t.instant(), true
 	case *DateTimeImmutable:
-		return t.t, true
+		return t.instant(), true
 	}
 	return time.Time{}, false
+}
+
+// dateObjectOf reads the date object behind a value, a script class that
+// extends a date class included.
+func dateObjectOf(v any) (*DateTimeImmutable, bool) {
+	switch t := runner.PhpxUnwrapHost(v).(type) {
+	case *DateTime:
+		return &t.DateTimeImmutable, true
+	case *DateTimeImmutable:
+		return t, true
+	}
+	return nil, false
 }
 
 // diffIntervals is DateTimeInterface::diff: the calendar difference counted
@@ -120,7 +132,7 @@ func tod(t time.Time) time.Duration {
 // Diff returns the interval to another moment.
 func (d *DateTimeImmutable) Diff(other any, absolute ...bool) *DateInterval {
 	o, _ := instantOf(other)
-	return diffIntervals(d.t, o, len(absolute) > 0 && absolute[0])
+	return diffIntervals(d.instant(), o, len(absolute) > 0 && absolute[0])
 }
 
 // SetISODate sets the date from an ISO year, week and weekday.
@@ -146,31 +158,33 @@ func (d *DateTimeImmutable) GetMicrosecond() int64 { return int64(d.t.Nanosecond
 
 // SetDate on a DateTime changes it in place.
 func (d *DateTime) SetDate(y, m, day int64) *DateTime {
-	d.t = d.DateTimeImmutable.SetDate(y, m, day).t
+	d.DateTimeImmutable = *d.DateTimeImmutable.SetDate(y, m, day)
 	return d
 }
 
 // SetTime on a DateTime changes it in place.
 func (d *DateTime) SetTime(h, i int64, rest ...int64) *DateTime {
-	d.t = d.DateTimeImmutable.SetTime(h, i, rest...).t
+	d.DateTimeImmutable = *d.DateTimeImmutable.SetTime(h, i, rest...)
 	return d
 }
 
 // SetISODate on a DateTime changes it in place.
 func (d *DateTime) SetISODate(year, week int64, dow ...int64) *DateTime {
-	d.t = isoDate(d.t, int(year), int(week), dowOf(dow))
+	d.DateTimeImmutable = *d.DateTimeImmutable.SetISODate(year, week, dow...)
 	return d
 }
 
 // SetMicrosecond on a DateTime changes it in place, php 8.4.
 func (d *DateTime) SetMicrosecond(us int64) *DateTime {
-	d.t = time.Date(d.t.Year(), d.t.Month(), d.t.Day(), d.t.Hour(), d.t.Minute(), d.t.Second(), int(us)*1000, d.t.Location())
+	d.DateTimeImmutable = *d.DateTimeImmutable.SetMicrosecond(us)
 	return d
 }
 
 // SetMicrosecond returns the moment with the microsecond replaced.
 func (d *DateTimeImmutable) SetMicrosecond(us int64) *DateTimeImmutable {
-	return &DateTimeImmutable{t: time.Date(d.t.Year(), d.t.Month(), d.t.Day(), d.t.Hour(), d.t.Minute(), d.t.Second(), int(us)*1000, d.t.Location())}
+	c := d.calendar()
+	c.nsec = int(us) * 1000
+	return phpxNewDate(c)
 }
 
 // Format on an interval writes the %-directives of DateInterval::format().
@@ -296,14 +310,19 @@ func registerDateMore(rt *runner.Runtime) {
 	rt.RegisterFunc("date_get_last_errors", lastErrors)
 	fromInterface := func(mutable bool) func(any) any {
 		return func(v any) any {
-			t, ok := instantOf(v)
+			obj, ok := dateObjectOf(v)
 			if !ok {
 				return false
 			}
-			if mutable {
-				return &DateTime{DateTimeImmutable{t: t}}
+			dup := *obj
+			if obj.fixed != nil {
+				f := *obj.fixed
+				dup.fixed = &f
 			}
-			return &DateTimeImmutable{t: t}
+			if mutable {
+				return &DateTime{DateTimeImmutable: dup}
+			}
+			return &dup
 		}
 	}
 	rt.RegisterFunc("DateTime::createFromInterface", fromInterface(true))
@@ -355,12 +374,31 @@ func registerDateMore(rt *runner.Runtime) {
 		return &DateTimeImmutable{t: t}
 	})
 	rt.RegisterFunc("date_format", func(d any, layout string) string {
+		if obj, ok := dateObjectOf(d); ok {
+			return obj.Format(layout)
+		}
 		t, _ := instantOf(d)
 		return phpxFormat(t, layout)
 	})
-	rt.RegisterFunc("date_timestamp_get", func(d any) int64 { t, _ := instantOf(d); return t.Unix() })
-	rt.RegisterFunc("date_offset_get", func(d any) int64 { t, _ := instantOf(d); _, off := t.Zone(); return int64(off) })
+	rt.RegisterFunc("date_timestamp_get", func(d any) int64 {
+		if obj, ok := dateObjectOf(d); ok {
+			return obj.GetTimestamp()
+		}
+		t, _ := instantOf(d)
+		return t.Unix()
+	})
+	rt.RegisterFunc("date_offset_get", func(d any) int64 {
+		if obj, ok := dateObjectOf(d); ok {
+			return obj.GetOffset()
+		}
+		t, _ := instantOf(d)
+		_, off := t.Zone()
+		return int64(off)
+	})
 	rt.RegisterFunc("date_timezone_get", func(d any) any {
+		if obj, ok := dateObjectOf(d); ok {
+			return obj.GetTimezone()
+		}
 		t, ok := instantOf(d)
 		if !ok {
 			return false

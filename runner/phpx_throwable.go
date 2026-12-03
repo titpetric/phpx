@@ -60,8 +60,14 @@ const phpxThrowableBody = `{
 	public function getPrevious() { return $this->previous; }
 	public function getFile() { return $this->file; }
 	public function getLine() { return $this->line; }
-	public function getTrace() { return []; }
-	public function getTraceAsString() { return "#0 {main}"; }
+	public function getTrace() { return $this->trace; }
+	public function getTraceAsString() { return __phpx_trace_string($this->trace); }
+	public function __phpx_init() {
+		$trace = __phpx_throwable_init();
+		$this->file = $trace['file'];
+		$this->line = $trace['line'];
+		$this->trace = $trace['trace'];
+	}
 	public function __toString() { return get_class($this) . ": " . $this->message; }
 `
 
@@ -69,6 +75,7 @@ const phpxThrowableCtor = `	public function __construct($message = "", $code = 0
 		$this->message = $message;
 		$this->code = $code;
 		$this->previous = $previous;
+		$this->__phpx_init();
 	}
 }`
 

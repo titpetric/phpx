@@ -73,6 +73,39 @@ func registerStat(rt *runner.Runtime, r root) {
 		return info.Size()
 	})
 
+	// fileperms returns the mode bits of $filename, or false when nothing is
+	// there. It follows a final link, as php does.
+	rt.RegisterFunc("fileperms", func(filename string) any {
+		info, ok := r.stat(filename)
+		if !ok {
+			return false
+		}
+		if st, ok := info.Sys().(*syscall.Stat_t); ok {
+			return int64(st.Mode)
+		}
+		return int64(info.Mode().Perm())
+	})
+
+	// fileinode returns the inode number of $filename, or false when nothing
+	// is there.
+	rt.RegisterFunc("fileinode", func(filename string) any {
+		info, ok := r.stat(filename)
+		if !ok {
+			return false
+		}
+		if st, ok := info.Sys().(*syscall.Stat_t); ok {
+			return int64(st.Ino)
+		}
+		return false
+	})
+
+	// is_link reports whether $filename names a symlink, which lstat reads
+	// without following it.
+	rt.RegisterFunc("is_link", func(filename string) bool {
+		info, err := os.Lstat(r.resolve(filename))
+		return err == nil && info.Mode()&iofs.ModeSymlink != 0
+	})
+
 	// filetype returns "file", "dir" or "link" for the type $filename names,
 	// or false when nothing is there; it answers "file" for the exotic types
 	// php can name - fifo, block, char, socket - because nothing inside a

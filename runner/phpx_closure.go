@@ -27,6 +27,18 @@ func (rt *Runtime) PhpxRebind(closure any, newThis any, scope string) (any, bool
 	return rt.newClosure(c.closure, env), true
 }
 
+// PhpxFromCallable materialises a callable the way the first-class callable
+// syntax does, keeping the declaration and the receiver ReflectionFunction
+// reads. A value the runtime cannot describe answers false, and the caller
+// wraps the resolved call instead.
+func (rt *Runtime) PhpxFromCallable(v any) (any, bool) {
+	out, err := rt.closureValue(v, "", rt.CurrentScope())
+	if err != nil {
+		return nil, false
+	}
+	return out, true
+}
+
 // phpxClosureMethod answers `$closure->bindTo($this, $scope)` and
 // `$closure->call($newThis, ...$args)` on a closure value. handled is false
 // for any other method or receiver, which go on to the reflection path.

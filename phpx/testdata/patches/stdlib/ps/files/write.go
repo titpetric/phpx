@@ -57,7 +57,11 @@ func registerWrites(rt *runner.Runtime, r root) {
 		if err != nil {
 			return false, err
 		}
-		return os.MkdirAll(name, 0o755) == nil, nil
+		if err := os.MkdirAll(name, 0o755); err != nil {
+			rt.PhpxWarning(2, "mkdir(): "+phpxErrnoText(err))
+			return false, nil
+		}
+		return true, nil
 	})
 	// unlink deletes $filename and reports success; it refuses a path outside
 	// writable_paths.

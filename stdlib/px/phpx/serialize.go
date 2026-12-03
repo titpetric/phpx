@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/titpetric/phpx/model"
+	"github.com/titpetric/phpx/modelutil"
 	"github.com/titpetric/phpx/runner"
 )
 
@@ -25,13 +26,18 @@ func registerPhpxSerialize(rt *runner.Runtime) {
 		phpxSerialize(rt, &b, v)
 		return b.String()
 	})
-	rt.RegisterFunc("unserialize", func(data string, options ...any) any {
+	rt.RegisterFunc("unserialize", func(data string, options ...any) (any, error) {
 		allowed := phpxAllowedClasses(options)
 		v, _, err := phpxUnserialize(rt, data, allowed)
 		if err != nil {
-			return false
+			// A throwable raised inside __unserialize reaches the caller; a
+			// payload that does not parse answers false, as php does.
+			if _, isThrowable := err.(runner.Throwable); isThrowable {
+				return nil, err
+			}
+			return false, nil
 		}
-		return v
+		return v, nil
 	})
 }
 
@@ -107,6 +113,28 @@ func phpxSerialize(rt *runner.Runtime, b *strings.Builder, v any) {
 		if t.Class != nil {
 			name = t.Class.Name
 		}
+		// An enum case is one value per class and name, and php writes it as
+		// E:<len>:"Class:Case" so unserialize answers that same case.
+		if enum, caseName, ok := phpxEnumCase(t); ok {
+			body := enum + ":" + caseName
+			fmt.Fprintf(b, "E:%d:\"%s\";", len(body), body)
+			return
+		}
+		// A class with __serialize answers the array php writes in place of
+		// its properties, which is how a class hides what it holds.
+		if rt.MethodExists(name, "__serialize") {
+			if data, found, err := rt.PhpxCallMethod(t, "__serialize"); found && err == nil {
+				n, _ := modelutil.LenValues(data)
+				fmt.Fprintf(b, "O:%d:\"%s\":%d:{", len(name), name, n)
+				modelutil.RangeValues(data, func(k, val any) bool {
+					phpxSerialize(rt, b, k)
+					phpxSerialize(rt, b, val)
+					return true
+				})
+				b.WriteString("}")
+				return
+			}
+		}
 		fmt.Fprintf(b, "O:%d:\"%s\":%d:{", len(name), name, t.Len())
 		t.Range(func(prop string, val any) bool {
 			phpxSerialize(rt, b, phpxSerializedKey(rt, name, prop))
@@ -115,6 +143,20 @@ func phpxSerialize(rt *runner.Runtime, b *strings.Builder, v any) {
 		})
 		b.WriteString("}")
 	default:
+		// A binding returns a list as a Go slice or map beside the
+		// *model.Array an array literal builds, and php writes one form for
+		// both.
+		if modelutil.IsCollection(v) {
+			n, _ := modelutil.LenValues(v)
+			fmt.Fprintf(b, "a:%d:{", n)
+			modelutil.RangeValues(v, func(k, val any) bool {
+				phpxSerialize(rt, b, k)
+				phpxSerialize(rt, b, val)
+				return true
+			})
+			b.WriteString("}")
+			return
+		}
 		b.WriteString("N;")
 	}
 }
@@ -137,6 +179,29 @@ func phpxSerializedKey(rt *runner.Runtime, class, name string) string {
 		return "\x00*\x00" + name
 	}
 	return name
+}
+
+// phpxEnumCase reports an enum case's class and name, the pair php writes in
+// its E: format. A class the parser lowered from `enum` implements UnitEnum.
+func phpxEnumCase(obj *model.Object) (string, string, bool) {
+	if obj == nil || obj.Class == nil {
+		return "", "", false
+	}
+	enum := false
+	for _, name := range obj.Class.Implements {
+		if name == "unitenum" {
+			enum = true
+			break
+		}
+	}
+	if !enum {
+		return "", "", false
+	}
+	caseName, ok := obj.Props["name"].(string)
+	if !ok {
+		return "", "", false
+	}
+	return obj.Class.Name, caseName, true
 }
 
 func phpxUnserialize(rt *runner.Runtime, s string, allowed map[string]bool) (any, string, error) {
@@ -190,6 +255,28 @@ func phpxUnserialize(rt *runner.Runtime, s string, allowed map[string]bool) (any
 		return out, strings.TrimPrefix(rest, "}"), nil
 	case 'O':
 		return phpxUnserializeObject(rt, s, allowed)
+	case 'E':
+		// E:<len>:"Class:Case"; reads as a string body and names one case.
+		body, rest, err := phpxSerializedString("s" + s[1:])
+		if err != nil {
+			return nil, "", err
+		}
+		text, _ := body.(string)
+		split := strings.LastIndexByte(text, ':')
+		if split < 0 {
+			return nil, "", fmt.Errorf("bad enum")
+		}
+		class, caseName := text[:split], text[split+1:]
+		if !phpxAllowed(allowed, class) {
+			obj := model.NewObject(&model.Class{Name: "__PHP_Incomplete_Class"})
+			obj.SetProp("__PHP_Incomplete_Class_Name", class)
+			return obj, rest, nil
+		}
+		v, err := rt.PhpxClassConst(class, caseName)
+		if err != nil {
+			return nil, "", err
+		}
+		return v, rest, nil
 	}
 	return nil, "", fmt.Errorf("unsupported")
 }
@@ -259,6 +346,7 @@ func phpxUnserializeObject(rt *runner.Runtime, s string, allowed map[string]bool
 		obj = model.NewObject(&model.Class{Name: "__PHP_Incomplete_Class"})
 		obj.SetProp("__PHP_Incomplete_Class_Name", class)
 	}
+	data := model.NewArraySize(count)
 	for i := 0; i < count; i++ {
 		var key, value any
 		if key, rest, err = phpxUnserialize(rt, rest, allowed); err != nil {
@@ -268,12 +356,32 @@ func phpxUnserializeObject(rt *runner.Runtime, s string, allowed map[string]bool
 			return nil, "", err
 		}
 		name, isStr := key.(string)
-		if !isStr || obj.Class.Name == "__PHP_Incomplete_Class" {
+		if !isStr {
 			continue
 		}
-		obj.SetProp(phpxPropertyName(class, name), value)
+		data.Set(name, value)
 	}
-	return obj, strings.TrimPrefix(rest, "}"), nil
+	rest = strings.TrimPrefix(rest, "}")
+	if obj.Class.Name == "__PHP_Incomplete_Class" {
+		return obj, rest, nil
+	}
+	// A class with __unserialize takes the array the payload held and runs
+	// the check it wrote; its properties are not restored behind its back.
+	if rt.MethodExists(class, "__unserialize") {
+		if _, found, err := rt.PhpxCallMethod(obj, "__unserialize", data); found {
+			if err != nil {
+				return nil, "", err
+			}
+			return obj, rest, nil
+		}
+	}
+	data.Range(func(name, value any) bool {
+		if s, ok := name.(string); ok {
+			obj.SetProp(phpxPropertyName(class, s), value)
+		}
+		return true
+	})
+	return obj, rest, nil
 }
 
 // phpxPropertyName strips php's visibility mangling, so a private property is
