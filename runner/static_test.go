@@ -2,6 +2,7 @@ package runner
 
 import (
 	"io"
+	"strings"
 	"testing"
 
 	"github.com/titpetric/phpx/model"
@@ -119,10 +120,10 @@ func TestStaticBag(t *testing.T) {
 	}
 }
 
-// TestStaticProp covers reading and writing `Class::$name`. An undeclared
-// property reads as null, the leniency the rest of the runtime applies to
-// property and index access. A write through the class name is visible to the
-// next read.
+// TestStaticProp covers reading and writing `Class::$name`. The fork build
+// refuses an undeclared property with php's error; an untagged build keeps
+// upstream's leniency and reads null. A write through the class name is
+// visible to the next read.
 func TestStaticProp(t *testing.T) {
 	t.Parallel()
 	rt := mustNew(t, io.Discard, Options{})
@@ -150,11 +151,17 @@ func TestStaticProp(t *testing.T) {
 	}
 
 	undeclared, err := read("Loader", "absent")
-	if err != nil {
-		t.Fatalf("reading an undeclared static failed: %v", err)
-	}
-	if undeclared != nil {
-		t.Errorf("Loader::$absent = %#v, want nil", undeclared)
+	if phpxStaticDeclared() {
+		if err == nil || !strings.Contains(err.Error(), `Access to undeclared static property Loader::$absent`) {
+			t.Fatalf("reading an undeclared static = %v, %v, want php's error", undeclared, err)
+		}
+	} else {
+		if err != nil {
+			t.Fatalf("reading an undeclared static failed: %v", err)
+		}
+		if undeclared != nil {
+			t.Errorf("Loader::$absent = %#v, want nil", undeclared)
+		}
 	}
 
 	if _, err := read("Missing", "registered"); err == nil {

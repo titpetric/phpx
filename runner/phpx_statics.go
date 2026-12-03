@@ -3,6 +3,7 @@
 package runner
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/titpetric/phpx/model"
@@ -49,11 +50,24 @@ func (rt *Runtime) staticStorageFor(class, name string, scope *Scope) (map[strin
 		return bag, nil
 	}
 	owner := decl.MethodOwner[phpxStaticKey(name)]
-	if owner == "" || strings.EqualFold(owner, decl.Name) {
-		return bag, nil
+	if owner != "" && !strings.EqualFold(owner, decl.Name) {
+		if bag, err = rt.staticStorage(owner, scope); err != nil {
+			return nil, err
+		}
 	}
-	return rt.staticStorage(owner, scope)
+	// php refuses a name the class does not declare. A declared property is
+	// seeded in its bag at the first access, a null default included, so a
+	// missing key is a name no declaration in the chain carries.
+	if _, ok := bag[name]; !ok {
+		return nil, fmt.Errorf("Access to undeclared static property %s::$%s", decl.Name, name)
+	}
+	return bag, nil
 }
+
+// phpxStaticDeclared reports whether an undeclared static access is refused.
+// The fork build refuses it, as php does; an untagged build keeps upstream's
+// lenient read that answers null.
+func phpxStaticDeclared() bool { return true }
 
 // phpxStaticName resolves the property name of a static access, the value
 // `Class::${expr}` names supplying one.

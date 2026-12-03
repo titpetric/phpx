@@ -15,3 +15,7 @@ func (rt *Runtime) staticStorageFor(class, _ string, scope *Scope) (map[string]a
 func (rt *Runtime) phpxStaticName(tgt *model.StaticProp, _ *Scope) (string, error) {
 	return tgt.Name, nil
 }
+
+// phpxStaticDeclared answers the untagged build, which keeps upstream's
+// lenient read of a name no declaration carries.
+func phpxStaticDeclared() bool { return false }

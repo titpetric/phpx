@@ -52,11 +52,12 @@ func (rt *Runtime) execUnset(n *model.Unset, scope *Scope) error {
 			if err != nil {
 				return err
 			}
-			bag, err := rt.staticStorageFor(tgt.Class, name, scope)
+			owner, err := rt.phpxStaticOwner(tgt.Class, scope)
 			if err != nil {
 				return err
 			}
-			delete(bag, name)
+			// php refuses the unset of a static property, declared or not.
+			return fmt.Errorf("Attempt to unset static property %s::$%s", owner, name)
 		case *model.Index:
 			if tgt.Index == nil {
 				return fmt.Errorf("unset: [] is not an unset target")
@@ -107,4 +108,24 @@ func (rt *Runtime) execUnset(n *model.Unset, scope *Scope) error {
 		}
 	}
 	return nil
+}
+
+// phpxStaticOwner resolves the class php names when it refuses an unset: the
+// class the reference runs in, loaded first so an unknown name keeps php's
+// class-not-found error.
+func (rt *Runtime) phpxStaticOwner(class string, scope *Scope) (string, error) {
+	resolved, err := resolveCalledClass(class, scope)
+	if err != nil {
+		return "", err
+	}
+	if !rt.hasClass(resolved) {
+		if err := rt.autoload(resolved, scope); err != nil {
+			return "", err
+		}
+	}
+	decl, ok := rt.lookupClass(resolved)
+	if !ok {
+		return "", fmt.Errorf("Class %q not found", resolved)
+	}
+	return decl.Name, nil
 }

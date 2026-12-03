@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-03 - a static property must be declared, and one may not be unset
+
+- **`Class::$name` read a name no declaration carried as null, and `unset(Class::$name)` deleted it.** php
+  resolves the name against the class that runs the reference and its chain, and refuses both. A read or a
+  write raises `Access to undeclared static property A::$x`, and an unset raises `Attempt to unset static
+  property A::$x`. A declared property is seeded in its bag at the first access, a null default included,
+  so a missing key is a name no declaration carries.
+- **The check sits in `staticStorageFor`, the seam a read, a write, a compound write and the flat engine
+  already share** (`runner/phpx_statics.go`): the interpreter's `helperStaticProp` and `setStaticProp`, the
+  flat `GetStaticProp` and `SetStaticProp`, and `PhpxStaticProp` all reach it. `execUnset` resolves the
+  class and raises php's message instead of deleting, so an unknown class still answers php's
+  `Class "Nope" not found` (`runner/phpx_unset.go`, `phpxStaticOwner`).
+- **The untagged build keeps upstream's answer.** `phpxStaticDeclared()` answers true under `-tags phpx`
+  and false in the stub, so `go test ./...` still pins the leniency while `go test -tags phpx ./...` pins
+  php's error, and `runner/static_test.go` is overlaid for the branch.
+- **Settled by `phpx/testdata/classes/static_undeclared.phpt`**, whose expected output is php 8.4's: a
+  read, a write and an inherited read raise the error, both unset forms raise theirs, and an inherited name
+  still writes the declaring class's storage. The fixture passes the php, interpreter and flat stack
+  columns.
+- gates: `go build` and `go vet` under both tags, `go test ./...` and `go test -tags phpx ./...`, 327/327
+  upstream fixtures on all three runtimes, and the fork's `phpx/testdata/*` matrix
+
 ## 2026-12-01 - upstream 8467f374
 
 - follow `8467f374`, 105 commits ahead of the last one
