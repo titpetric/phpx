@@ -8,7 +8,7 @@ set -u
 PHPX=$(realpath "$1"); APP=$(realpath "$2"); shift 2
 here=$(cd "$(dirname "$0")" && pwd)
 cd "$APP" || exit 1
-entry=vendor/bin/phpunit
+entry=${ENTRY:-vendor/bin/phpunit}
 if [ ! -f "$entry" ]; then
 	# A tree without phpunit's entry script runs the launcher, which calls the
 	# application directly and skips the extension gate.

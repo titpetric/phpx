@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026-12-04 - the apps' suites measured, gc_status and isset on a static
+
+- **`gc_status()` answers php 8.3's twelve keys** (`stdlib/px/phpx/runtime_funcs.go`). PHPUnit 13.4's
+  `SystemGarbageCollectorStatusProvider` passes every key to `GarbageCollectorStatus::__construct()`, whose
+  parameters are typed `int`, `float` and `bool`; phpx answered php 8.2's four keys, so `application_time` was null
+  and urlhub's suite stopped before its first test. The binding answers `running`, `protected` and `full` false,
+  `runs`, `collected` and `roots` 0, `threshold` 10001, `buffer_size` 16384, and the four times 0.0. Settled by
+  `phpx/testdata/functions/gc_status.phpt`.
+- **`isset()` and `empty()` answer false and true for an undeclared static property.** php raises only on a read,
+  and Laravel's `HasFactory::newFactory()` probes `isset(static::$factory)`, so two of urlhub's `RegisterTest`
+  cases errored. The refusal is a quiet error now, which the isset/empty wrapper already swallows; a read still
+  raises php's `Access to undeclared static property`. Settled by `phpx/testdata/classes/static_isset.phpt`.
+- **The app measurement gains a suite statement profile.** `phpx/testdata/apps/cover.sh` runs an app's own suite
+  under `--cover` and `stmts.py` tallies `app/`, `laravel/framework` and vendor; `boot.sh` shares the tally, so the
+  boot and the suite report one denominator. urlhub's `tests/Feature` runs 466 of the 536 `app/` statements in the
+  files it loaded, its `tests/Unit` 347 of 471, project-management 48 of 1,082, and erpsaas 197 of 3,675.
+- **The five consumer tests were re-measured on 2026-12-04.** Every file parses (35,669 of 35,669), every class php
+  loads loads (2,356 of 2,356), all five apps boot, four answer php's status, and three of five suites run. urlhub's
+  Feature tree reports 191 tests and 541 assertions with 11 errors and 10 failures where php answers `OK (191 tests,
+  578 assertions)`; its Unit tree reports 166 tests and 332 assertions with 6 errors and 23 failures where php
+  reports 2 failures. project-management prints php's totals, erpsaas's 48 Pest tests stop at intl, relaticle at
+  `php_user_filter`, and akaunting in a recursion.
+- **`phpx/TESTING.md` is the report**: per-project tables for the five tests and the apps' suites, the suite
+  coverage table, what a pass means, and what the measurement means for someone integrating phpx.
+- gates: `go build` and `go vet` under both tags, the two new fixtures on all three runtimes, and the app
+  measurements above.
+
 ## 2026-12-04 - getopt, a nullable default, and phpunit 9's suite
 
 - **`getopt()` is bound** (`stdlib/px/phpx/getopt.go`): phpunit's launcher reads `--prepend` with it, and phpunit

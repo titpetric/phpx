@@ -1,7 +1,8 @@
 # Real apps
 
 Five open-source Laravel and Filament apps, run through five consumer tests under php and under phpx. The results
-and what they mean are in [../../TESTING.md](../../TESTING.md).
+and what they mean are in [../../TESTING.md](../../TESTING.md). The five tests stop at the request; each app's own
+suite and the statements it executes are the measure beside them, and `cover.sh` reports both.
 
 ```sh
 mkdir -p /data/apps && cd /data/apps
@@ -20,6 +21,7 @@ phpx/testdata/apps/run.sh bin/phpx /data/apps /data/apps-prod
 | `survey.sh` | 1. Parse: `phpx lint` over `app/`, `routes/`, `database/`, `config/`, `tests/`, `resources/` and the framework trees. |
 | `load.php`, `load.sh` | 2. Class load: one process per class under php and phpx, `class_exists` on every class of `app/`. |
 | `boot.php`, `boot.sh` | 3. Boot, 4. First request, 5. Measure: the artisan bootstrap, a `GET /` through the HTTP kernel, the statements of `app/`, the Laravel framework and all of `vendor/` that ran (`--cover`), and the classes the run declared on each runtime. |
+| `cover.sh`, `stmts.py` | 5. Measure, on the app's own suite: the suite under `--cover`, tallied in the same three trees. `stmts.py` reads a profile, so `boot.sh` and `cover.sh` report one denominator. `ENTRY=vendor/bin/pest` runs a Pest suite. |
 
 The scripts are copied into the app root for a run (phpx resolves `require` against the script's directory) and removed after.
 
@@ -39,12 +41,14 @@ APP_ENV=testing APP_KEY=base64:... DB_CONNECTION=sqlite DB_DATABASE=:memory: \
 # or: phpx/testdata/apps/suite.sh bin/phpx /data/apps/urlhub tests/Feature/Auth/RegisterTest.php
 ```
 
-On 2026-11-26 that prints `OK (13 tests, 75 assertions)` for urlhub's `RegisterTest`, where the same command under
-php prints the same totals. `phpx --cover --coverfile=<file> run ...` records the statements the suite executed, in
-the app's `app/` tree as well as vendor: the same file reaches 43 of 94 `app/` statements in the files it loaded.
+On 2026-12-04 that prints `OK (13 tests, 75 assertions)` for urlhub's `RegisterTest`, where the same command under
+php prints the same totals. `cover.sh <phpx> <app> <test path>` runs a suite under `--cover` and prints the
+statements that ran in the app's `app/` tree, in `laravel/framework` and in all of vendor: urlhub's
+`tests/Feature` reaches the numbers in [../../TESTING.md](../../TESTING.md#suite-statement-coverage). `stmts.py`
+is the tally both scripts read, so the boot and the suite report one denominator.
 
-The runner decides whether a suite starts at all. PHPUnit 11 suites run (urlhub), PHPUnit 9.5 runs (project-management
-since 2026-12-04, on the bound `getopt()` and a null default read as nullable), and a Pest 3.8 suite runs too since
-2026-11-27: erpsaas's 48 tests execute and each stops at the app's `NumberFormatter`, which needs intl. akaunting's
-Feature tests still overflow the Go stack once the runner starts. The per-project verdicts are in
-[../../TESTING.md](../../TESTING.md#the-apps-own-suites).
+The runner decides whether a suite starts at all. PHPUnit 13.4 suites run (urlhub), PHPUnit 9.5 runs
+(project-management since 2026-12-04, on the bound `getopt()` and a null default read as nullable), and a Pest 3.8
+suite runs too since 2026-11-27: erpsaas's 48 tests execute and each stops at the app's `NumberFormatter`, which
+needs intl. akaunting's Feature tests still overflow the Go stack once the runner starts. The per-project verdicts
+are in [../../TESTING.md](../../TESTING.md#the-apps-own-suites).
