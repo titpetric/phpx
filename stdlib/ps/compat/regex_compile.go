@@ -332,6 +332,10 @@ const perlModifiers = "imsxeADSXUJunr"
 
 // splitPCRE separates a /body/flags pattern at its first unescaped delimiter, the way PCRE reads one.
 func splitPCRE(p string) (body, flags string, ok bool) {
+	// php skips every ASCII whitespace before the opening delimiter, but only
+	// a space, a newline or a carriage return between the closing delimiter
+	// and the modifiers: a tab or a vertical tab there is not a modifier.
+	p = strings.TrimLeftFunc(p, isPCRELeadSpace)
 	// php refuses an alphanumeric, a backslash or a whitespace first byte as
 	// a delimiter, and a pattern it cannot close.
 	if len(p) < 2 || isDelimiterRefused(p[0]) {
@@ -346,7 +350,7 @@ func splitPCRE(p string) (body, flags string, ok bool) {
 			i++
 		case close:
 			if depth == 0 {
-				return p[1:i], p[i+1:], true
+				return p[1:i], strings.Map(dropPCREFlagSpace, p[i+1:]), true
 			}
 			depth--
 		default:
@@ -356,6 +360,24 @@ func splitPCRE(p string) (body, flags string, ok bool) {
 		}
 	}
 	return p, "", false
+}
+
+// isPCRELeadSpace reports the ASCII whitespace php skips before a delimiter.
+func isPCRELeadSpace(r rune) bool {
+	switch r {
+	case ' ', '\t', '\n', '\r', '\v', '\f':
+		return true
+	}
+	return false
+}
+
+// dropPCREFlagSpace removes the whitespace php allows among the modifiers.
+func dropPCREFlagSpace(r rune) rune {
+	switch r {
+	case ' ', '\n', '\r':
+		return -1
+	}
+	return r
 }
 
 // isDelimiterRefused reports whether byte c is one php refuses as a delimiter.
