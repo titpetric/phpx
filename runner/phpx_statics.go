@@ -59,10 +59,19 @@ func (rt *Runtime) staticStorageFor(class, name string, scope *Scope) (map[strin
 	// seeded in its bag at the first access, a null default included, so a
 	// missing key is a name no declaration in the chain carries.
 	if _, ok := bag[name]; !ok {
-		return nil, fmt.Errorf("Access to undeclared static property %s::$%s", decl.Name, name)
+		return nil, &phpxStaticUndeclared{msg: fmt.Sprintf("Access to undeclared static property %s::$%s", decl.Name, name)}
 	}
 	return bag, nil
 }
+
+// phpxStaticUndeclared is php's error for a static name no declaration
+// carries. Quiet marks it for isset() and empty(), which answer false and
+// true without one, the way a hidden property does.
+type phpxStaticUndeclared struct{ msg string }
+
+func (e *phpxStaticUndeclared) Error() string          { return e.msg }
+func (e *phpxStaticUndeclared) ThrowableClass() string { return "Error" }
+func (e *phpxStaticUndeclared) Quiet() bool            { return true }
 
 // phpxStaticDeclared reports whether an undeclared static access is refused.
 // The fork build refuses it, as php does; an untagged build keeps upstream's
