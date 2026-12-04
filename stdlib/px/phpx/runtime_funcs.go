@@ -88,10 +88,21 @@ func registerPhpxRuntimeFuncs(rt *runner.Runtime) {
 	rt.RegisterFunc("gc_disable", func() {})
 	rt.RegisterFunc("gc_enabled", func() bool { return true })
 	rt.RegisterFunc("gc_status", func() *model.Array {
+		// php 8.3 added buffer_size and the four times; phpunit 13.4's
+		// telemetry passes every key to a constructor typed float.
 		out := model.NewArray()
-		for _, k := range []string{"runs", "collected", "threshold", "roots"} {
-			out.Set(k, int64(0))
-		}
+		out.Set("running", false)
+		out.Set("protected", false)
+		out.Set("full", false)
+		out.Set("runs", int64(0))
+		out.Set("collected", int64(0))
+		out.Set("threshold", int64(10001))
+		out.Set("buffer_size", int64(16384))
+		out.Set("roots", int64(0))
+		out.Set("application_time", 0.0)
+		out.Set("collector_time", 0.0)
+		out.Set("destructor_time", 0.0)
+		out.Set("free_time", 0.0)
 		return out
 	})
 	rt.RegisterFunc("memory_reset_peak_usage", func() {})
