@@ -43,19 +43,43 @@ Agent notes:
 - Coverage records a line two ways, named after go's `-covermode`: `count` increments a counter per hit, `atomic` marks the line covered once and stops writing, so `mode: count` reaches counts above one and `mode: atomic` answers 0 or 1. `phpx test --covermode` picks one and `runner/coverage/phpx_default.go` raises the untagged default `count` to `atomic` under `-tags phpx`, where a profile is reviewed and not counted. The pointer-keyed statement table and the mode branch are upstream's since `30e1dce7`.
 - Names fold once, at registration. A PHP function, class or interface name folds by lowercase, so a lookup is exact then folded and never a scan; a Go binding's method or field folds by lowercase with underscores removed, which makes `get_all`, `getAll` and `GetAll` one key, as the binding name they are. A PHP variable stays exact: `$A` is not `$a`. `phpx/bench/testcov` measures the suite under both modes.
 
-## Scope
+## Test suites
 
-The scope of the fork is the OOP baseline: the five reversals and the class syntax and semantics code written for PHP leans on. PHP extensions are out of scope, and a testing criterion that needs one is not a criterion of this fork.
+The tables below measure every suite on 2026-12-04. A benchmark stays out of the run, and the fixture legs run one after another. Every enabled check passes.
 
-Agent notes:
+| Suite                   | Command                                        | Tests                    | Passing                                                | Coverage       |
+|-------------------------|------------------------------------------------|--------------------------|--------------------------------------------------------|----------------|
+| Go unit and integration | `go test -tags phpx ./...`                     | 4,862                    | 4,844 pass, 18 skip, 0 fail                            | 71.6%          |
+| Go suite, untagged      | `go test ./...`                                | 4,687                    | 4,671 pass, 16 skip, 0 fail                            | n/a            |
+| Upstream fixtures       | `phpscript test --matrix ./tests/...`          | 327 fixtures, 981 runs   | 861 enabled runs pass, 120 skip, 0 fail                | 57.7% combined |
+| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 246 fixtures, 738 runs   | 558 enabled runs pass, 180 skip, 0 fail                | 57.7% combined |
+| PHPUnit compatibility   | `phpx/testdata/phpunit/compare.sh`             | 60 tests, 173 assertions | 9 of 9 files print what php prints                     | n/a            |
+| Lifecycle               | `scripts/test-lifecycle.sh`                    | 9 checks                 | 9 pass                                                 | n/a            |
+| Script fixtures         | `atkins -f atkins.phpx.yml test:phpscript:run` | 4 commands               | 3 clean, `test-database.php` reaches sqlite alone here | n/a            |
+| Demo suites             | `atkins -f atkins.phpx.yml test:demos`         | none                     | `demos/` is absent from this checkout                  | n/a            |
 
-- **Strict scope check.** Before a snippet, a package or a framework counts as a blocker, name the wall. A wall is in scope when it is OOP (a class, an interface, a trait, visibility, `static::`, `readonly`, `__toString`, promotion), or a syntax form the OOP code is written in (`??`, `fn`, `?->`, `match`, `enum`, `<=>`). A wall that is an extension is out of scope: report it in [phpx/testdata/report.md](phpx/testdata/report.md) and do not build it. A criterion that passes only with an extension enabled settles nothing about the fork.
-- **Extensions that stay off the table:** xmlreader, SimpleXML, intl, curl, sockets, pcntl, posix, gd, session, iconv, fileinfo, Phar. `extension_loaded()` answers false for each and stays that way. `libxml`, `xmlwriter`, `tokenizer` and `xml` answer true because each is bound in Go for phpunit's entry gate (`libxml_get_errors()`, `XMLWriter`, `token_get_all()` and `token_name()`, `utf8_encode()`; xml's expat parser stays unbound), and the host's extension stays off.
-- **What may land.** PDO, `openssl` and a DOM subset, when a measured wall needs one and the surface is small, and more standard library surface (`standard`, `SPL`, `ctype`, `json`, `pcre`, `date`, `random`, and the small `mbstring` and `filter` helpers a package guards with `function_exists`). A binding follows the rule in [phpx/testdata/packages/README.md](phpx/testdata/packages/README.md). The three are bound in Go, not enabled from the host: `extension_loaded()` answers true for each because the marker is present, and a criterion that passes through them is fork work. `openssl` is the AES-CBC/GCM encrypter Laravel's `Encrypter` calls ([stdlib/px/phpx/openssl.go](stdlib/px/phpx/openssl.go)); the DOM subset is the parse, traversal and serialisation phpunit's XML configuration and Laravel's console renderer read ([stdlib/px/phpx/dom.go](stdlib/px/phpx/dom.go)). The reassessment on 2026-11-26: three of the five apps stopped on `openssl_cipher_iv_length()` and phpunit's configuration loader stopped on `DOMDocument`, and both are walls no OOP fix moves.
-- **phpunit runs, with its XML configuration.** The entry script's extension gate answers for the names it needs, so `phpx run vendor/bin/phpunit` starts. `DOMDocument::loadXML`, `DOMXPath` and the writable `preserveWhiteSpace` are bound (2026-11-27), so `phpunit.xml` loads: `cd phpx/testdata/phpunit && ./compare.sh phpx --config` prints what php prints. urlhub's `tests/Feature` tree runs to a report; the tests that still fail stop on the walls [phpx/TESTING.md](phpx/TESTING.md) ranks, not on the request, and the other apps' runners stop before their tests (Pest's `eval`, akaunting's recursion, phpunit 10.5.66's `getopt()`).
-- PDO is bound. `stdlib/px/phpx/pdo.go` and its three neighbours carry `PDO`, `PDOStatement` and `PDOException` over `database/sql`: sqlite through a private modernc driver, mysql and pgsql through the keyword DSN each speaks. `phpx/testdata/pdo/` settles the connection, both bind styles, the fetch modes, transactions, the error modes and `sqliteCreateFunction` against php, and the binding moved urlhub and project-management from the bootstrap to a response (2026-11-18). It answers what the apps call, and `fetchAll()` answers php's whole mode list: `FETCH_GROUP`, `FETCH_UNIQUE`, `FETCH_FUNC`, `FETCH_NAMED` and `FETCH_KEY_PAIR` beside the flat modes, `FETCH_CLASS` runs the class's constructor after it fills the row's properties, and `FETCH_INTO` fills the object `setFetchMode` was given ([phpx/testdata/pdo/fetchmodes_test.php](phpx/testdata/pdo/fetchmodes_test.php)). [phpx/TESTING.md](phpx/TESTING.md) names the limits: eager rows, no `bindColumn`, `bindParam` keeps the value it was given, and `getColumnMeta` answers name and type. An in-memory sqlite database is named in shared-cache mode and held open by a keeper connection, so `sqliteCreateFunction` reaches it after the first statement, as php's one connection does (`phpx/testdata/pdo/udf_memory_test.php`).
-- **phpunit runs from its source tree.** `phpx/testdata/phpunit` composes phpunit and runs `phpx run vendor/bin/phpunit --testdox tests/ProviderTest.php`. A small launcher that calls `PHPUnit\TextUI\Application::run($argv)` stays for a tree that lacks one of the seven extension markers. The configuration loader reads `phpunit.xml` through the bound DOM subset. libxml's XSD validation, XML logging and the `phpt` runner need an extension and are not supported.
-- **Extension totals.** [phpx/testdata/report.md](phpx/testdata/report.md) carries the count of calls and class uses per extension for every tested project, from `php phpx/scripts/extension-tally.php DIR`, and the biggest non-OOP blockers of each.
+The Go suite instruments every package with `-coverpkg=./...` and covers 71.6% of statements. The fixture binary, `cover:phpx-test`, writes a second profile and covers 57.7%. A fixture ships on three runtimes: flatstack, the interpreter and `php`. A `SKIP` is a runtime that declines the program, not a failure. Two trees carry no runnable fixture: [phpx/testdata/frameworks](phpx/testdata/frameworks) holds a composer tree per framework and reports its wall in [phpx/testdata/report.md](phpx/testdata/report.md), and [tests/fixtures/github](tests/fixtures/github) holds issue reproductions as `.yml`.
+
+| Area        | Tests | Statements | Coverage |
+|-------------|-------|------------|----------|
+| stdlib      | 1,331 | 19,138     | 59.5%    |
+| runner      | 751   | 11,289     | 72.8%    |
+| parser      | 142   | 3,492      | 85.3%    |
+| internal    | 466   | 2,150      | 93.2%    |
+| flatstack   | 29    | 1,908      | 82.0%    |
+| toolchain   | 143   | 1,815      | 84.1%    |
+| formatter   | 79    | 1,162      | 86.7%    |
+| cmd         | 206   | 1,068      | 85.2%    |
+| tests       | 1,195 | 963        | 84.0%    |
+| lint        | 58    | 556        | 80.4%    |
+| modelutil   | 72    | 554        | 89.7%    |
+| model       | 82    | 503        | 86.3%    |
+| list        | 22    | 446        | 74.9%    |
+| annotations | 74    | 422        | 88.4%    |
+| scripts     | 9     | 238        | 84.9%    |
+| config      | 134   | 219        | 95.0%    |
+| root        | 23    | 125        | 43.2%    |
+| telemetry   | 28    | 60         | 96.7%    |
 
 ## The components
 
@@ -117,6 +141,37 @@ What the follow already holds, with no box left to tick:
 - [X] `README.md` is the generated copy, and a hand edit cannot land
 - [X] `origin` is the fork and `upstream` is phpscript
 - [X] a follow takes upstream's tree, runs the steps and commits without a hand on it
+
+## The testdata tree
+
+As the fork gets updated with repeated runs of this workflow, phpx should create a `phpx/testdata` tree, documented in its own README.md. On creation, it should perform research over what php frameworks are common, with this starting list:
+
+- Slim router
+- Latte template engine
+- Filament
+- Laravel
+
+The agent should write test snippets against all the frameworks, and note any blockers or incompatibilities that remain. Anything the reverted decisions leave unstated, but that forms a foundational need of the runtime, stays the same. Adding extensions to the standard library is not the intention here, and `phpx/testdata/report.md` records what those extensions would be.
+
+Agent notes:
+
+- A fixture is a `.phpt` document, or a `<name>_test.php` body with its `<name>_test.txt` output beside it. The expected output comes from running the source through `php` first. A fixture's own folder is its include root.
+- `phpscript test ./...` runs a tree. `phpscript test .` matches the fixtures sitting directly in one directory and passes over every folder below it.
+- Filament is a Laravel package. Its blockers are Laravel's blockers plus a Livewire front end, and the report should separate the two.
+
+## Scope
+
+The scope of the fork is the OOP baseline: the five reversals and the class syntax and semantics code written for PHP leans on. PHP extensions are out of scope, and a testing criterion that needs one is not a criterion of this fork.
+
+Agent notes:
+
+- **Strict scope check.** Before a snippet, a package or a framework counts as a blocker, name the wall. A wall is in scope when it is OOP (a class, an interface, a trait, visibility, `static::`, `readonly`, `__toString`, promotion), or a syntax form the OOP code is written in (`??`, `fn`, `?->`, `match`, `enum`, `<=>`). A wall that is an extension is out of scope: report it in [phpx/testdata/report.md](phpx/testdata/report.md) and do not build it. A criterion that passes only with an extension enabled settles nothing about the fork.
+- **Extensions that stay off the table:** xmlreader, SimpleXML, intl, curl, sockets, pcntl, posix, gd, session, iconv, fileinfo, Phar. `extension_loaded()` answers false for each and stays that way. `libxml`, `xmlwriter`, `tokenizer` and `xml` answer true because each is bound in Go for phpunit's entry gate (`libxml_get_errors()`, `XMLWriter`, `token_get_all()` and `token_name()`, `utf8_encode()`; xml's expat parser stays unbound), and the host's extension stays off.
+- **What may land.** PDO, `openssl` and a DOM subset, when a measured wall needs one and the surface is small, and more standard library surface (`standard`, `SPL`, `ctype`, `json`, `pcre`, `date`, `random`, and the small `mbstring` and `filter` helpers a package guards with `function_exists`). A binding follows the rule in [phpx/testdata/packages/README.md](phpx/testdata/packages/README.md). The three are bound in Go, not enabled from the host: `extension_loaded()` answers true for each because the marker is present, and a criterion that passes through them is fork work. `openssl` is the AES-CBC/GCM encrypter Laravel's `Encrypter` calls ([stdlib/px/phpx/openssl.go](stdlib/px/phpx/openssl.go)); the DOM subset is the parse, traversal and serialisation phpunit's XML configuration and Laravel's console renderer read ([stdlib/px/phpx/dom.go](stdlib/px/phpx/dom.go)). The reassessment on 2026-11-26: three of the five apps stopped on `openssl_cipher_iv_length()` and phpunit's configuration loader stopped on `DOMDocument`, and both are walls no OOP fix moves.
+- **phpunit runs, with its XML configuration.** The entry script's extension gate answers for the names it needs, so `phpx run vendor/bin/phpunit` starts. `DOMDocument::loadXML`, `DOMXPath` and the writable `preserveWhiteSpace` are bound (2026-11-27), so `phpunit.xml` loads: `cd phpx/testdata/phpunit && ./compare.sh phpx --config` prints what php prints. urlhub's `tests/Feature` tree runs to a report; the tests that still fail stop on the walls [phpx/TESTING.md](phpx/TESTING.md) ranks, not on the request. project-management's PHPUnit 9.5 suite runs since 2026-12-04 and prints php's totals, on the bound `getopt()` and a null default read as a nullable parameter; erpsaas's Pest suite runs and its tests stop at intl. relaticle's runner stops on the app's `php_user_filter` base and akaunting's on a recursion.
+- PDO is bound. `stdlib/px/phpx/pdo.go` and its three neighbours carry `PDO`, `PDOStatement` and `PDOException` over `database/sql`: sqlite through a private modernc driver, mysql and pgsql through the keyword DSN each speaks. `phpx/testdata/pdo/` settles the connection, both bind styles, the fetch modes, transactions, the error modes and `sqliteCreateFunction` against php, and the binding moved urlhub and project-management from the bootstrap to a response (2026-11-18). It answers what the apps call, and `fetchAll()` answers php's whole mode list: `FETCH_GROUP`, `FETCH_UNIQUE`, `FETCH_FUNC`, `FETCH_NAMED` and `FETCH_KEY_PAIR` beside the flat modes, `FETCH_CLASS` runs the class's constructor after it fills the row's properties, and `FETCH_INTO` fills the object `setFetchMode` was given ([phpx/testdata/pdo/fetchmodes_test.php](phpx/testdata/pdo/fetchmodes_test.php)). [phpx/TESTING.md](phpx/TESTING.md) names the limits: eager rows, no `bindColumn`, `bindParam` keeps the value it was given, and `getColumnMeta` answers name and type. An in-memory sqlite database is named in shared-cache mode and held open by a keeper connection, so `sqliteCreateFunction` reaches it after the first statement, as php's one connection does (`phpx/testdata/pdo/udf_memory_test.php`).
+- **phpunit runs from its source tree.** `phpx/testdata/phpunit` composes phpunit and runs `phpx run vendor/bin/phpunit --testdox tests/ProviderTest.php`. A small launcher that calls `PHPUnit\TextUI\Application::run($argv)` stays for a tree that lacks one of the seven extension markers. The configuration loader reads `phpunit.xml` through the bound DOM subset. libxml's XSD validation, XML logging and the `phpt` runner need an extension and are not supported.
+- **Extension totals.** [phpx/testdata/report.md](phpx/testdata/report.md) carries the count of calls and class uses per extension for every tested project, from `php phpx/scripts/extension-tally.php DIR`, and the biggest non-OOP blockers of each.
 
 ## The fork
 
@@ -190,23 +245,6 @@ Agent notes:
 - `docker/Dockerfile` upstream reads `./bin/phpscript-linux-amd64` while `go:build` writes `bin/phpx-linux-amd64`, which fails upstream's `atkins build` in this checkout. That file takes a `NAME` build argument and ignores it. Reading that argument is a one-file fix and a second `phpx: ...` PR.
 - atkins reads the image name off the checkout directory (`$HOME/.atkins/skills/docker.yml`), and `titpetric/phpx` resolves without configuration.
 - `phpx:push` and `phpx:image` sit outside the default pipeline. A run that publishes is a run somebody asked to publish.
-
-## The testdata tree
-
-As the fork gets updated with repeated runs of this workflow, phpx should create a `phpx/testdata` tree, documented in its own README.md. On creation, it should perform research over what php frameworks are common, with this starting list:
-
-- Slim router
-- Latte template engine
-- Filament
-- Laravel
-
-The agent should write test snippets against all the frameworks, and note any blockers or incompatibilities that remain. Anything the reverted decisions leave unstated, but that forms a foundational need of the runtime, stays the same. Adding extensions to the standard library is not the intention here, and `phpx/testdata/report.md` records what those extensions would be.
-
-Agent notes:
-
-- A fixture is a `.phpt` document, or a `<name>_test.php` body with its `<name>_test.txt` output beside it. The expected output comes from running the source through `php` first. A fixture's own folder is its include root.
-- `phpscript test ./...` runs a tree. `phpscript test .` matches the fixtures sitting directly in one directory and passes over every folder below it.
-- Filament is a Laravel package. Its blockers are Laravel's blockers plus a Livewire front end, and the report should separate the two.
 
 ## Contributing upstream
 

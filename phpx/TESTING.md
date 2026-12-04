@@ -220,15 +220,16 @@ ran its own runner at its commit, with the environment `testdata/apps/suite.sh` 
 | `erpsaas` | Pest 3.8.4 | `tests/Feature` 48 tests, 364 assertions, 48 warnings from a missing `.env` | `tests/Feature` 48 tests, 48 assertions: 48 failed, each on `class constant NumberFormatter::DECIMAL: unknown class` | **runs**, 0 of 48 passing | every test reaches the app's currency formatter (`app/Enums/Setting/NumberFormat.php`), which needs intl | no: intl is off the table |
 | `relaticle` | Pest 5.3.0 | does not start on php 8.4: a trait property needs 8.5 | `parent class php_user_filter not found` at the app's bootstrap | **blocked before the runner** | the app requires PHP 8.5 under php 8.4, and phpx lacks the stream-filter base class `Laravel\Pao`'s capture filter extends; behind both sits Pest's `eval` | the stream base class is standard surface; `eval` is not |
 | `akaunting` | PHPUnit 10.5 | `tests/Feature/Common/ItemsTest` 10 tests, 31 assertions, 10 deprecations | `fatal error: stack overflow` after the runner starts | **blocked at a recursion** | unbounded recursion through a `static` dispatch, the same on the binary before this run's changes | not established |
-| `project-management` | PHPUnit 10.5.66 | `tests` 2 tests, 1 assertion, 1 error (the app's own) | `call to undefined function getopt()` once the gate passes | **blocked at the entry** | phpunit 10.5.66's launcher reads `--prepend` with `getopt()`, which no binding carries; its gate also names `xml`, now answered by the bound `utf8_encode` | yes: `getopt()` is standard-library surface |
+| `project-management` | PHPUnit 9.5.27 | `tests` 2 tests, 2 assertions, 1 failure (the app's own, a 200 where it expects 302) | `tests` 2 tests, 2 assertions, 1 failure: php's totals | **runs**, same totals as php | none: the launcher's `getopt()` and `TestRunner(TestSuiteLoader $loader = null)` are both carried since 2026-12-04 | — |
 
-**Verdict: two of five apps' suites run to a report, and the other three stop at their runner, not at the app.**
+**Verdict: three of five apps' suites run to a report, and the other two stop at their runner, not at the app.**
 urlhub is the app whose suite passes tests: 170 of 191 `Feature` tests and 134 of 166 `Unit` tests, and the failures
 it reports are assertions, not a crash. erpsaas's Pest suite runs to a report too: all 48 tests execute under phpx,
 and every one stops at the app's `NumberFormatter`, so the wall behind the runner is intl and not Pest's factory.
-`relaticle` stops before Pest at an app bootstrap that extends `php_user_filter`. akaunting stops the Go process
-with a stack overflow. project-management's older phpunit asks for `getopt()` before it loads a test. `relaticle`
-cannot start under php 8.4 either, so its suite says nothing about phpx until it runs on 8.5.
+project-management's PHPUnit 9.5 suite runs since 2026-12-04 and prints php's totals. The one failure it reports is
+the app's own 200-where-it-expects-302. `relaticle` stops before Pest at an app bootstrap that extends `php_user_filter`.
+akaunting stops the Go process with a stack overflow. `relaticle` cannot start under php 8.4 either, so its suite
+says nothing about phpx until it runs on 8.5.
 
 What a suite result means, and does not:
 
@@ -353,7 +354,7 @@ framework, not because a class failed to load.
 | shipping a library (PSR, Guzzle, Monolog, Symfony components) | supported: nine libraries run their own tests with php's results | run the library's phpunit suite under phpx; a difference in totals is a bug, file it with the fixture |
 | embedding PHP business logic in a Go service (value objects, validation, rules) | supported for plain PHP and the OOP baseline | write the logic against the fixtures' feature list; avoid `eval`, references and scalar type coercion |
 | running a Laravel or Filament application | close: every file parses, every class loads, every app boots, four of five answer php's status, and two of the five apps' own suites run; the failures left are named walls, not the request | run the app's `GET /`, then a feature directory, and `phpx --cover --coverfile=... run vendor/bin/phpunit --no-configuration <file>`; file a fixture for the first wall, not the whole app |
-| running your app's own PHPUnit suite | works when the suite is PHPUnit 11 (urlhub); phpunit 10.5.66 stops on the unbound `getopt()` and an older gate's `xml` marker now answers | run the suite with the env `testdata/apps/suite.sh` passes; a total that differs from php names a wall |
+| running your app's own PHPUnit suite | works for PHPUnit 11 (urlhub) and PHPUnit 9.5 (project-management), which print php's totals, and the launchers' `getopt()` and `TestSuiteLoader $loader = null` are carried | run the suite with the env `testdata/apps/suite.sh` passes; a total that differs from php names a wall |
 | running your app's Pest suite | works when the suite's tests can run without intl: erpsaas's Pest 3.8 suite executes all 48 tests, and each stops at the app's `NumberFormatter` | run the suite with the env `testdata/apps/suite.sh` passes; a test that stops before its first assertion names an extension or a binding, not Pest |
 | depending on `__destruct` (Laravel's `Route::resource()`, an observer that flushes on destruction) | supported: the destructor runs when the last reference goes and again for what is alive at the end | nothing; `phpx/testdata/classes/destruct.phpt` names the cases that hold |
 | depending on PDO | supported over sqlite, mysql and pgsql, with the limits named below | use it; `phpx/testdata/pdo/` settles the modes the apps call, and `sqliteCreateFunction` reaches an in-memory database at any point now |
@@ -545,13 +546,13 @@ It is written for the callers the apps make, and its limits name where that stop
 | `route('link_detail', ...)` with its required `url` parameter missing | closed 2026-11-27: the two `CreateShortLinkTest` errors were the custom-keyword generation failing on `REGEXP` first, and the view then built the route with no `url` | `testdata/functions/mb_ereg_test.php` |
 | the dashboard's date string (`Failed to parse time string (1 )`) | 2 urlhub `Feature` failures: rendering a visit row reaches `new DateTime('1 ')` | not root-caused; the value comes from the model the component reads |
 | `sqliteCreateFunction()` on `:memory:` | closed 2026-11-27: the database is named in shared-cache mode and held by a keeper connection, so a registration after the first statement reaches the rows | `stdlib/px/phpx/pdo.go`, `testdata/pdo/udf_memory_test.php` |
-| `getopt()` | phpunit 10.5.66's launcher reads `--prepend` with it, so project-management stops before it loads a test | `stdlib/px/phpx` (standard surface) |
+| `getopt()` | closed 2026-12-04: phpunit's launcher reads `--prepend` with it, and with a null default read as a nullable parameter project-management's suite runs and prints php's totals | `stdlib/px/phpx/getopt.go`, `testdata/functions/implicit_nullable_param.phpt` |
 | Pest's `TestCaseFactory` (`eval`) | closed 2026-11-27: the eval'd class reports its caller's file name and keeps the `#[Test]` attributes its generated methods carry, so erpsaas's 48 tests run; every one stops at the app's `NumberFormatter` (intl) | `runner/phpx_spl.go`, `testdata/functions/eval_file_name_test.php` |
 | akaunting's Feature recursion | the process dies with `fatal error: stack overflow` once the runner starts; the trace repeats `invokeStatic` | not root-caused |
 | `createMock()` and `partialMock()` | not a blocker in the measured path: the 5 `partialMock` tests in urlhub's `KeyGeneratorServiceTest` pass; `eval` is on the won't-build table | no fork work |
 | nested append into an `ArrayAccess` object (`$weakMap[$node][] = $value`) | the Twig shim; `runner/assign_container.go` resolves an array's container and refuses an object's | `runner/assign_container.go`, `runner/phpx_spl.go` |
 | `bindColumn` and the stream filter append family | the registries are bound; reading through a registered filter or binding a column needs the reference machinery at the call and is not wired | `stdlib/px/phpx` |
-| the apps' own test suites under phpx | the real coverage measure: urlhub's `tests/Unit` and `tests/Feature` and erpsaas's Pest suite run; the other three stop at their runner (relaticle's `php_user_filter`, akaunting's recursion, phpunit's `getopt`) | the suite table above, `testdata/apps` |
+| the apps' own test suites under phpx | the real coverage measure: urlhub's `tests/Unit` and `tests/Feature`, erpsaas's Pest suite and project-management's PHPUnit 9.5 suite run. relaticle stops on `php_user_filter` and akaunting on a recursion | the suite table above, `testdata/apps` |
 | the OOP benchmark times `oop.php` on php and phpx alone | phpscript refuses the program at its first interface, so there is no upstream run to compare; the flat program is 47% faster on phpscript than on phpx (2026-11-23) | `phpx/testdata/bench/upstream.sh` |
 
 ## Appendix: the 2026-11-04 run

@@ -43,8 +43,8 @@ On 2026-11-26 that prints `OK (13 tests, 75 assertions)` for urlhub's `RegisterT
 php prints the same totals. `phpx --cover --coverfile=<file> run ...` records the statements the suite executed, in
 the app's `app/` tree as well as vendor: the same file reaches 43 of 94 `app/` statements in the files it loaded.
 
-The runner decides whether a suite starts at all. PHPUnit 11 suites run (urlhub), and a Pest 3.8 suite runs too
-since 2026-11-27: erpsaas's 48 tests execute and each stops at the app's `NumberFormatter`, which needs intl.
-phpunit 10.5.66's launcher stops on the unbound `getopt()`; and akaunting's Feature tests overflow the Go stack once
-the runner starts. The per-project verdicts are in
+The runner decides whether a suite starts at all. PHPUnit 11 suites run (urlhub), PHPUnit 9.5 runs (project-management
+since 2026-12-04, on the bound `getopt()` and a null default read as nullable), and a Pest 3.8 suite runs too since
+2026-11-27: erpsaas's 48 tests execute and each stops at the app's `NumberFormatter`, which needs intl. akaunting's
+Feature tests still overflow the Go stack once the runner starts. The per-project verdicts are in
 [../../TESTING.md](../../TESTING.md#the-apps-own-suites).

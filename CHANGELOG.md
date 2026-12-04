@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-12-04 - getopt, a nullable default, and phpunit 9's suite
+
+- **`getopt()` is bound** (`stdlib/px/phpx/getopt.go`): phpunit's launcher reads `--prepend` with it, and phpunit
+  9.5's `vendor/bin/phpunit` stops before it loads a test without it. The binding answers short options with a
+  required or an optional value, long options with `=` or the next argument, a repeated option into a list, `--`
+  and the first argument that is not an option, in php's order. The third argument is an output parameter, so
+  `modelutil/phpx_byref.go` names position 2. `getopt_test.go` holds php 8.4's output for eighteen argument lists.
+- **A typed parameter with a null default is nullable** (`runner/phpx_trace.go`): php reads `Foo $f = null` as
+  `?Foo`. 8.4 deprecates the spelling and still accepts it. phpunit 9.5's `TestRunner(TestSuiteLoader $loader =
+  null)` passes null, and the fork raised a TypeError. `implicit_nullable_param.phpt` settles a function and a
+  promoted constructor parameter against php.
+- **project-management's suite runs.** `phpx/testdata/apps/suite.sh bin/phpx /data/apps/project-management tests`
+  prints `Tests: 2, Assertions: 2, Failures: 1`, php's totals, and the failure is the app's own
+  200-where-it-expects-302. The wall it stopped on was phpunit's `getopt()` and the null loader, both closed here.
+  Three of the five apps' suites now run. [phpx/TESTING.md](phpx/TESTING.md) and `README.phpx.md` say so.
+- **A pcre pattern reads whitespace as php does** (`stdlib/ps/compat/regex_compile.go`, an overlay): every ASCII
+  whitespace before the opening delimiter is skipped, and only a space, a newline or a carriage return between the
+  closing delimiter and the modifiers. A tab there fails as php fails, and a space among modifiers matches.
+  `preg_pattern_delimiters.phpt` carries both.
+- **The suite tables were re-measured** on 2026-12-04: 4,862 Go tests (4,844 pass, 18 skip) and 71.6% of statements,
+  573 fixtures over both trees (327 upstream and 246 fork) on all three runtimes with 0 failures. The fixture
+  profile covers 57.7%, phpunit's nine files print php's totals, and lifecycle passes 9 of 9.
+- **Dependencies:** `charmbracelet/x/ansi` 0.12.0, `go-sql-driver/mysql` 1.11.0, `modernc.org/sqlite` 1.64.0,
+  `modernc.org/libc` 1.82.14, `modernc.org/memory` 1.13.1 and `ncruces/go-strftime` 1.2.0.
+- **The OOP benchmark was re-run** (`phpx/bench/oop/README.md`): php 36.8 ms and phpx 205.3 ms on the OOP app
+  (5.6×), and phpscript 39.8 ms and phpx 52.5 ms on the flat control (1.32×).
+- gates: `go build` and `go vet` under both tags, `go test ./...` and `go test -tags phpx ./...` after the
+  dependency update, the fixture matrices above, `test:phpunit` and `test:lifecycle`.
+
 ## 2026-12-03 - a static property must be declared, and one may not be unset
 
 - **`Class::$name` read a name no declaration carried as null, and `unset(Class::$name)` deleted it.** php
