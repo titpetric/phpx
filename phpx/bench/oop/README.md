@@ -21,7 +21,7 @@ phpx/bench/oop/run.sh --phpscript /tmp/phpscript --phpx bin/phpx
 
 ## What it answers, 2026-12-04
 
-php 8.4, upstream phpscript at `8467f374`, phpx at this run's `main`, all built `GOFLAGS= CGO_ENABLED=0`; 15 runs,
+php 8.4, upstream phpscript at `8467f374`, phpx at this run's `main`, all built `GOFLAGS= CGO_ENABLED=0`, 15 runs,
 one core.
 
 ### app_oop.php
