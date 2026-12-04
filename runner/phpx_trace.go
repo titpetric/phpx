@@ -326,6 +326,14 @@ func (rt *Runtime) phpxCheckParam(decl *model.FuncDecl, p model.Param, pos int, 
 	if hint == "" {
 		hint = p.Type
 	}
+	if v == nil && p.Default != nil {
+		// php reads a null default as an implicit `?Type`, which 8.4
+		// deprecates but still accepts: `TestRunner(TestSuiteLoader $loader
+		// = null)` is called with null by phpunit's own command.
+		if lit, ok := p.Default.(*model.Lit); ok && lit.Value == nil {
+			return nil
+		}
+	}
 	if rt.phpxHintAccepts(scope, hint, v) {
 		return nil
 	}
