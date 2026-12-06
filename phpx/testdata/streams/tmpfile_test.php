@@ -1,0 +1,12 @@
+<?php
+// tmpfile() names the path it opened in stream_get_meta_data(); the file is a
+// plain r+b handle on disk, and fstat() reads what it holds. A fixture runtime
+// is rooted in its tree, so is_file() cannot see the temp path there; the
+// five-app suite settles that check against php.
+$h = tmpfile();
+$m = stream_get_meta_data($h);
+var_dump($m['uri'] !== '');
+var_dump($m['mode'], $m['wrapper_type'], $m['stream_type'], $m['seekable']);
+fwrite($h, 'hello');
+var_dump(fstat($h)['size']);
+fclose($h);

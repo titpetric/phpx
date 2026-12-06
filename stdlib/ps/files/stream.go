@@ -99,6 +99,8 @@ func registerStreams(rt *runner.Runtime, r root) {
 			if h == nil {
 				return false
 			}
+			// A tmpfile() handle owns its file: php removes it on close.
+			forgetTempFile(h)
 			return h.Close() == nil
 		case outputStream, *inputStream:
 			// Closing the handle does not close the script's output or

@@ -40,19 +40,6 @@ func registerPhpxVendorFuncs(rt *runner.Runtime) {
 		}
 		return parts
 	})
-	rt.RegisterFunc("stream_get_meta_data", func(_ any) *model.Array {
-		out := model.NewArray()
-		out.Set("timed_out", false)
-		out.Set("blocked", true)
-		out.Set("eof", false)
-		out.Set("wrapper_type", "plainfile")
-		out.Set("stream_type", "STDIO")
-		out.Set("mode", "r+")
-		out.Set("unread_bytes", int64(0))
-		out.Set("seekable", true)
-		out.Set("uri", "")
-		return out
-	})
 	rt.RegisterFunc("fstat", func(f any) any {
 		file, ok := f.(*os.File)
 		if !ok {

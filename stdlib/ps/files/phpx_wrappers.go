@@ -83,11 +83,35 @@ type streamMeta struct {
 // pointer, which is all fopen hands back.
 var streamInfo sync.Map
 
+// tempPaths maps a tmpfile() handle to the file it owns. php leaves that file
+// on disk while the handle is open and removes it on close or at shutdown.
+var tempPaths sync.Map
+
 // rememberStream records the facts fopen knew when it made h.
 func rememberStream(h any, uri, mode, wrapper, kind string, seekable bool) {
 	switch h.(type) {
 	case *os.File, *memoryStream:
 		streamInfo.Store(h, streamMeta{uri: uri, mode: mode, wrapper: wrapper, kind: kind, seekable: seekable})
+	}
+}
+
+// RememberTempFile records f as a tmpfile() handle: its stream metadata names
+// the file it opened, and the run removes that file when it ends. php leaves
+// the file on disk while the handle is open, so is_file() on the uri answers
+// true, as Symfony's UploadedFile checks it.
+func RememberTempFile(rt *runner.Runtime, f *os.File) {
+	rememberStream(f, f.Name(), "r+b", "plainfile", "STDIO", true)
+	tempPaths.Store(f, f.Name())
+	rt.RegisterShutdown(func() any {
+		forgetTempFile(f)
+		return nil
+	})
+}
+
+// forgetTempFile removes the file a tmpfile() handle owned, once it closed.
+func forgetTempFile(f any) {
+	if path, ok := tempPaths.LoadAndDelete(f); ok {
+		_ = os.Remove(path.(string))
 	}
 }
 

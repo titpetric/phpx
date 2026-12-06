@@ -1,0 +1,6 @@
+bool(true)
+string(3) "r+b"
+string(9) "plainfile"
+string(5) "STDIO"
+bool(true)
+int(5)

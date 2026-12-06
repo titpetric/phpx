@@ -10,7 +10,7 @@ import (
 	"github.com/titpetric/phpx/runner"
 )
 
-func TestTmpfileIsAnonymous(t *testing.T) {
+func TestTmpfileNamesItsPath(t *testing.T) {
 	rt := mustNew(t, io.Discard, runner.Options{})
 	registerTmpfile(rt)
 	fn, _ := rt.Callable("tmpfile")
@@ -22,13 +22,12 @@ func TestTmpfileIsAnonymous(t *testing.T) {
 	if !ok {
 		t.Fatalf("tmpfile gave %T", h)
 	}
-	defer f.Close()
-	if _, err := f.WriteString("abc"); err != nil {
-		t.Fatal(err)
+	// php leaves the file on disk while the handle is open; fclose removes it.
+	if _, err := os.Stat(f.Name()); err != nil {
+		t.Fatalf("the file should exist while the handle is open: %v", err)
 	}
-	if _, err := os.Stat(f.Name()); err == nil {
-		t.Fatal("the file should be unlinked")
-	}
+	_ = os.Remove(f.Name())
+	_ = f.Close()
 }
 
 func TestUmaskRestores(t *testing.T) {
