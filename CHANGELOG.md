@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-05 - upstream f7d55f3a
+
+- follow `f7d55f3a`, 106 commits ahead of the last one
+- `migrations/run.sh` wrote the generated tree again, 6 files dropped
+
 ## 2026-12-04 - the apps' suites measured, gc_status and isset on a static
 
 - **`gc_status()` answers php 8.3's twelve keys** (`stdlib/px/phpx/runtime_funcs.go`). PHPUnit 13.4's

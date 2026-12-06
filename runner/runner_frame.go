@@ -31,15 +31,6 @@ func (rt *Runtime) invokeFunc(decl *model.FuncDecl, args []any) (ret any, err er
 
 // invokeMethod runs a method with $this bound to obj in a fresh scope.
 func (rt *Runtime) invokeMethod(obj *model.Object, decl *model.FuncDecl, args []any, caller *Scope) (ret any, err error) {
-	return rt.invokeMethodFrom(obj, nil, decl, args, caller)
-}
-
-// invokeMethodFrom runs a method whose declaration was resolved on the class
-// `from`, which `parent::f()` and an ancestor's `Class::f()` name. The body
-// runs on obj, but `self::` and `parent::` resolve from `from`: a trait folded
-// into a class and into its parent gives each composition its own context, so
-// the parent's copy does not resolve `parent::` back to itself.
-func (rt *Runtime) invokeMethodFrom(obj *model.Object, from *model.Class, decl *model.FuncDecl, args []any, caller *Scope) (ret any, err error) {
 	scope := rt.acquireScope()
 	defer rt.releaseScope(scope)
 	scope.fn = decl.Name
@@ -59,11 +50,7 @@ func (rt *Runtime) invokeMethodFrom(obj *model.Object, from *model.Class, decl *
 		// The class of the running body, not of the instance: `self::` in a
 		// method inherited from a parent resolves to the parent. Its parent is
 		// what `parent::` reads, and the fork's frame records both.
-		context := obj.Class
-		if from != nil {
-			context = from
-		}
-		owner := rt.phpxOwnerClass(context, decl)
+		owner := rt.phpxOwnerClass(obj.Class, decl)
 		scope.Set("__class__", rt.boxed(owner))
 		phpxSetCalled(scope, obj.Class.Name)
 		if parent := rt.phpxParentScope(owner); parent != "" {

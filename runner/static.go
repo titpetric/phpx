@@ -207,13 +207,9 @@ func (rt *Runtime) helperStaticCall(ref *scopeRef) func(class string, methodValu
 			}
 			if current, ok := scope.Get("this"); !fn.Static && ok {
 				// The fork forwards `$this` to an inherited method, whose
-				// declaring class is an ancestor of the instance's own. The
-				// body resolves `self::` and `parent::` from the class it was
-				// called on: a trait folded into both a class and its parent
-				// runs the parent's copy here, whose `parent::` is the
-				// parent's parent.
+				// declaring class is an ancestor of the instance's own.
 				if obj, ok := current.(*model.Object); ok && phpxCarries(obj.Class, decl) {
-					return rt.invokeMethodFrom(obj, decl, fn, args, scope)
+					return rt.invokeMethod(obj, fn, args, scope)
 				}
 			}
 			return rt.invokeStatic(decl, phpxForwardedClass(class, decl.Name, scope), fn, args, scope)

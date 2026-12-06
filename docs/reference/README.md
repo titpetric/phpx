@@ -351,8 +351,6 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
     - [Runtime\PS\Router](extensions/implemented-apis.md#runtimepsrouter)
     - [Runtime\PS\Span](extensions/implemented-apis.md#runtimepsspan)
     - [Runtime\PS\Time](extensions/implemented-apis.md#runtimepstime)
-    - [Runtime\PX\Logical](extensions/implemented-apis.md#runtimepxlogical)
-      - [Runtime\PX\Logical\Print](extensions/implemented-apis.md#runtimepxlogicalprint)
   - [Classes](extensions/implemented-apis.md#classes)
     - [`Auth\Storage\PasswordFile`](extensions/implemented-apis.md#authstoragepasswordfile)
     - [`Database`](extensions/implemented-apis.md#database)

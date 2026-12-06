@@ -199,9 +199,9 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | Kind     | Name                                     | Signature                  |
 |----------|------------------------------------------|----------------------------|
 | function | [`Getenv`](https://pkg.go.dev/os#Getenv) | `Getenv(string): string`   |
-| constant | [`Stderr`](https://pkg.go.dev/os#Stderr) | `&{0x2708282c0c0}`         |
-| constant | [`Stdin`](https://pkg.go.dev/os#Stdin)   | `&{0x2708282c000}`         |
-| constant | [`Stdout`](https://pkg.go.dev/os#Stdout) | `&{0x2708282c060}`         |
+| constant | [`Stderr`](https://pkg.go.dev/os#Stderr) | `&{0xb316f672120}`         |
+| constant | [`Stdin`](https://pkg.go.dev/os#Stdin)   | `&{0xb316f672060}`         |
+| constant | [`Stdout`](https://pkg.go.dev/os#Stdout) | `&{0xb316f6720c0}`         |
 | class    | [`File`](https://pkg.go.dev/os#File)     | `new Runtime\Go\Os\File()` |
 
 ### `Runtime\Go\Path` (`path`)
@@ -338,7 +338,7 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | function | `apache_request_headers` | `apache_request_headers(): array`       |
 | function | `get_all_headers`        | `get_all_headers(): array`              |
 | function | `getallheaders`          | `getallheaders(): array`                |
-| function | `header`                 | `header(mixed, mixed ...): mixed`       |
+| function | `header`                 | `header(string, mixed ...): void`       |
 | function | `http_response_code`     | `http_response_code(mixed ...): mixed`  |
 | function | `setcookie`              | `setcookie(string, mixed ...): bool`    |
 | function | `setrawcookie`           | `setrawcookie(string, mixed ...): bool` |
