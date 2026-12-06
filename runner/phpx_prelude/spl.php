@@ -18,7 +18,7 @@ class ArrayIterator implements Iterator, Countable, ArrayAccess {
     public function valid(): bool { return $this->pos < count($this->keys); }
     public function count(): int { return count($this->storage); }
     public function offsetExists(mixed $o): bool { return isset($this->storage[$o]); }
-    public function offsetGet(mixed $o): mixed { return $this->storage[$o]; }
+    public function &offsetGet(mixed $o): mixed { return $this->storage[$o]; }
     public function offsetSet(mixed $o, mixed $v): void { if ($o === null) { $this->storage[] = $v; } else { $this->storage[$o] = $v; } }
     public function offsetUnset(mixed $o): void { unset($this->storage[$o]); }
     public function getArrayCopy() { return $this->storage; }
@@ -30,7 +30,7 @@ class ArrayObject implements IteratorAggregate, Countable, ArrayAccess {
     public function getIterator(): Iterator { return new ArrayIterator($this->storage); }
     public function count(): int { return count($this->storage); }
     public function offsetExists(mixed $o): bool { return isset($this->storage[$o]); }
-    public function offsetGet(mixed $o): mixed { return $this->storage[$o]; }
+    public function &offsetGet(mixed $o): mixed { return $this->storage[$o]; }
     public function offsetSet(mixed $o, mixed $v): void { if ($o === null) { $this->storage[] = $v; } else { $this->storage[$o] = $v; } }
     public function offsetUnset(mixed $o): void { unset($this->storage[$o]); }
     public function append($v) { $this->storage[] = $v; }
@@ -323,7 +323,7 @@ final class WeakMap implements Countable, ArrayAccess, IteratorAggregate {
     private $vals = [];
     public function count(): int { return count($this->objs); }
     public function offsetExists($o): bool { return isset($this->vals[spl_object_id($o)]); }
-    public function offsetGet($o): mixed {
+    public function &offsetGet($o): mixed {
         $i = spl_object_id($o);
         if (!array_key_exists($i, $this->objs)) { throw new Error('Object ' . get_class($o) . '#' . $i . ' not contained in WeakMap'); }
         return $this->vals[$i];

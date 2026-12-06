@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/titpetric/phpx/model"
+	"github.com/titpetric/phpx/modelutil"
 )
 
 // phpxMethod finds a method of obj's class by its php name, which is case
@@ -117,6 +118,130 @@ func (rt *Runtime) phpxArrayAccessGet(base, key any) (any, bool, error) {
 	}
 	v, _, err := rt.PhpxCallMethod(obj, "offsetGet", key)
 	return v, true, err
+}
+
+// phpxArrayAccessElementWrite performs a write that reaches through an index of
+// an ArrayAccess object: `$object[$k]['x'] = $v`, `$object[$k][] = $v` and the
+// compound forms. php reads the element through offsetGet, writes into it and
+// stores it back through offsetSet when the method returns by reference, which
+// is what an internal class does; the prelude marks their offsetGet that way.
+// It reports false when the base chain does not bottom out at such an object,
+// or the element is not an array, so the ordinary container path runs.
+func (rt *Runtime) phpxArrayAccessElementWrite(tgt *model.Index, op string, value model.Expr, scope *Scope) (bool, any, error) {
+	var levels []*model.Index
+	base := modelutil.UnwrapParenthesized(tgt.Base)
+	for {
+		idx, ok := base.(*model.Index)
+		if !ok {
+			break
+		}
+		levels = append(levels, idx)
+		base = modelutil.UnwrapParenthesized(idx.Base)
+	}
+	if len(levels) == 0 {
+		return false, nil, nil
+	}
+	bottom := levels[len(levels)-1]
+	holder, err := rt.container(bottom.Base, scope)
+	if err != nil {
+		return true, nil, err
+	}
+	obj, ok := holder.(*model.Object)
+	if !ok {
+		return false, nil, nil
+	}
+	decl, has := phpxMethod(obj, "offsetGet")
+	if !has || !decl.ByRef {
+		return false, nil, nil
+	}
+	key, err := rt.Eval(bottom.Index, scope)
+	if err != nil {
+		return true, nil, err
+	}
+	element, hasGet, err := rt.phpxArrayAccessGet(holder, key)
+	if err != nil {
+		return true, nil, err
+	}
+	if !hasGet {
+		return false, nil, nil
+	}
+	// An element offsetGet answers null cannot be modified in place: php warns
+	// and drops the write, so the element stays as it was. A non-array element
+	// is another store (an object the write reaches into) and the ordinary
+	// container path handles it.
+	if element == nil {
+		_, err := rt.Eval(value, scope)
+		return true, nil, err
+	}
+	if _, isArray := element.(*model.Array); !isArray {
+		return false, nil, nil
+	}
+	keys := make([]any, 0, len(levels)-1)
+	for i := len(levels) - 2; i >= 0; i-- {
+		k, err := rt.Eval(levels[i].Index, scope)
+		if err != nil {
+			return true, nil, err
+		}
+		keys = append(keys, k)
+	}
+	var leaf any
+	if op != "[]=" && tgt.Index != nil {
+		if leaf, err = rt.Eval(tgt.Index, scope); err != nil {
+			return true, nil, err
+		}
+	}
+	rhs, err := rt.Eval(value, scope)
+	if err != nil {
+		return true, nil, err
+	}
+	rhs = phpxCopyRead(value, rt.phpxOwned(rhs))
+	updated, result, err := phpxAssignInto(element, keys, leaf, op, rhs)
+	if err != nil {
+		return true, nil, err
+	}
+	if updated == nil {
+		return true, nil, nil
+	}
+	_, err = rt.phpxOffset("set", obj, key, updated)
+	return true, result, err
+}
+
+// phpxAssignInto writes rhs at leaf inside element, through the keys between the
+// ArrayAccess index and the leaf. An intermediate array splits before the write,
+// so a copy taken before it keeps the old values, and a missing one is created.
+func phpxAssignInto(element any, keys []any, leaf any, op string, rhs any) (any, any, error) {
+	top := element
+	cur := element
+	for _, k := range keys {
+		arr, ok := cur.(*model.Array)
+		if !ok {
+			return nil, nil, nil
+		}
+		arr.Split()
+		next := helperIndex(arr, k)
+		if next == nil {
+			next = model.NewArray()
+			arr.Set(normalizeKey(k), next)
+		}
+		cur = next
+	}
+	arr, ok := cur.(*model.Array)
+	if !ok {
+		return nil, nil, nil
+	}
+	arr.Split()
+	if op == "[]=" || leaf == nil {
+		arr.Append(rhs)
+		return top, rhs, nil
+	}
+	k := normalizeKey(leaf)
+	old, _ := arr.Get(k)
+	next, err := applyAssignOp(op, old, rhs)
+	if err != nil {
+		return nil, nil, err
+	}
+	arr.Set(k, next)
+	return top, next, nil
 }
 
 // phpxArrayAccessUnset runs offsetUnset for `unset($object[$k])`.

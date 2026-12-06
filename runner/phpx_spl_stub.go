@@ -17,6 +17,11 @@ func (rt *Runtime) phpxArrayAccessSet(_ *model.Index, _ any, _ string, _ any, _ 
 // phpxArrayAccessGet reads through no offsetGet untagged.
 func (rt *Runtime) phpxArrayAccessGet(_, _ any) (any, bool, error) { return nil, false, nil }
 
+// phpxArrayAccessElementWrite reaches through no by-reference offset untagged.
+func (rt *Runtime) phpxArrayAccessElementWrite(_ *model.Index, _ string, _ model.Expr, _ *Scope) (bool, any, error) {
+	return false, nil, nil
+}
+
 // phpxArrayAccessUnset calls no offsetUnset untagged.
 func (rt *Runtime) phpxArrayAccessUnset(_, _ any) bool { return false }
 

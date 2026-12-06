@@ -99,6 +99,11 @@ func (rt *Runtime) assignIndex(tgt *model.Index, op string, value model.Expr, sc
 	if err := rt.phpxIndirectWrite(tgt.Base, scope); err != nil {
 		return nil, err
 	}
+	// phpx: a write that reaches through an ArrayAccess element the object
+	// answers by reference reads it, writes into it and stores it back.
+	if done, result, err := rt.phpxArrayAccessElementWrite(tgt, op, value, scope); done {
+		return result, err
+	}
 	base, err := rt.container(tgt.Base, scope)
 	if err != nil {
 		return nil, err
