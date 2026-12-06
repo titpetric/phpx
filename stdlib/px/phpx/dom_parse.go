@@ -59,13 +59,15 @@ func parseDOM(html string, doc *DOMDocument) *domNode {
 			if strings.HasPrefix(html[i:], "-->") {
 				i += 3
 			}
-		case strings.HasPrefix(html[i:], "<!"), strings.HasPrefix(html[i:], "<?"):
-			if strings.HasPrefix(html[i:], "<?") {
-				if end := strings.Index(html[i:], "?>"); end >= 0 {
-					i += end + 2
-					continue
-				}
+		case strings.HasPrefix(html[i:], "<?"):
+			end := strings.IndexByte(html[i:], '>')
+			if end < 0 {
+				i = len(html)
+				continue
 			}
+			add(newDOMProcessingInstruction(html[i+2 : i+end]))
+			i += end + 1
+		case strings.HasPrefix(html[i:], "<!"):
 			if end := strings.IndexByte(html[i:], '>'); end >= 0 {
 				i += end + 1
 				continue
@@ -97,6 +99,187 @@ func parseDOM(html string, doc *DOMDocument) *domNode {
 
 	reflowDOM(root)
 	return root
+}
+
+// htmlDoctype is the doctype libxml writes for a parse that declares none.
+const htmlDoctype = `<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN" "http://www.w3.org/TR/REC-html40/loose.dtd">`
+
+// libxmlHTMLNoDefDTD is LIBXML_HTML_NODEFDTD: a parse that adds no doctype.
+const libxmlHTMLNoDefDTD = 4
+
+// headElements are the elements libxml files under head, not body.
+var headElements = map[string]bool{
+	"base": true, "link": true, "meta": true, "noscript": true,
+	"script": true, "style": true, "title": true,
+}
+
+// blockElements end the paragraph libxml opens for text that leads the body.
+var blockElements = map[string]bool{
+	"address": true, "article": true, "aside": true, "blockquote": true,
+	"body": true, "center": true, "details": true, "dialog": true, "dir": true,
+	"div": true, "dl": true, "fieldset": true, "figcaption": true, "figure": true,
+	"footer": true, "form": true, "h1": true, "h2": true, "h3": true, "h4": true,
+	"h5": true, "h6": true, "head": true, "header": true, "hgroup": true,
+	"hr": true, "html": true, "main": true, "menu": true, "nav": true, "ol": true,
+	"p": true, "pre": true, "section": true, "table": true, "ul": true,
+}
+
+// parseHTMLDocument parses html and answers the document shape php builds.
+func parseHTMLDocument(html string, doc *DOMDocument, flags int64) *domNode {
+	doc.docType = ""
+	if flags&libxmlHTMLNoDefDTD == 0 {
+		doc.docType = htmlSourceDoctype(html)
+		if doc.docType == "" {
+			doc.docType = htmlDoctype
+		}
+	}
+	root := parseDOM(html, doc)
+	wrapHTMLDocument(root, doc)
+	reflowDOM(root)
+	return root
+}
+
+// domFlagBits folds the optional flag list a parse takes into one mask.
+func domFlagBits(flags []int64) int64 {
+	var bits int64
+	for _, flag := range flags {
+		bits |= flag
+	}
+	return bits
+}
+
+// htmlSourceDoctype answers the doctype line the source spelled, or "".
+func htmlSourceDoctype(html string) string {
+	i := strings.Index(strings.ToLower(html), "<!doctype")
+	if i < 0 {
+		return ""
+	}
+	if end := strings.IndexByte(html[i:], '>'); end >= 0 {
+		return html[i : i+end+1]
+	}
+	return ""
+}
+
+// wrapHTMLDocument gives the parsed fragment the document shape libxml builds:
+// leading comments and processing instructions stay above the html element,
+// head content goes to head and the rest to body, and text that leads the body
+// opens a paragraph. An input that declares html keeps its own element.
+func wrapHTMLDocument(root *domNode, doc *DOMDocument) {
+	var prolog, nodes []any
+	for _, v := range root.ChildNodes {
+		n := nodeOf(v)
+		if len(nodes) == 0 && n != nil && (n.NodeType == 7 || n.NodeType == 8) {
+			prolog = append(prolog, v)
+			continue
+		}
+		nodes = append(nodes, v)
+	}
+	var shell *DOMElement
+	for i, v := range nodes {
+		n := nodeOf(v)
+		if n != nil && n.NodeType == 1 && n.NodeName == "html" {
+			shell, _ = n.self.(*DOMElement)
+			nodes = append(nodes[:i], nodes[i+1:]...)
+			break
+		}
+	}
+	if shell == nil {
+		shell = newDOMElement("html", "")
+	}
+	var head, body *DOMElement
+	var loose []any
+	for _, v := range shell.domNode.ChildNodes {
+		n := nodeOf(v)
+		if n == nil || n.NodeType != 1 {
+			loose = append(loose, v)
+			continue
+		}
+		switch n.NodeName {
+		case "head":
+			head, _ = n.self.(*DOMElement)
+		case "body":
+			body, _ = n.self.(*DOMElement)
+		default:
+			loose = append(loose, v)
+		}
+	}
+	loose = append(loose, nodes...)
+	var headItems, bodyItems []any
+	for _, v := range loose {
+		n := nodeOf(v)
+		if n != nil && n.NodeType == 1 && headElements[n.NodeName] {
+			headItems = append(headItems, v)
+			continue
+		}
+		bodyItems = append(bodyItems, v)
+	}
+	if head == nil && len(headItems) > 0 {
+		head = newDOMElement("head", "")
+	}
+	if body == nil && len(bodyItems) > 0 {
+		body = newDOMElement("body", "")
+	}
+	if head != nil {
+		for _, v := range headItems {
+			head.domNode.attach(v)
+		}
+	}
+	if body != nil {
+		for _, v := range bodyContent(bodyItems) {
+			body.domNode.attach(v)
+		}
+	}
+	shell.domNode.ChildNodes = nil
+	if head != nil {
+		shell.domNode.ChildNodes = append(shell.domNode.ChildNodes, head)
+	}
+	if body != nil {
+		shell.domNode.ChildNodes = append(shell.domNode.ChildNodes, body)
+	}
+	root.ChildNodes = append(prolog, shell)
+	linkDOMParents(root, doc)
+}
+
+// bodyContent wraps the text that leads the body in the paragraph libxml
+// builds, absorbing the inline nodes that follow it up to the first block.
+func bodyContent(nodes []any) []any {
+	if len(nodes) == 0 || nodeOf(nodes[0]) == nil || nodeOf(nodes[0]).NodeType != 3 {
+		return nodes
+	}
+	p := newDOMElement("p", "")
+	i := 0
+	for ; i < len(nodes); i++ {
+		n := nodeOf(nodes[i])
+		if n == nil {
+			break
+		}
+		if n.NodeType == 1 && blockElements[n.NodeName] {
+			break
+		}
+		p.domNode.attach(nodes[i])
+	}
+	return append([]any{p}, nodes[i:]...)
+}
+
+// attach appends v below n and keeps the parent link the XPath walk reads.
+func (n *domNode) attach(v any) {
+	c := nodeOf(v)
+	if c == nil {
+		return
+	}
+	c.parent = n
+	n.ChildNodes = append(n.ChildNodes, v)
+}
+
+// linkDOMParents sets the owner document and parent of every node below n.
+func linkDOMParents(n *domNode, doc *DOMDocument) {
+	n.OwnerDocument = doc
+	for _, v := range n.ChildNodes {
+		if c := nodeOf(v); c != nil {
+			c.parent = n
+			linkDOMParents(c, doc)
+		}
+	}
 }
 
 // parseDOMStartTag reads one start tag at offset i.
@@ -200,7 +383,7 @@ func reflowDOM(n *domNode) {
 // comment carries its own, an element the concatenation of its descendants'.
 func domTextContent(n *domNode) string {
 	switch n.NodeType {
-	case 3, 8:
+	case 3, 7, 8:
 		return n.NodeValue
 	}
 	var b strings.Builder
@@ -220,6 +403,11 @@ func saveDOMNode(n *domNode) string {
 	switch n.NodeType {
 	case 3:
 		return escapeDOMText(n.NodeValue)
+	case 7:
+		if n.NodeValue == "" {
+			return "<?" + n.NodeName + ">"
+		}
+		return "<?" + n.NodeName + " " + n.NodeValue + ">"
 	case 8:
 		return "<!--" + n.NodeValue + "-->"
 	}
@@ -245,6 +433,43 @@ func saveDOMNode(n *domNode) string {
 	b.WriteString(">")
 	for _, child := range n.ChildNodes {
 		b.WriteString(saveDOMNode(nodeOf(child)))
+	}
+	b.WriteString("</")
+	b.WriteString(n.NodeName)
+	b.WriteString(">")
+	return b.String()
+}
+
+// saveHTMLNode serialises one node as saveHTML does: a void element closes at
+// its start tag, where saveXML leaves it self-closing.
+func saveHTMLNode(n *domNode) string {
+	if n == nil {
+		return ""
+	}
+	if n.NodeType != 1 {
+		return saveDOMNode(n)
+	}
+	var b strings.Builder
+	b.WriteString("<")
+	b.WriteString(n.NodeName)
+	names := make([]string, 0, len(n.Attrs))
+	for name := range n.Attrs {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		b.WriteString(" ")
+		b.WriteString(name)
+		b.WriteString(`="`)
+		b.WriteString(escapeDOMAttr(n.Attrs[name]))
+		b.WriteString(`"`)
+	}
+	b.WriteString(">")
+	if voidElements[n.NodeName] {
+		return b.String()
+	}
+	for _, child := range n.ChildNodes {
+		b.WriteString(saveHTMLNode(nodeOf(child)))
 	}
 	b.WriteString("</")
 	b.WriteString(n.NodeName)

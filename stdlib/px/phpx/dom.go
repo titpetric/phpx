@@ -61,6 +61,12 @@ type DOMDocument struct {
 	SubstituteEntities bool
 	ResolveExternals   bool
 	root               *domNode
+	// htmlDoc marks a document LoadHTML built, which SaveHTML serialises with
+	// the doctype and the html element php's parse gives it. docType is the
+	// doctype line the serialisation writes, "" when the parse read none and
+	// LIBXML_HTML_NODEFDTD asked it to add none.
+	htmlDoc bool
+	docType string
 }
 
 // DOMElement is one element node.
@@ -71,6 +77,11 @@ type DOMText struct{ domNode }
 
 // DOMComment is one comment node.
 type DOMComment struct{ domNode }
+
+// DOMProcessingInstruction is the `<?xml ...>` a caller writes ahead of the
+// markup. php's HTML parse ends it at `>`, so the data keeps a `?` the source
+// spelled and the serialisation writes it back unchanged.
+type DOMProcessingInstruction struct{ domNode }
 
 // DOMAttr is one attribute, as attributes->item answers it: a reader walks
 // the list and compares name against the one it wants.
@@ -213,16 +224,34 @@ func newDOMComment(value string) *DOMComment {
 	return c
 }
 
-// LoadHTML parses html into the document, replacing the tree it held.
-func (d *DOMDocument) LoadHTML(html string, _ ...int64) bool {
-	d.root = parseDOM(html, d)
+func newDOMProcessingInstruction(content string) *DOMProcessingInstruction {
+	p := &DOMProcessingInstruction{}
+	p.NodeName, p.NodeValue = content, ""
+	if cut := strings.IndexAny(content, " \t\r\n\f"); cut >= 0 {
+		p.NodeName = content[:cut]
+		p.NodeValue = strings.TrimLeft(content[cut:], " \t\r\n\f")
+	}
+	p.NodeType = 7
+	p.TextContent = p.NodeValue
+	p.self = p
+	return p
+}
+
+// LoadHTML parses html into the document, replacing the tree it held, in the
+// shape php's HTML parse answers: a doctype unless LIBXML_HTML_NODEFDTD is
+// passed, any leading comment or processing instruction, and one html element
+// whose head and body hold the content. Empty input answers true where php
+// 8.4 raises ValueError, which no caller here passes.
+func (d *DOMDocument) LoadHTML(html string, flags ...int64) bool {
+	d.root = parseHTMLDocument(html, d, domFlagBits(flags))
+	d.htmlDoc = true
 	d.DocumentElement = nil
 	for _, child := range d.root.ChildNodes {
-		if n := nodeOf(child); n != nil && n.NodeType == 1 {
+		if n := nodeOf(child); n != nil && n.NodeType == 1 && n.NodeName == "html" {
 			if e, ok := n.self.(*DOMElement); ok {
 				d.DocumentElement = e
-				break
 			}
+			break
 		}
 	}
 	return true
@@ -245,8 +274,26 @@ func (d *DOMDocument) SaveXML(node ...any) string {
 	return b.String()
 }
 
-// SaveHTML is SaveXML for the callers that spell it that way.
-func (d *DOMDocument) SaveHTML(node ...any) string { return d.SaveXML(node...) }
+// SaveHTML serialises one node, or an HTML document as php does: the doctype
+// line, the prolog nodes and the html element, closed by a newline.
+func (d *DOMDocument) SaveHTML(node ...any) string {
+	if len(node) > 0 && node[0] != nil {
+		return saveHTMLNode(nodeOf(node[0]))
+	}
+	if !d.htmlDoc {
+		return d.SaveXML()
+	}
+	var b strings.Builder
+	if d.docType != "" {
+		b.WriteString(d.docType)
+		b.WriteString("\n")
+	}
+	for _, child := range d.root.ChildNodes {
+		b.WriteString(saveHTMLNode(nodeOf(child)))
+	}
+	b.WriteString("\n")
+	return b.String()
+}
 
 // AppendChild attaches a node below the document and answers it, which is how
 // a tree is built by hand: `$doc->appendChild($doc->createElement('root'))`.
@@ -469,6 +516,8 @@ func nodeOf(v any) *domNode {
 	case *DOMText:
 		return &t.domNode
 	case *DOMComment:
+		return &t.domNode
+	case *DOMProcessingInstruction:
 		return &t.domNode
 	}
 	return nil
