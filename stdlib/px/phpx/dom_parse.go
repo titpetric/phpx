@@ -3,7 +3,6 @@
 package phpx
 
 import (
-	"sort"
 	"strconv"
 	"strings"
 )
@@ -414,12 +413,7 @@ func saveDOMNode(n *domNode) string {
 	var b strings.Builder
 	b.WriteString("<")
 	b.WriteString(n.NodeName)
-	names := make([]string, 0, len(n.Attrs))
-	for name := range n.Attrs {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
+	for _, name := range n.attrNames() {
 		b.WriteString(" ")
 		b.WriteString(name)
 		b.WriteString(`="`)
@@ -452,12 +446,7 @@ func saveHTMLNode(n *domNode) string {
 	var b strings.Builder
 	b.WriteString("<")
 	b.WriteString(n.NodeName)
-	names := make([]string, 0, len(n.Attrs))
-	for name := range n.Attrs {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
+	for _, name := range n.attrNames() {
 		b.WriteString(" ")
 		b.WriteString(name)
 		b.WriteString(`="`)

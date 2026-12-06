@@ -15,6 +15,14 @@
   the `html` element, files the head elements under `head` and the rest under `body`, and opens a paragraph
   for text that leads the body. `saveHTML` serialises it and closes a void element at its start tag. Settled
   by `phpx/testdata/dom/loadhtml_document.phpt` against php 8.4.
+- **An element serialises its attributes in document order.** `domNode` already recorded the order `setAttr` wrote
+  and the parse read, but `saveXML` and `saveHTML` sorted the names, so a tag came out in a different order from
+  php's and a signature over it would differ. `attrNames` folds the recorded order and the sorted remainder into
+  one list, and both serialisers and `attributes` read it. `setAttr` is the only writer and nothing removes an
+  attribute, so the two lengths agree and the recorded slice is returned as it stands, with no allocation per
+  element; the map-and-sort path stays for a node a binding built straight into `Attrs`. Settled by
+  `phpx/testdata/dom/attribute_order.phpt` against php 8.4; the engine's column skips, because a `foreach` over
+  `attributes` runs zero times there and the discovery is in [ACCEPTANCE.md](ACCEPTANCE.md).
 - **The follow landed `f7d55f3a`** (the coverage table's pointer-width hash, `go 1.27.4`,
   `scripts/build.sh`, and `govulncheck@latest` in upstream's `atkins.yml`).
 - **Dependencies:** `go mod tidy` lists `golang.org/x/text` in the direct require block, where

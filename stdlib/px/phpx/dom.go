@@ -109,9 +109,16 @@ func (n *domNode) setAttr(name, value string) {
 	n.Attrs[name] = value
 }
 
-// syncAttributes answers the attribute list of the element as php's
-// attributes property does, one entry per attribute in document order.
-func (n *domNode) syncAttributes() {
+// attrNames answers the element's attribute names in document order: the
+// order setAttr recorded, then any name it holds without an order entry (a
+// node a binding built straight into Attrs), sorted so the output is stable.
+// setAttr is the only writer and nothing removes an attribute, so the two
+// lengths agree in the common case and the recorded order is returned as it
+// stands, with no allocation.
+func (n *domNode) attrNames() []string {
+	if len(n.attrOrder) == len(n.Attrs) {
+		return n.attrOrder
+	}
 	names := make([]string, 0, len(n.Attrs))
 	seen := make(map[string]bool, len(n.Attrs))
 	for _, name := range n.attrOrder {
@@ -127,7 +134,13 @@ func (n *domNode) syncAttributes() {
 		}
 	}
 	sort.Strings(rest)
-	names = append(names, rest...)
+	return append(names, rest...)
+}
+
+// syncAttributes answers the attribute list of the element as php's
+// attributes property does, one entry per attribute in document order.
+func (n *domNode) syncAttributes() {
+	names := n.attrNames()
 	items := make([]any, len(names))
 	for i, name := range names {
 		items[i] = newDOMAttr(name, n.Attrs[name])
