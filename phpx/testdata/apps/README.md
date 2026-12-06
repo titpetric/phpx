@@ -48,7 +48,8 @@ statements that ran in the app's `app/` tree, in `laravel/framework` and in all 
 is the tally both scripts read, so the boot and the suite report one denominator.
 
 The runner decides whether a suite starts at all. PHPUnit 13.4 suites run (urlhub), PHPUnit 9.5 runs
-(project-management since 2026-12-04, on the bound `getopt()` and a null default read as nullable), and a Pest 3.8
-suite runs too since 2026-11-27: erpsaas's 48 tests execute and each stops at the app's `NumberFormatter`, which
-needs intl. akaunting's Feature tests still overflow the Go stack once the runner starts. The per-project verdicts
-are in [../../TESTING.md](../../TESTING.md#the-apps-own-suites).
+(project-management since 2026-12-04, on the bound `getopt()` and a null default read as nullable), PHPUnit 10.5
+runs (akaunting since 2026-12-06: `tests/Feature/Common/ItemsTest` executes all ten tests and seven pass), and a
+Pest 3.8 suite runs too since 2026-11-27: erpsaas's 48 tests execute and each stops at the app's
+`NumberFormatter`, which needs intl. The per-project verdicts are in
+[../../TESTING.md](../../TESTING.md#the-apps-own-suites).
