@@ -190,6 +190,11 @@ func (rt *Runtime) helperGet(ref *scopeRef) func(base any, name string) any {
 		if value.Kind() == reflect.Struct {
 			if index, ok := rt.structField(value.Type(), name); ok {
 				if f, err := value.FieldByIndexErr(index); err == nil {
+					// phpx: a nil host pointer is php's null, not a typed
+					// value the formatter prints as an empty string.
+					if (f.Kind() == reflect.Pointer || f.Kind() == reflect.Interface) && f.IsNil() {
+						return nil
+					}
 					return f.Interface()
 				}
 			}
