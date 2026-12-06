@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-06 - a trait's parent:: chain, and loadHTML's document shape
+
+- **`parent::` in a trait composed by a class and by its parent runs one level per composition.** The fork
+  resolved the parent's copy of the method with the instance's class as the frame's scope, so the call folded
+  back onto itself and overflowed the stack. `runner/runner_frame.go` gains `invokeMethodFrom`, which carries
+  the class the declaration was resolved on, and `runner/static.go` passes the class the static call named;
+  the body still runs on the instance, while `self::` and `parent::` resolve from that class. Both files are
+  overlaid, because the follow lands upstream's version verbatim. Settled by
+  `phpx/testdata/traits/parent_chain.phpt` against php 8.4.
+- **`DOMDocument::loadHTML` builds php's document shape.** The fork parsed the fragment flat, so a caller that
+  walked the body found none; Laravel's console renderer walks exactly that. The parse now gives the fragment
+  a doctype unless `LIBXML_HTML_NODEFDTD` is passed, keeps a leading comment or processing instruction above
+  the `html` element, files the head elements under `head` and the rest under `body`, and opens a paragraph
+  for text that leads the body. `saveHTML` serialises it and closes a void element at its start tag. Settled
+  by `phpx/testdata/dom/loadhtml_document.phpt` against php 8.4.
+- **The follow landed `f7d55f3a`** (the coverage table's pointer-width hash, `go 1.27.4`,
+  `scripts/build.sh`, and `govulncheck@latest` in upstream's `atkins.yml`).
+- **Dependencies:** `go mod tidy` lists `golang.org/x/text` in the direct require block, where
+  `stdlib/px/phpx/mbstring.go` and `mbstring_extra.go` import it. `go get ./...` moved nothing.
+- **The index and the reference were regenerated** with `-tags phpx` (56 classes), and `mdox:fmt` reflowed
+  `phpx/TESTING.md` and `phpx/bench/oop/README.md`; the 2026-12-04 run had committed both wrapped, so the
+  pipeline's last leg ended on a diff.
+- gates: `go build` and `go vet` under both tags, `go test ./...` and `go test -tags phpx ./...`, the fork
+  fixture matrices, `scripts/list-apis`' `TestIndex`, and `scripts/vale-gate.sh`.
+
 ## 2026-12-05 - upstream f7d55f3a
 
 - follow `f7d55f3a`, 106 commits ahead of the last one
