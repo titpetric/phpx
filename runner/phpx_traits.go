@@ -203,6 +203,7 @@ func (b *phpxTraitBody) overlay(td *model.TraitDecl) error {
 		b.methods[m.Name] = m
 		b.order = append(b.order, m.Name)
 		b.from[phpxTraitKey("method", m.Name)] = td.Name
+		phpxRecordMethodSite(m, td.Name)
 	}
 	return nil
 }

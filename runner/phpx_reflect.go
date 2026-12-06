@@ -167,7 +167,14 @@ func phpxMethodInfo(fd *model.FuncDecl, owner string, abstract bool) *model.Arra
 	if fd.Filename != "" {
 		file = fd.Filename
 	}
-	return phpxMap("name", fd.Name, "class", owner, "visibility", vis, "static", fd.Static,
+	// attrClass names where the method's source lives, which is the trait for a
+	// trait's method and the owner otherwise; php reports the composing class
+	// as getDeclaringClass() while the attributes stay in the trait.
+	attrClass := owner
+	if site := phpxMethodSiteOf(fd); site != "" {
+		attrClass = site
+	}
+	return phpxMap("name", fd.Name, "class", owner, "attrClass", attrClass, "visibility", vis, "static", fd.Static,
 		"abstract", abstract || fd.Abstract, "params", phpxParamInfo(fd), "returnType", ret, "file", file)
 }
 

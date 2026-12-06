@@ -180,9 +180,10 @@ class ReflectionMethod extends ReflectionFunctionAbstract {
         }
         throw new ReflectionException('Method ' . $cls['name'] . '::' . $method . '() does not exist');
     }
-    protected function owner() { return [$this->class, $this->name, '', $this->info['file']]; }
-    public function getDocComment() { return is_string($this->info['file']) ? __phpx_doc($this->info['file'], $this->class . '::' . $this->name) : false; }
-    public function getAttributes($name = null, $flags = 0) { return __phpx_attributes_of($this->info['file'], $this->class . '::' . $this->name, $this->class, $name, $flags); }
+    protected function attrClass() { return $this->info['attrClass'] ?? $this->class; }
+    protected function owner() { return [$this->attrClass(), $this->name, '', $this->info['file']]; }
+    public function getDocComment() { return is_string($this->info['file']) ? __phpx_doc($this->info['file'], $this->attrClass() . '::' . $this->name) : false; }
+    public function getAttributes($name = null, $flags = 0) { return __phpx_attributes_of($this->info['file'], $this->attrClass() . '::' . $this->name, $this->class, $name, $flags); }
     public function isPublic() { return $this->info['visibility'] === 'public'; }
     public function isProtected() { return $this->info['visibility'] === 'protected'; }
     public function isPrivate() { return $this->info['visibility'] === 'private'; }
