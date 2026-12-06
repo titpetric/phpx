@@ -1,5 +1,42 @@
 # Changelog
 
+## 2026-12-06 - an ArrayAccess element writes back, and ?? asks offsetExists
+
+- **A nested write through an `ArrayAccess` element is stored back.** `$object[$k][] = $v` and
+  `$object[$k]['x'] = $v` read the element through `offsetGet`, write into it and store it back
+  through `offsetSet` when the method returns by reference, which is what php's `ArrayObject`,
+  `ArrayIterator` and `WeakMap` do. Before, the write landed on the copy `offsetGet` answered and
+  the object never saw it: Livewire's `ComponentHookRegistry::initializeHook()` lost every hook
+  (`static::$components[$target][] = $hook`) and Twig's `$weakMap[$node][] = $value` dropped every
+  write. `runner/phpx_spl.go` carries the read, the write and the store-back, `runner/runner_assign.go`
+  the seam, and the prelude marks `offsetGet` on `ArrayObject`, `ArrayIterator` and `WeakMap` by
+  reference. `SplObjectStorage`, `SplDoublyLinkedList` and `SplFixedArray` stay by value because php
+  drops the write there too. Settled by `phpx/testdata/classes/arrayaccess_write.phpt` against php
+  8.4, a copy taken before the write keeping its old values.
+- **`??` on an `ArrayAccess` object asks `offsetExists` before `offsetGet`.** `$wm[$missing] ?? $r`
+  called `offsetGet` directly, so WeakMap's missing-key `Error` escaped where php runs the right
+  operand; the same read sits in Twig's `SafeAnalysisNodeVisitor` (`$this->data[$node] ?? []`).
+  `runner/expr/phpx_offset.go` compiles the quiet read for the coalesce's left operand.
+  Settled by `phpx/testdata/classes/arrayaccess_coalesce.phpt` against php 8.4.
+- **The Twig shim passes.** The two fixes move `phpx/testdata/frameworks/twig` from 0 of 5 to 5 of 5
+  (`OK (5 tests, 11 assertions)`, as php prints), and the wall [TESTING.md](phpx/TESTING.md) recorded
+  leaves the Open table.
+- **A trait method keeps the attributes it was declared with.** `ReflectionMethod::getAttributes()`
+  through the composing class asked the class's source for `P::realPrimaryKey`, where the attribute is
+  written on `T::realPrimaryKey`, which is the shape Livewire's `#[Computed]` lookup reads. Found
+  while root-causing Filament's powergrid `realPrimaryKey` and `canLoadMore`. With the two
+  ArrayAccess fixes, urlhub's `AuthPage` went from 10 failures to 3; this fix then moves the
+  Overview page's failure from `Unknown named parameter $view` to the intl formatter, and the two
+  UserOverview pages still answer the named-parameter error. `runner/phpx_methodsite.go` records
+  the declaration site against the shared `FuncDecl`,
+  `runner/phpx_reflect.go` carries `attrClass`, and the prelude asks the trait's key while
+  `getDeclaringClass()` still answers the composing class.
+  Settled by `phpx/testdata/classes/trait_method_attributes.phpt` against php 8.4.
+- **A wider akaunting slice is measured.** `tests/Feature/Common/SourcesTest` (2 tests) prints php's
+  totals; the whole `Common` directory (53 tests under php) grows the heap past 3.8 GB and does not
+  finish, so the measured slices stay `ItemsTest` and `SourcesTest`. Both numbers, and the memory
+  wall, are in [TESTING.md](phpx/TESTING.md).
+
 ## 2026-12-06 - tmpfile names its path, and quiet stops at a call
 
 - **`tmpfile()` names the file it opened.** `stream_get_meta_data($h)['uri']` answered an empty
