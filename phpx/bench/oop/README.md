@@ -21,8 +21,7 @@ phpx/bench/oop/run.sh --phpscript /tmp/phpscript --phpx bin/phpx
 
 ## What it answers, 2026-12-04
 
-php 8.4, upstream phpscript at `8467f374`, phpx at this run's `main`, all built `GOFLAGS= CGO_ENABLED=0`, 15 runs,
-one core.
+php 8.4, upstream phpscript at `8467f374`, phpx at this run's `main`, all built `GOFLAGS= CGO_ENABLED=0`, 15 runs, one core.
 
 ### app_oop.php
 
@@ -40,16 +39,9 @@ one core.
 | phpscript | 39.8 ms | 38.7 ms | 21,816 KiB | same as php |
 | phpx      | 52.5 ms | 49.7 ms | 28,840 KiB | same as php |
 
-The readings hold: the OOP app is the feature measure (only phpx runs it), the flat app is the cost measure, and
-phpx is 5.6× php on the OOP app and 1.32× upstream on the flat one. Peak RSS stays below php's in both apps. A
-profile of the flat app over 2,000,000 iterations names the shared interpreter as the cost: `Eval` 77%,
-`assignValue` 56%, map access 11% and `phpArith` 15%. The fork's own hooks do not appear as a node of their own. Their
-per-statement work folds into `Eval` and `assignValue`, so the gap to upstream is the fork's statement path
-and not one hot binding.
+The readings hold: the OOP app is the feature measure (only phpx runs it), the flat app is the cost measure, and phpx is 5.6× php on the OOP app and 1.32× upstream on the flat one. Peak RSS stays below php's in both apps. A profile of the flat app over 2,000,000 iterations names the shared interpreter as the cost: `Eval` 77%, `assignValue` 56%, map access 11% and `phpArith` 15%. The fork's own hooks do not appear as a node of their own. Their per-statement work folds into `Eval` and `assignValue`, so the gap to upstream is the fork's statement path and not one hot binding.
 
-The times moved from 2026-11-27 (`193.2` and `47.8`) because both binaries were rebuilt today, upstream from
-`8467f374` and the fork from `main`, and php's own time moved with them (38.1 → 36.8 ms). The ratio inside one run
-is the number to compare. A time from two runs is not.
+The times moved from 2026-11-27 (`193.2` and `47.8`) because both binaries were rebuilt today, upstream from `8467f374` and the fork from `main`, and php's own time moved with them (38.1 → 36.8 ms). The ratio inside one run is the number to compare. A time from two runs is not.
 
 ## What it answers, 2026-11-27
 
