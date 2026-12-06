@@ -190,6 +190,11 @@ func (rt *Runtime) helperGet(ref *scopeRef) func(base any, name string) any {
 		if value.Kind() == reflect.Struct {
 			if index, ok := rt.structField(value.Type(), name); ok {
 				if f, err := value.FieldByIndexErr(index); err == nil {
+					// phpx: a nil host pointer is php's null, not a typed
+					// value the formatter prints as an empty string.
+					if (f.Kind() == reflect.Pointer || f.Kind() == reflect.Interface) && f.IsNil() {
+						return nil
+					}
 					return f.Interface()
 				}
 			}
@@ -270,6 +275,11 @@ func (rt *Runtime) helperCall(ref *scopeRef) func(base any, methodValue any, arg
 		// `$obj->$m(...)` arrives with the method name as a runtime value.
 		method := phpString(methodValue)
 		if obj, ok := base.(*model.Object); ok && obj.Class != nil {
+			// phpx: a private method the running class declares is not
+			// overridden by a child's method of the same name.
+			if class, decl, ok := rt.phpxPrivateMethod(scope, obj.Class, method); ok {
+				return rt.invokeMethodFrom(obj, class, decl, slices.Clone(args), scope)
+			}
 			if decl, ok := lookupPHPMethod(obj.Class, method); ok {
 				if err := rt.phpxCheckVisible(scope, obj.Class, decl); err != nil {
 					// php sends a call to an inaccessible method to __call.

@@ -342,6 +342,13 @@ func (c *compiler) collectClasses(prog *model.Program) error {
 			if method.Name == "__destruct" {
 				return unsupported("class."+decl.Name, "destructor")
 			}
+			// The engine reads a missing property as null; it runs no magic
+			// accessor. Declining the program keeps the whole of it on the
+			// interpreter, the atomic fallback docs/flatstack.md requires.
+			switch method.Name {
+			case "__get", "__set", "__isset", "__unset", "__call", "__callStatic":
+				return unsupported("class."+decl.Name, "magic method %s", method.Name)
+			}
 			// A promoted constructor parameter declares a property the
 			// interpreter's hoist adds; the engine's class table does not.
 			for _, param := range method.Params {

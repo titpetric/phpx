@@ -1317,6 +1317,16 @@
             "unused"
           ]
         },
+        "RemoveChild": {
+          "comment": [
+            "remove_child detaches a node from the document and answers it. php's",
+            "DOMDocument extends DOMNode, so a caller drops the document element before",
+            "it serialises the doctype alone."
+          ],
+          "params": [
+            "child"
+          ]
+        },
         "SaveHTML": {
           "comment": [
             "save_html serialises one node, or an HTML document as php does: the doctype",

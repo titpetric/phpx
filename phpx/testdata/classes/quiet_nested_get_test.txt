@@ -1,0 +1,6 @@
+outer __isset missing
+outer __get missing
+inner __get value
+bool(false)
+outer __isset missing
+bool(true)

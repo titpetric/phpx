@@ -330,6 +330,20 @@ func (d *DOMDocument) AppendChild(child any) any {
 	return child
 }
 
+// RemoveChild detaches a node from the document and answers it. php's
+// DOMDocument extends DOMNode, so a caller drops the document element before
+// it serialises the doctype alone.
+func (d *DOMDocument) RemoveChild(child any) any {
+	if d.root == nil {
+		return nil
+	}
+	out := d.root.RemoveChild(child)
+	if e, ok := child.(*DOMElement); ok && d.DocumentElement == e && out != nil {
+		d.DocumentElement = nil
+	}
+	return out
+}
+
 // CreateElement builds an element node owned by the document.
 func (d *DOMDocument) CreateElement(name string, value ...string) *DOMElement {
 	e := newDOMElement(name, firstString(value))

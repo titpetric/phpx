@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-12-06 - the apps' suites: quiet magic, private dispatch, removeChild
+
+- **An `isset()` or `empty()` argument stops governing code a magic accessor runs.** `rt.phpxQuiet` stayed
+  set while `__get`, `__set`, `__unset` and `__call` executed their bodies, so a property read inside a
+  callback they invoked answered through `__isset` instead of `__get`. akaunting's Eloquent `__get` lazy-loads a
+  relation, dispatches a `QueryExecuted` event, and Bugsnag's listener reads `$this->app->bugsnag`: phpx
+  answered null where php answers the client, and all ten of the app's `ItemsTest` cases stopped on
+  `call leaveBreadcrumb on nil`. `phpxQuietSuspend` clears the flag for the invocation and restores it, in
+  `runner/phpx_magicprop.go` and `runner/phpx_magiccall.go`. Settled by
+  `phpx/testdata/classes/quiet_nested_get_test.php` against php 8.4.
+- **`$this->f()` binds to the private method the running class declares.** The fork dispatched on the
+  instance's class alone, so a child's public method of the same name answered the parent's private call:
+  phpunit calls `$this->runTest()` from `PHPUnit\Framework\TestCase`, where the method is private, and Laravel's
+  protected override answered, whose `parent::runTest()` php never reaches but phpx then refused. The receiver
+  must be an instance of the running class, which is php's own rule. `runner/phpx_private_dispatch.go` carries
+  the lookup and `runner/helpers.go` calls it. Settled by
+  `phpx/testdata/classes/private_dispatch_test.php` against php 8.4.
+- **`DOMDocument::removeChild()` is bound**, and a nil host pointer field reads as php's null rather than an
+  empty string. php's `DOMDocument` extends `DOMNode`; `tijsverkoyen/css-to-inline-styles` drops the document
+  element to serialise the doctype alone, which Laravel's mail renderer calls. Settled by
+  `phpx/testdata/dom/remove_child.phpt` against php 8.4.
+- **flatstack declines a program that declares `__get`, `__set`, `__isset`, `__unset`, `__call` or
+  `__callStatic`.** The engine runs no magic accessor, so a missing property answered null where php calls the
+  method; the atomic fallback now runs the whole program on the interpreter. `flatstack/engine/program_compiler.go`
+  is overlaid. The new quiet fixture was the case that caught it.
+- **The five consumer apps were measured again**, and akaunting's suite runs to a report for the first time:
+  `tests/Feature/Common/ItemsTest` executes all ten tests under phpx, where the process used to overflow its
+  stack before the first one, and seven pass; the three that do not name fileinfo (out of scope), an empty
+  upload path and a 302 on the export route. [phpx/TESTING.md](phpx/TESTING.md) carries the per-project tables
+  and the new coverage.
+
 ## 2026-12-06 - a trait's parent:: chain, and loadHTML's document shape
 
 - **`parent::` in a trait composed by a class and by its parent runs one level per composition.** The fork

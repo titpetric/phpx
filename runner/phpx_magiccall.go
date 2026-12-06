@@ -19,6 +19,7 @@ func (rt *Runtime) phpxMagicCall(obj *model.Object, method string, args []any, s
 	for _, a := range slices.Clone(args) {
 		list.Append(a)
 	}
+	defer rt.phpxQuietSuspend()()
 	out, err := rt.invokeMethod(obj, decl, []any{method, list}, scope)
 	return out, true, err
 }
@@ -34,6 +35,7 @@ func (rt *Runtime) phpxMagicCallStatic(class *model.Class, called, method string
 	for _, a := range slices.Clone(args) {
 		list.Append(a)
 	}
+	defer rt.phpxQuietSuspend()()
 	out, err := rt.invokeStatic(class, called, decl, []any{method, list}, scope)
 	return out, true, err
 }

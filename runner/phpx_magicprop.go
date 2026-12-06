@@ -41,6 +41,7 @@ func (rt *Runtime) phpxMagicGet(obj *model.Object, name string, hidden bool, sco
 			return nil, hasGet, nil
 		}
 		defer rt.phpxGuard(obj, name, "get")()
+		defer rt.phpxQuietSuspend()()
 		set, err := rt.invokeMethod(obj, isset, []any{name}, scope)
 		if err != nil || !phpTruthy(set) {
 			return nil, true, err
@@ -54,6 +55,7 @@ func (rt *Runtime) phpxMagicGet(obj *model.Object, name string, hidden bool, sco
 		return nil, false, nil
 	}
 	defer rt.phpxGuard(obj, name, "get")()
+	defer rt.phpxQuietSuspend()()
 	v, err := rt.invokeMethod(obj, get, []any{name}, scope)
 	return v, true, err
 }
@@ -74,6 +76,7 @@ func (rt *Runtime) phpxMagicSet(obj *model.Object, name string, val any, scope *
 		return false, nil
 	}
 	defer rt.phpxGuard(obj, name, "set")()
+	defer rt.phpxQuietSuspend()()
 	_, err := rt.invokeMethod(obj, set, []any{name, val}, scope)
 	return true, err
 }
@@ -91,6 +94,7 @@ func (rt *Runtime) phpxMagicUnset(obj *model.Object, name string, scope *Scope) 
 		return false, nil
 	}
 	defer rt.phpxGuard(obj, name, "unset")()
+	defer rt.phpxQuietSuspend()()
 	_, err := rt.invokeMethod(obj, unset, []any{name}, scope)
 	return true, err
 }
@@ -109,6 +113,18 @@ func (rt *Runtime) phpxGuard(obj *model.Object, name, kind string) func() {
 	rt.phpxGuards = append(rt.phpxGuards, phpxGuard{obj, name, kind})
 	n := len(rt.phpxGuards)
 	return func() { rt.phpxGuards = rt.phpxGuards[:n-1] }
+}
+
+// phpxQuietSuspend clears the quiet mode while a magic accessor runs user
+// code. php's isset() and empty() govern the reads written in their argument
+// alone: a __get, __set or __isset body, and anything it calls, reads a
+// property the ordinary way.
+func (rt *Runtime) phpxQuietSuspend() func() {
+	quiet, final := rt.phpxQuiet, rt.phpxQuietFinal
+	rt.phpxQuiet, rt.phpxQuietFinal = 0, false
+	return func() {
+		rt.phpxQuiet, rt.phpxQuietFinal = quiet, final
+	}
 }
 
 // phpxQuietEnter and phpxQuietLeave bracket the evaluation of an isset() or
