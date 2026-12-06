@@ -74,6 +74,47 @@ func (dc *directCompiler) phpxQuietIndex(call string, arg model.Expr) (closure, 
 	}, true, nil
 }
 
+// phpxCoalesceIndex compiles `$object[$k] ?? $r` over an ArrayAccess object:
+// the read asks offsetExists and calls offsetGet only when it answers true, so
+// a key the object does not hold reads as null the way php's ?? reads it. Any
+// other base reads as an index does everywhere else, which the false says.
+func (dc *directCompiler) phpxCoalesceIndex(idx *model.Index) (closure, bool, error) {
+	if idx.Index == nil {
+		return nil, false, nil
+	}
+	base, err := dc.compile(idx.Base)
+	if err != nil {
+		return nil, true, err
+	}
+	key, err := dc.compile(idx.Index)
+	if err != nil {
+		return nil, true, err
+	}
+	fn := dc.h.Index
+	return func(env *Env) (any, error) {
+		b, err := base(env)
+		if err != nil {
+			return nil, err
+		}
+		i, err := key(env)
+		if err != nil {
+			return nil, err
+		}
+		obj, isObj := b.(*model.Object)
+		if !isObj {
+			return fn(b, i), nil
+		}
+		exists, err := phpxOffsetCall(env, "exists", obj, i)
+		if err != nil {
+			return nil, err
+		}
+		if exists == nil || exists == false {
+			return nil, nil
+		}
+		return phpxOffsetCall(env, "get", obj, i)
+	}, true, nil
+}
+
 // phpxStringOffsetSet reports whether isset($string[$k]) holds: an integer
 // offset, or a string that spells one, inside the string counted from either end.
 func phpxStringOffsetSet(s string, k any) bool {
