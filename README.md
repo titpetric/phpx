@@ -45,14 +45,14 @@ Agent notes:
 
 ## Test suites
 
-The tables below measure every suite on 2026-12-04. A benchmark stays out of the run, and the fixture legs run one after another. Every enabled check passes.
+The tables below measure every suite; the fork fixture row and the bug tables are from 2026-12-06, the rest from 2026-12-04. A benchmark stays out of the run, and the fixture legs run one after another. Every enabled check passes.
 
 | Suite                   | Command                                        | Tests                    | Passing                                                | Coverage       |
 |-------------------------|------------------------------------------------|--------------------------|--------------------------------------------------------|----------------|
 | Go unit and integration | `go test -tags phpx ./...`                     | 4,862                    | 4,844 pass, 18 skip, 0 fail                            | 71.6%          |
 | Go suite, untagged      | `go test ./...`                                | 4,687                    | 4,671 pass, 16 skip, 0 fail                            | n/a            |
 | Upstream fixtures       | `phpscript test --matrix ./tests/...`          | 327 fixtures, 981 runs   | 861 enabled runs pass, 120 skip, 0 fail                | 57.7% combined |
-| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 246 fixtures, 738 runs   | 558 enabled runs pass, 180 skip, 0 fail                | 57.7% combined |
+| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 256 fixtures, 768 runs   | 582 enabled runs pass, 186 skip, 0 fail                | 57.7% combined |
 | PHPUnit compatibility   | `phpx/testdata/phpunit/compare.sh`             | 60 tests, 173 assertions | 9 of 9 files print what php prints                     | n/a            |
 | Lifecycle               | `scripts/test-lifecycle.sh`                    | 9 checks                 | 9 pass                                                 | n/a            |
 | Script fixtures         | `atkins -f atkins.phpx.yml test:phpscript:run` | 4 commands               | 3 clean, `test-database.php` reaches sqlite alone here | n/a            |

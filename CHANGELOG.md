@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-12-06 - tmpfile names its path, and quiet stops at a call
+
+- **`tmpfile()` names the file it opened.** `stream_get_meta_data($h)['uri']` answered an empty
+  string and the file was unlinked at creation, where php answers the temp path and leaves the file
+  on disk until the handle closes or the script ends. Symfony's `UploadedFile` checks
+  `is_file()` on that uri, so akaunting's `testItShouldImportItems` stopped on
+  `The file "" does not exist` before the controller ran. `stdlib/px/phpx/tmpfile.go` calls
+  `files.RememberTempFile`, which records the handle's metadata, keeps the path on disk and removes
+  it on `fclose()` or at the end of the run through the shutdown list. Settled by
+  `phpx/testdata/streams/tmpfile_test.php` against php 8.4.
+- **The second `stream_get_meta_data` registration is gone.** `stdlib/px/phpx/vendor_funcs.go`
+  carried a stub that answered an empty uri for every handle; whichever area registered last won,
+  and the fork's stub shadowed the binding over the handle's recorded facts. The stub was dead
+  once `stdlib/ps/files` grew the real one, and its removal is what lets the tmpfile fix show.
+- **The quiet mode of `isset()` and `empty()` stops at a call.** The flag covered an argument's
+  whole evaluation, so code the argument reached read properties through `__isset`: akaunting's
+  export request ran a Bugsnag `QueryExecuted` listener under a quiet argument, the listener read
+  `$this->app->bugsnag` as null, the controller caught the error and answered 302 where php
+  answers 200. php's silence is lexical to the argument, so `runner/runner_frame.go` suspends the
+  flag on `invokeFunc`, `invokeMethodFrom` and `invokeClosure`, restoring it when the body returns.
+  Settled by `phpx/testdata/classes/quiet_callee_test.php` against php 8.4: a property hook's
+  getter reads through `__get`, and a build without the suspend reads through `__isset`. This
+  closes the last named wall on akaunting's `ItemsTest` other than fileinfo, and the import test
+  passes.
+- **akaunting's suite passes eight of ten.** Both export tests now reach the fake download's
+  `BinaryFileResponse`, whose MIME guess needs fileinfo (out of scope); the list, create, update,
+  delete and import paths pass. `phpx/TESTING.md` and `ACCEPTANCE.md` carry the new numbers, and
+  the two root-caused entries leave the Open table.
+
 ## 2026-12-06 - the apps' suites: quiet magic, private dispatch, removeChild
 
 - **An `isset()` or `empty()` argument stops governing code a magic accessor runs.** `rt.phpxQuiet` stayed
