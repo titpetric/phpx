@@ -13,6 +13,9 @@ import (
 
 // invokeFunc runs a user-defined function in a fresh scope.
 func (rt *Runtime) invokeFunc(decl *model.FuncDecl, args []any) (ret any, err error) {
+	// A function an isset() or empty() argument calls reads properties the
+	// ordinary way; php's quiet covers the argument's own reads alone.
+	defer rt.phpxQuietSuspend()()
 	scope := rt.acquireScope()
 	defer rt.releaseScope(scope)
 	scope.fn = decl.Name
@@ -40,6 +43,9 @@ func (rt *Runtime) invokeMethod(obj *model.Object, decl *model.FuncDecl, args []
 // into a class and into its parent gives each composition its own context, so
 // the parent's copy does not resolve `parent::` back to itself.
 func (rt *Runtime) invokeMethodFrom(obj *model.Object, from *model.Class, decl *model.FuncDecl, args []any, caller *Scope) (ret any, err error) {
+	// A method an isset() or empty() argument calls reads properties the
+	// ordinary way; php's quiet covers the argument's own reads alone.
+	defer rt.phpxQuietSuspend()()
 	scope := rt.acquireScope()
 	defer rt.releaseScope(scope)
 	scope.fn = decl.Name
@@ -145,6 +151,9 @@ func captureClosureEnv(cl *model.Closure, scope *Scope) closureEnv {
 
 // invokeClosure runs a closure in a fresh scope seeded with its captures.
 func (rt *Runtime) invokeClosure(cl *model.Closure, args []any, env closureEnv) (ret any, err error) {
+	// A closure an isset() or empty() argument calls reads properties the
+	// ordinary way; php's quiet covers the argument's own reads alone.
+	defer rt.phpxQuietSuspend()()
 	scope := rt.newScope()
 	scope.fn = "{closure}"
 	rt.pushFrame(scope)

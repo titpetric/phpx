@@ -24,8 +24,9 @@ func (rt *Runtime) phpxMagicUnset(_ *model.Object, _ string, _ *Scope) (bool, er
 	return false, nil
 }
 
-func (rt *Runtime) phpxQuietEnter(_ bool) {}
-func (rt *Runtime) phpxQuietLeave()       {}
+func (rt *Runtime) phpxQuietEnter(_ bool)    {}
+func (rt *Runtime) phpxQuietLeave()          {}
+func (rt *Runtime) phpxQuietSuspend() func() { return func() {} }
 
 // phpxInQuiet is never true untagged.
 func (rt *Runtime) phpxInQuiet() bool { return false }

@@ -115,10 +115,11 @@ func (rt *Runtime) phpxGuard(obj *model.Object, name, kind string) func() {
 	return func() { rt.phpxGuards = rt.phpxGuards[:n-1] }
 }
 
-// phpxQuietSuspend clears the quiet mode while a magic accessor runs user
-// code. php's isset() and empty() govern the reads written in their argument
-// alone: a __get, __set or __isset body, and anything it calls, reads a
-// property the ordinary way.
+// phpxQuietSuspend clears the quiet mode while a magic accessor or a called
+// body runs user code. php's isset() and empty() govern the reads written in
+// their argument alone: a __get, __set or __isset body, a function or method
+// the argument calls, and anything they call, read a property the ordinary
+// way. The returned func restores the caller's flag.
 func (rt *Runtime) phpxQuietSuspend() func() {
 	quiet, final := rt.phpxQuiet, rt.phpxQuietFinal
 	rt.phpxQuiet, rt.phpxQuietFinal = 0, false
