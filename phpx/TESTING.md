@@ -1,6 +1,6 @@
 # phpx testing report
 
-phpx runs PHP on Go. This report measures what a team that wants to put a Laravel or Filament application on phpx can rely on today, and what each number does and does not mean. It runs five open-source consumer apps, at the commits below, through five consumer tests and each app's own test suite. The reference is `php 8.4.28`, and every expected output comes from php. Measured 2026-12-07 with `-tags phpx`.
+phpx runs PHP on Go. This report measures what a team that wants to put a Laravel or Filament application on phpx can rely on today, and what each number does and does not mean. It runs five open-source consumer apps, at the commits below, through five consumer tests and each app's own test suite. The reference is `php 8.4.28`, and every expected output comes from php. Measured 2026-12-07 with `-tags phpx`, with the parse and class-load columns re-read from the 2026-12-06 run, which the call-time fix does not change.
 
 ## Verdict
 
