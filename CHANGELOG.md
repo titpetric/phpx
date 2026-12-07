@@ -1,5 +1,37 @@
 # Changelog
 
+## 2026-12-07 - a magic call's named arguments, and app coverage by files
+
+- **A magic call receives named arguments as keys of `$arguments`.** php's
+  `__call` and `__callStatic` keep the name of a named argument as the key of
+  the `$arguments` array, and an unpacked string-keyed array arrives keyed. phpx
+  handed the script its internal `NamedArg` value instead, so
+  `array_values($arguments)` could not strip the name and the next spread built
+  a named argument the target did not declare. Livewire's trait lifecycle hook
+  spreads `['view' => ..., 'data' => ...]` into
+  `wrap($component)->$method(...)`, which reaches the component through
+  `__call`; urlhub's user-overview dashboard raised `Unknown named parameter
+  $view` on two `DashboardPageTest` cases. `runner/phpx_magiccall.go` now builds
+  the argument array with each name as its key. Settled by
+  `phpx/testdata/classes/magic_call_named_args.phpt` against php 8.4.
+- **The app measurement reports file breadth beside statement depth.**
+  `phpx/testdata/apps/stmts.py` counts the `app/` files a run hit and loaded
+  against every `app/` file on disk, so `boot.sh` and `cover.sh` print a second
+  denominator. The statement percentage divides by the files a run loaded, which
+  flatters a suite that stops early; the file count divides by the app.
+- **Measurements.** urlhub's `tests/Feature` tree passes 175 of 191 with 3
+  failures and 13 errors, where it passed 173 with 5 failures and 13 errors.
+  Its `tests/Unit` tree passes 139 of 166 with 4 errors, from 137 with 6: the
+  two `Unknown named parameter $view` cases and two chart errors were the same
+  bug. Boot holds on all five: four answer php's status and relaticle boots
+  where php 8.4 cannot. The file breadth each run reaches is in
+  [phpx/TESTING.md](phpx/TESTING.md): urlhub's Feature tree reaches 49 of 52
+  files, akaunting's `ItemsTest` 209 of 1,086, project-management's suite 21 of
+  151.
+- **Gates.** `go test -tags phpx ./...` passes; 269 of 270 fixtures pass on all
+  three runtimes, the one failure the known missing support file under
+  `testdata/patches/tests/fixtures/namespaces`.
+
 ## 2026-12-07 - upstream 01259402, the test tree and the go runtime
 
 - **The follow.** `follow.sh` took upstream's tree at `01259402`, 133 commits past the last one,

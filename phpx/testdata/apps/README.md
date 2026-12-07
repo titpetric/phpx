@@ -21,7 +21,7 @@ phpx/testdata/apps/run.sh bin/phpx /data/apps /data/apps-prod
 | `survey.sh` | 1. Parse: `phpx lint` over `app/`, `routes/`, `database/`, `config/`, `tests/`, `resources/` and the framework trees. |
 | `load.php`, `load.sh` | 2. Class load: one process per class under php and phpx, `class_exists` on every class of `app/`. |
 | `boot.php`, `boot.sh` | 3. Boot, 4. First request, 5. Measure: the artisan bootstrap, a `GET /` through the HTTP kernel, the statements of `app/`, the Laravel framework and all of `vendor/` that ran (`--cover`), and the classes the run declared on each runtime. |
-| `cover.sh`, `stmts.py` | 5. Measure, on the app's own suite: the suite under `--cover`, tallied in the same three trees. `stmts.py` reads a profile, so `boot.sh` and `cover.sh` report one denominator. `ENTRY=vendor/bin/pest` runs a Pest suite. |
+| `cover.sh`, `stmts.py` | 5. Measure, on the app's own suite: the suite under `--cover`, tallied in the same three trees, plus the `app/` files the run hit, the files it loaded and every `app/` file on disk. `stmts.py` reads a profile, so `boot.sh` and `cover.sh` report one denominator. `ENTRY=vendor/bin/pest` runs a Pest suite. |
 
 The scripts are copied into the app root for a run (phpx resolves `require` against the script's directory) and removed after.
 
@@ -43,9 +43,11 @@ APP_ENV=testing APP_KEY=base64:... DB_CONNECTION=sqlite DB_DATABASE=:memory: \
 
 On 2026-12-04 that prints `OK (13 tests, 75 assertions)` for urlhub's `RegisterTest`, where the same command under
 php prints the same totals. `cover.sh <phpx> <app> <test path>` runs a suite under `--cover` and prints the
-statements that ran in the app's `app/` tree, in `laravel/framework` and in all of vendor: urlhub's
-`tests/Feature` reaches the numbers in [../../TESTING.md](../../TESTING.md#suite-statement-coverage). `stmts.py`
-is the tally both scripts read, so the boot and the suite report one denominator.
+statements that ran in the app's `app/` tree, in `laravel/framework` and in all of vendor, and the `app/` files
+the run hit, loaded and could have reached: urlhub's `tests/Feature` reaches the numbers in
+[../../TESTING.md](../../TESTING.md#suite-statement-coverage). The statement denominator is the files the run
+loaded; the file count is the whole `app/` tree, so the two answer depth and breadth together. `stmts.py` is the
+tally both scripts read, so the boot and the suite report one denominator.
 
 The runner decides whether a suite starts at all. PHPUnit 13.4 suites run (urlhub), PHPUnit 9.5 runs
 (project-management since 2026-12-04, on the bound `getopt()` and a null default read as nullable), PHPUnit 10.5

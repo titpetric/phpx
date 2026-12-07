@@ -19,5 +19,5 @@ stage() {
 }
 reason() { grep -m1 -E 'Unexpected error|Fatal error|^9a exception' "$1" | sed -E 's/^9a exception: //; s/^[0-9]{4}\/[0-9]{2}\/[0-9]{2} [0-9:]{8} //; s/^PHP Fatal error: +//' | cut -c1-110; }
 classes() { local c; c=$(grep -m1 '^classes: ' "$1" | cut -d' ' -f2); echo "${c:-n/a}"; }
-read -r ahit atot fhit ftot vhit vtot < <(python3 "$here/stmts.py" "$OUT/boot.cov" "$APP")
-echo "| \`$name\` | $(stage "$OUT/php.txt") | $(stage "$OUT/phpx.txt") | $(reason "$OUT/phpx.txt") | ${ahit:-0} / ${atot:-0} | ${fhit:-0} / ${ftot:-0} | ${vhit:-0} / ${vtot:-0} | $(classes "$OUT/php.txt") / $(classes "$OUT/phpx.txt") |"
+read -r ahit atot fhit ftot vhit vtot afh afs aft < <(python3 "$here/stmts.py" "$OUT/boot.cov" "$APP")
+echo "| \`$name\` | $(stage "$OUT/php.txt") | $(stage "$OUT/phpx.txt") | $(reason "$OUT/phpx.txt") | ${ahit:-0} / ${atot:-0} | ${fhit:-0} / ${ftot:-0} | ${vhit:-0} / ${vtot:-0} | ${afh:-0} / ${afs:-0} / ${aft:-0} | $(classes "$OUT/php.txt") / $(classes "$OUT/phpx.txt") |"

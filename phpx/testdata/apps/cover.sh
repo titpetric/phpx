@@ -27,6 +27,6 @@ BCRYPT_ROUNDS=${BCRYPT_ROUNDS:-4} \
 	timeout "${TIMEOUT:-1800}" "$PHPX" --cover --coverfile="$OUT/suite.cov" run "$entry" --no-configuration "$@" >"$OUT/suite.txt" 2>&1
 status=$?
 [ "$entry" = phpx_launcher.php ] && rm -f "$entry"
-read -r ahit atot fhit ftot vhit vtot < <(python3 "$here/stmts.py" "$OUT/suite.cov" "$APP")
-echo "| \`$name\` | ${ahit:-0} / ${atot:-0} | ${fhit:-0} / ${ftot:-0} | ${vhit:-0} / ${vtot:-0} |"
+read -r ahit atot fhit ftot vhit vtot afh afs aft < <(python3 "$here/stmts.py" "$OUT/suite.cov" "$APP")
+echo "| \`$name\` | ${ahit:-0} / ${atot:-0} | ${fhit:-0} / ${ftot:-0} | ${vhit:-0} / ${vtot:-0} | ${afh:-0} / ${afs:-0} / ${aft:-0} |"
 exit $status

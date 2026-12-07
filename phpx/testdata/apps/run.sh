@@ -11,5 +11,5 @@ echo "## 2. Class load"; echo
 echo "| App | Classes | php loads | phpx loads | both load | phpx / php |"; echo "|---|--:|--:|--:|--:|--:|"
 for a in $apps; do (cd "$PROD" && "$here/load.sh" "$PHPX" "$a"); done; echo
 echo "## 3-5. Boot, first request, measure"; echo
-echo "| App | php reached | phpx reached | phpx stopped at | app stmts | framework stmts | vendor stmts | classes php / phpx |"; echo "|---|---|---|---|--:|--:|--:|--:|"
+echo "| App | php reached | phpx reached | phpx stopped at | app stmts | framework stmts | vendor stmts | app files hit / loaded / all | classes php / phpx |"; echo "|---|---|---|---|--:|--:|--:|---|--:|"
 for a in $apps; do (cd "$PROD" && "$here/boot.sh" "$PHPX" "$a"); done
