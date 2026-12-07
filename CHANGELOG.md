@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-07 - follow upstream 01259402, the test tree and the go runtime
+## 2026-12-07 - upstream 01259402, the test tree and the go runtime
 
 - **The follow.** `follow.sh` took upstream's tree at `01259402`, 133 commits past the last one,
   and `migrations/` rewrote the fork's half over it. Upstream's work is a test-tree restructure
