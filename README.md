@@ -49,16 +49,16 @@ Agent notes:
 
 The tables below measure every suite at upstream `01259402`, on 2026-12-07. The test counts and the 69.6% coverage are this run's. A benchmark stays out of the run, and the fixture legs run one after another. Every enabled check passes.
 
-| Suite                   | Command                                        | Tests                    | Passing                                                | Coverage       |
-|-------------------------|------------------------------------------------|--------------------------|--------------------------------------------------------|----------------|
+| Suite                   | Command                                        | Tests                    | Passing                                                           | Coverage       |
+|-------------------------|------------------------------------------------|--------------------------|-------------------------------------------------------------------|----------------|
 | Go unit and integration | `go test -tags phpx ./...`                     | 4,471 test cases         | 4,452 pass, 19 skip, 0 fail; the covered gate 4,451 pass, 20 skip | 69.6%          |
-| Go suite, untagged      | `go test ./...`                                | 4,296 test cases         | 4,279 pass, 17 skip, 0 fail                            | n/a            |
-| Upstream fixtures       | `phpscript test --matrix ./tests/...`          | 328 fixtures, 984 runs   | 328 fixtures pass on all three runtimes                | 57.7% combined |
-| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 165 fixtures, 495 runs   | 165 fixtures pass on all three runtimes                | 57.7% combined |
-| PHPUnit compatibility   | `phpx/testdata/phpunit/compare.sh`             | 60 tests, 173 assertions | 9 of 9 files print what php prints                     | n/a            |
-| Lifecycle               | `scripts/test-lifecycle.sh`                    | 9 checks                 | 9 pass                                                 | n/a            |
-| Script fixtures         | `atkins -f atkins.phpx.yml test:phpscript:run` | 4 commands               | 3 clean, `test-database.php` reaches sqlite alone here | n/a            |
-| Demo suites             | `atkins -f atkins.phpx.yml test:demos`         | none                     | `demos/` is absent from this checkout                  | n/a            |
+| Go suite, untagged      | `go test ./...`                                | 4,296 test cases         | 4,279 pass, 17 skip, 0 fail                                       | n/a            |
+| Upstream fixtures       | `phpscript test --matrix ./tests/...`          | 328 fixtures, 984 runs   | 328 fixtures pass on all three runtimes                           | 57.7% combined |
+| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 165 fixtures, 495 runs   | 165 fixtures pass on all three runtimes                           | 57.7% combined |
+| PHPUnit compatibility   | `phpx/testdata/phpunit/compare.sh`             | 60 tests, 173 assertions | 9 of 9 files print what php prints                                | n/a            |
+| Lifecycle               | `scripts/test-lifecycle.sh`                    | 9 checks                 | 9 pass                                                            | n/a            |
+| Script fixtures         | `atkins -f atkins.phpx.yml test:phpscript:run` | 4 commands               | 3 clean, `test-database.php` reaches sqlite alone here            | n/a            |
+| Demo suites             | `atkins -f atkins.phpx.yml test:demos`         | none                     | `demos/` is absent from this checkout                             | n/a            |
 
 The Go suite instruments every package with `-coverpkg=./...` and covers 71.6% of statements. The fixture binary, `cover:phpx-test`, writes a second profile and covers 57.7%. A fixture ships on three runtimes: flatstack, the interpreter and `php`. A `SKIP` is a runtime that declines the program, not a failure. Two trees carry no runnable fixture: [phpx/testdata/frameworks](phpx/testdata/frameworks) holds a composer tree per framework and reports its wall in [phpx/testdata/report.md](phpx/testdata/report.md), and [tests/fixtures/github](tests/fixtures/github) holds issue reproductions as `.yml`.
 
