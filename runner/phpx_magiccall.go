@@ -3,9 +3,8 @@
 package runner
 
 import (
-	"slices"
-
 	"github.com/titpetric/phpx/model"
+	"github.com/titpetric/phpx/runner/expr"
 )
 
 // phpxMagicCall sends a call to a method the class does not declare to its
@@ -15,12 +14,8 @@ func (rt *Runtime) phpxMagicCall(obj *model.Object, method string, args []any, s
 	if !ok {
 		return nil, false, nil
 	}
-	list := model.NewArraySize(len(args))
-	for _, a := range slices.Clone(args) {
-		list.Append(a)
-	}
 	defer rt.phpxQuietSuspend()()
-	out, err := rt.invokeMethod(obj, decl, []any{method, list}, scope)
+	out, err := rt.invokeMethod(obj, decl, []any{method, phpxMagicArgs(args)}, scope)
 	return out, true, err
 }
 
@@ -31,11 +26,23 @@ func (rt *Runtime) phpxMagicCallStatic(class *model.Class, called, method string
 	if !ok {
 		return nil, false, nil
 	}
+	defer rt.phpxQuietSuspend()()
+	out, err := rt.invokeStatic(class, called, decl, []any{method, phpxMagicArgs(args)}, scope)
+	return out, true, err
+}
+
+// phpxMagicArgs is the $arguments array a magic call receives. php keeps the
+// name of a named argument as the element's key, so a spread of a string-keyed
+// array arrives as an array with those keys and not as a list of arguments;
+// the name never reaches the script as a value.
+func phpxMagicArgs(args []any) *model.Array {
 	list := model.NewArraySize(len(args))
-	for _, a := range slices.Clone(args) {
+	for _, a := range args {
+		if na, ok := a.(expr.NamedArg); ok {
+			list.Set(na.Name, na.Val)
+			continue
+		}
 		list.Append(a)
 	}
-	defer rt.phpxQuietSuspend()()
-	out, err := rt.invokeStatic(class, called, decl, []any{method, list}, scope)
-	return out, true, err
+	return list
 }
