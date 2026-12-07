@@ -9,7 +9,7 @@ description: >
 ---
 <?php
 
-use Runtime\Go;
+import "fmt";
 
 try {
     panic("boom");

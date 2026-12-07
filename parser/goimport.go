@@ -8,9 +8,9 @@ import (
 )
 
 // `import "net/http"` is the go runtime's second import, an overlay the runtime
-// lays over this grammar. A file that opened with `use Runtime\Go;` may write
-// it; any other file reads `import` as an ordinary name, and the statement, the
-// dot, the packages stay out of php's grammar.
+// lays over this grammar. The statement selects the go runtime for the file; a
+// file that writes none reads `import` as an ordinary name, and the dot and the
+// packages stay out of php's grammar.
 //
 // The binding names an area: the path resolves through modelutil.GoImportArea,
 // the statement is the `use Runtime\Go\Net\HTTP` the runtime already installs,
@@ -26,9 +26,9 @@ import (
 // A second file of the same program writes its own `import` line or reaches
 // the area by its name.
 
-// atGoImport reports whether the statement ahead is a go import.
+// atGoImport reports whether the statement ahead is a go import: the name beside a string.
 func (p *parser) atGoImport() bool {
-	return p.goRuntime && p.peek(1).kind == tString
+	return p.peek(1).kind == tString
 }
 
 // parseGoImport reads import "path" into a use of its area, refusing unknown paths.
@@ -45,6 +45,7 @@ func (p *parser) parseGoImport() (model.Stmt, error) {
 	if p.goPkgs == nil {
 		p.goPkgs = map[string]string{}
 	}
+	p.goRuntime = true
 	p.goPkgs[alias] = area
 	p.optSemi()
 	return &model.Use{Imports: []model.UseImport{{Path: area, Alias: alias, Package: path}}}, nil

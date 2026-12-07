@@ -19,6 +19,13 @@ class C extends P {}
 class Chain extends P {
     function __destruct() { echo " chain"; parent::__destruct(); }
 }
+class Arg {
+    public $d;
+    function __construct($h) { $this->d = $h; }
+}
+class Holder {
+    static function make() { return new P("static"); }
+}
 function makes() { $local = new P("local"); return new P("returned"); }
 function mid() { $x = new P("mid"); unset($x); echo " after"; }
 
@@ -31,6 +38,8 @@ echo "6:"; $d = new Chain("d"); unset($d); echo "\n";
 echo "7:"; $e = new C("e"); unset($e); echo "\n";
 echo "8:"; $o = new stdClass; $o->held = new P("held"); unset($o); echo "\n";
 echo "9:"; $orig = new P("orig"); $copy = clone $orig; unset($orig); unset($copy); echo "\n";
+echo "12:"; $arg = new Arg(new P("arg")); echo " kept"; unset($arg); echo "\n";
+echo "13:"; $held = Holder::make(); echo " kept"; unset($held); echo "\n";
 echo "11:"; mid(); echo "\n";
 echo "10:"; $still = new P("still"); echo " end\n";
 ---
@@ -43,6 +52,8 @@ echo "10:"; $still = new P("still"); echo " end\n";
 7: new e drop e
 8: new held drop held
 9: new orig drop orig drop orig
+12: new arg kept drop arg
+13: new static kept drop static
 11: new mid drop mid after
 10: new still end
  drop still

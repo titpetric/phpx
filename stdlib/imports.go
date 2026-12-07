@@ -1,24 +1,13 @@
 package stdlib
 
 // Blank imports wire the standard binding packages into any binary that uses
-// stdlib: each package contributes its runtime installer through runner.
-// RegisterArea in its init(). Register runs the installers. A host needing a
-// different set constructs its Runtime without this package, or passes extra
-// bindings to Register.
+// stdlib: stdlib/go/bindings holds every go area, each one installed by an
+// import statement, and each ps package contributes its installer through
+// runner.RegisterArea in its init(). Mount runs the installers. A host
+// needing a different set constructs its Runtime without this package, or
+// passes extra bindings to Register.
 import (
-	_ "github.com/titpetric/phpx/stdlib/go/database/sql"
-	_ "github.com/titpetric/phpx/stdlib/go/encoding/json"
-	_ "github.com/titpetric/phpx/stdlib/go/errors"
-	_ "github.com/titpetric/phpx/stdlib/go/fmt"
-	_ "github.com/titpetric/phpx/stdlib/go/io"
-	_ "github.com/titpetric/phpx/stdlib/go/maps"
-	_ "github.com/titpetric/phpx/stdlib/go/net/http"
-	_ "github.com/titpetric/phpx/stdlib/go/os"
-	_ "github.com/titpetric/phpx/stdlib/go/path"
-	_ "github.com/titpetric/phpx/stdlib/go/slices"
-	_ "github.com/titpetric/phpx/stdlib/go/strconv"
-	_ "github.com/titpetric/phpx/stdlib/go/strings"
-	_ "github.com/titpetric/phpx/stdlib/go/time"
+	_ "github.com/titpetric/phpx/stdlib/go/bindings"
 	_ "github.com/titpetric/phpx/stdlib/ps/auth"
 	_ "github.com/titpetric/phpx/stdlib/ps/compat"
 	_ "github.com/titpetric/phpx/stdlib/ps/core"

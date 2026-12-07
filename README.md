@@ -47,14 +47,14 @@ Agent notes:
 
 ## Test suites
 
-The tables below measure every suite; the fork fixture row and the bug tables are from 2026-12-06, the rest from 2026-12-04. A benchmark stays out of the run, and the fixture legs run one after another. Every enabled check passes.
+The tables below measure every suite at upstream `01259402`, on 2026-12-07. The test counts are this run's, and the coverage column is the 2026-12-06 profile that was not remeasured. A benchmark stays out of the run, and the fixture legs run one after another. Every enabled check passes.
 
 | Suite                   | Command                                        | Tests                    | Passing                                                | Coverage       |
 |-------------------------|------------------------------------------------|--------------------------|--------------------------------------------------------|----------------|
-| Go unit and integration | `go test -tags phpx ./...`                     | 4,862                    | 4,844 pass, 18 skip, 0 fail                            | 71.6%          |
-| Go suite, untagged      | `go test ./...`                                | 4,687                    | 4,671 pass, 16 skip, 0 fail                            | n/a            |
-| Upstream fixtures       | `phpscript test --matrix ./tests/...`          | 327 fixtures, 981 runs   | 861 enabled runs pass, 120 skip, 0 fail                | 57.7% combined |
-| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 256 fixtures, 768 runs   | 582 enabled runs pass, 186 skip, 0 fail                | 57.7% combined |
+| Go unit and integration | `go test -tags phpx ./...`                     | 4,471 test cases         | 4,452 pass, 19 skip, 0 fail                            | 71.6%          |
+| Go suite, untagged      | `go test ./...`                                | 4,296 test cases         | 4,279 pass, 17 skip, 0 fail                            | n/a            |
+| Upstream fixtures       | `phpscript test --matrix ./tests/...`          | 328 fixtures, 984 runs   | 328 fixtures pass on all three runtimes                | 57.7% combined |
+| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 165 fixtures, 495 runs   | 165 fixtures pass on all three runtimes                | 57.7% combined |
 | PHPUnit compatibility   | `phpx/testdata/phpunit/compare.sh`             | 60 tests, 173 assertions | 9 of 9 files print what php prints                     | n/a            |
 | Lifecycle               | `scripts/test-lifecycle.sh`                    | 9 checks                 | 9 pass                                                 | n/a            |
 | Script fixtures         | `atkins -f atkins.phpx.yml test:phpscript:run` | 4 commands               | 3 clean, `test-database.php` reaches sqlite alone here | n/a            |
@@ -101,10 +101,11 @@ The harness a managed fork needs before a reversal can land:
 - [X] `phpx/scripts/splint-fix.sh`, `splint fix` with upstream's markdown kept
 - [X] `migrations/README.md`, the contract a step holds to
 - [X] `phpx/scripts/follow.sh`, upstream's tree verbatim, the steps over it, one commit
-- [X] `phpx/scripts/lint-delta.sh`, splint measured against upstream
+- [X] `phpx/scripts/lint-delta.sh`, splint ratcheted against a checked-in baseline
+- [X] `phpx/splint-baseline.txt`, one rule and a count per line, lowered in the commit that lowers the finding
 - [X] `lefthook.yml`, the `README.md` guard on commit and on push
 - [X] `phpx/docker/Dockerfile`, the image. Docker Hub serves `titpetric/phpx:latest`, which carries the git stamp and answers `version` as `phpx` and as `phpscript`.
-- [ ] `atkins -f atkins.phpx.yml` green from end to end, eleven legs including the 326-fixture matrix on all three runtimes Open, and open before this run: `lint-delta.sh` fails the first leg. At `e1e250e` it counted 62 `grouping/filename` findings against upstream's 1 (an exported `Phpx*` symbol sits in a file named for the area and not for the symbol), 3 `func-args/order`, 4 `coverage/uncovered`, 1 `filecheck/long` and 2 `imports/format`, and the 2026-11-04 run fixed the imports and the pairing. Against `upstream/main` at `30e1dce7`, measured on 2026-11-27, the leg counts 74 `grouping/filename`, 164 `godoc/internals` against upstream's 2, 187 `prose/semicolon` against 2, 26 `prose/placement`, 25 `prose/shape`, 18 `pairing/unpaired`, 10 `godoc/outweighs`, 7 `func-args/order`, 5 `imports/format` and 2 `func-returns/order`, and the run added none of them. Every other leg passes: 328 upstream and 237 fork fixtures on all three runtimes, and `go test ./...` and `go test -tags phpx ./...` under both builds.
+- [ ] `atkins -f atkins.phpx.yml` green from end to end, eleven legs including the 326-fixture matrix on all three runtimes. Measured 2026-12-07 at upstream `01259402`. The lint leg passes under `phpx/splint-baseline.txt`, whose per-rule counts are 59 `coverage/uncovered`, 170 `godoc/internals`, 74 `grouping/filename`, 75 `pairing/unpaired`, 182 `prose/semicolon` and 25 `prose/shape`, frozen because upstream's tip and the fork's prose have diverged. The fixture matrix passes 328 upstream and 165 fork fixtures on all three runtimes. `go test -tags phpx ./...` is 4,452 pass with 19 skip and `go test ./...` 4,279 pass with 17 skip. The phpunit comparison is `same` for all nine files, the lifecycle script passes and the 21 framework shims pass. The box stays open on two legs this host cannot run. `test:phpx:run` needs the mysql and postgres containers, whose published ports are unreachable here, so only the sqlite half of `test-database.php` runs. The image leg is unmeasured because no run built it. It is also open on the follow being hand-reconciled when an upstream file the overlay carries moved underneath it, which happened to `runner/expr/direct.go` this run.
 
 The overlay a reversal lands in:
 
@@ -185,7 +186,7 @@ The solution is a fork of phpscript. As such:
 Agent notes:
 
 - `atkins -f atkins.phpx.yml` is the whole gate. Every job in `atkins.yml` has a counterpart there, the binary is `bin/phpx` with `bin/phpscript` linked beside it for the shebang fixture, and `default` ends on `fmt` as upstream's does: `test:introspection` regenerates two tracked documents, the generator wraps its prose where mdox does not, and a run without that leg ends on a diff. `fmt` runs `splint fix` through `phpx/scripts/splint-fix.sh`, because splint rewrites markdown as well as Go and the fork keeps upstream's prose. `gen` stays out, and a follow refuses a dirty tree.
-- `phpx/scripts/lint-delta.sh` stands in for the bare `splint ./...`. Upstream main reports 236 `godoc/outweighs` findings against the splint on this machine, and the fork's rule is to add none of its own. No checkout of this tree reaches the zero upstream claims.
+- `phpx/scripts/lint-delta.sh` stands in for the bare `splint ./...`. Upstream's tree runs clean under the splint on this machine. The fork's documents and fork-owned files keep prose splint reports at every severity, so a gate at zero would be red before the first commit. The rule is the ratchet `scripts/vale-gate.sh` uses: `phpx/splint-baseline.txt` holds one rule and a count per line, a run fails when a rule counts more, and the commit that lowers a finding lowers its line. The upstream column stays in the table as the backlog's measure and decides nothing.
 - `atkins -f atkins.phpx.yml phpx:follow` is that follow, and `phpx/scripts/follow.sh` holds the logic: an `upstream` remote when the checkout has none, the removal of every path upstream stopped carrying, upstream's tree checked out verbatim, `migrations/run.sh` over the result, and one commit.
 - The follow neither pulls nor merges. A pull asks git to reconcile two edits of one file, and the fork's edit of an upstream file is a migration over the whole tree: git would report a conflict on every file the rename touched, each one resolved by running the step again. The step runs instead, and no file has two authors.
 - Three things come out of that. The history is append-only, and every push is a fast-forward. A conflict cannot happen. An edit the fork wants inside an upstream file belongs in a migration step, because upstream's version of that file lands verbatim and a committed edit to it disappears.

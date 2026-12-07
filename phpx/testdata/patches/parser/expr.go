@@ -549,6 +549,9 @@ func (p *parser) parsePrimary() (model.Expr, error) {
 			if p.goRuntime {
 				return p.parseGoListLiteral()
 			}
+			if p.goSliceLitAhead() {
+				return nil, fmt.Errorf("line %d: a go slice type needs an import statement", t.line)
+			}
 			return p.parseArrayLiteral("[", "]")
 		case "{":
 			if p.goRuntime {
@@ -604,6 +607,11 @@ func (p *parser) parseIdentExpr() (model.Expr, error) {
 	case "list":
 		return p.parseList()
 	case "print":
+		// In a go-runtime file `print` is go's builtin, which takes any
+		// number of arguments; php's one-argument construct is the fallback.
+		if p.goRuntime {
+			break
+		}
 		return p.phpxPrint()
 	case "yield":
 		return p.phpxYield()
@@ -629,6 +637,9 @@ func (p *parser) parseIdentExpr() (model.Expr, error) {
 		// The go runtime's map literal is go syntax and compares exactly.
 		if t.val == "map" && p.goRuntime && p.isOp("[") {
 			return p.parseGoMapTyped()
+		}
+		if p.goMapLitAhead() {
+			return nil, fmt.Errorf("line %d: a go map type needs an import statement", t.line)
 		}
 	}
 	name := t.val

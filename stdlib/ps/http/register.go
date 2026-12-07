@@ -25,7 +25,7 @@ func Register(rt *runner.Runtime) {
 
 	// HTTP\Server listens on $addr and answers through $handler, an HTTP\Mux or
 	// anything else that answers a request; $workers bounds how many requests the
-	// server answers at once and defaults to the number of cores.
+	// server answers at once and defaults to half the cores.
 	// $server->listen() binds and returns the address, $server->wait() blocks
 	// until the script runs out of time, and $server->shutdown() stops it,
 	// letting what is in flight finish.

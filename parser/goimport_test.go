@@ -1,15 +1,15 @@
-package parser
+package parser_test
 
 import (
 	"strings"
 	"testing"
 
 	"github.com/titpetric/phpx/model"
+	"github.com/titpetric/phpx/parser"
 )
 
-// goImportHeader opens a file that may write an import: the go runtime binds
-// the statement, as it binds the builtins.
-const goImportHeader = "<?php\nuse Runtime\\Go;\n"
+// goImportHeader opens a file that may write an import: the statement selects go for the file.
+const goImportHeader = "<?php\n"
 
 // lastExpr returns the expression the last statement of src compiled to.
 func lastExpr(t *testing.T, src string) model.Expr {
@@ -35,9 +35,7 @@ func TestGoImportStatement(t *testing.T) {
 			got = append(got, use.Imports...)
 		}
 	}
-	// The go runtime `use` comes first.
 	want := []model.UseImport{
-		{Path: `Runtime\Go`, Alias: ""},
 		{Path: `Runtime\Go\Net\HTTP`, Alias: "http", Package: "net/http"},
 		{Path: `Runtime\Go\Encoding\JSON`, Alias: "json", Package: "encoding/json"},
 	}
@@ -47,6 +45,32 @@ func TestGoImportStatement(t *testing.T) {
 	for i, imp := range got {
 		if imp != want[i] {
 			t.Errorf("import %d is %v, want %v", i, imp, want[i])
+		}
+	}
+}
+
+// TestGoTypeNeedsImport covers the syntax only the go runtime parses. The
+// statement selects it, and a file without one fails the parse.
+func TestGoTypeNeedsImport(t *testing.T) {
+	t.Parallel()
+	for _, src := range []string{
+		`<?php $s = []string{"a"};`,
+		`<?php $s = [][]int{{1}};`,
+		`<?php $m = map[string]int{"a": 1};`,
+		`<?php $m = map[string]map[string]int{"a": {}};`,
+	} {
+		_, err := parser.Parse(src)
+		if err == nil || !strings.Contains(err.Error(), "needs an import statement") {
+			t.Errorf("%q parsed without an import: %v", src, err)
+		}
+	}
+	for _, src := range []string{
+		`<?php $s = [];`,
+		`<?php $m = map[0];`,
+		goImportHeader + `import "fmt"; $s = []string{"a"};`,
+	} {
+		if _, err := parser.Parse(src); err != nil {
+			t.Errorf("%q refused: %v", src, err)
 		}
 	}
 }
@@ -112,25 +136,24 @@ func TestGoImportInterpolation(t *testing.T) {
 	}
 }
 
-// TestGoImportRefusals covers what stays php's: the statement in a file that
-// bound no go runtime, a path the standard library does not spell, plus a dot
-// an import does not claim.
+// TestGoImportRefusals covers what stays php's: a call to a function named
+// import, a path the standard library does not spell, plus a dot an import does
+// not claim.
 func TestGoImportRefusals(t *testing.T) {
 	t.Parallel()
-	// A file without a go runtime reads `import` as an ordinary name, and the
-	// dot concatenates the two operands.
+	// A parenthesized call names a php function, and the dot concatenates the operands.
 	if call, ok := lastExpr(t, "<?php\nimport(\"net/http\");").(*model.Call); !ok || call.Name != "import" {
 		t.Errorf("import is not a call to php's own name: %T", lastExpr(t, "<?php\nimport(\"net/http\");"))
 	}
 	// A module path reaches no area, and the parse says which line asked.
-	_, err := Parse(goImportHeader + "import \"github.com/titpetric/phpx\";")
+	_, err := parser.Parse(goImportHeader + "import \"github.com/titpetric/phpx\";")
 	if err == nil || !strings.Contains(err.Error(), "no go package path") {
 		t.Errorf("a module path parsed: %v", err)
 	}
 	// The statement is file level: the runtime installs the area from the
 	// top-level statements before the file runs. The parser refuses a nested
 	// one, which would name an area the run never installs.
-	_, err = Parse(goImportHeader + "if (false) {\nimport \"net/http\";\n}")
+	_, err = parser.Parse(goImportHeader + "if (false) {\nimport \"net/http\";\n}")
 	if err == nil || !strings.Contains(err.Error(), "only allowed at the top level") {
 		t.Errorf("a nested import parsed: %v", err)
 	}

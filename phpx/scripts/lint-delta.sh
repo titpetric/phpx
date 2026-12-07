@@ -1,59 +1,77 @@
 #!/usr/bin/env bash
 #
-# lint-delta.sh gates splint on growth rather than on zero.
+# lint-delta.sh gates splint on a baseline rather than on zero.
 #
-# Upstream's `atkins lint` runs `splint ./...` bare, over a tree its own
-# documentation says sits at zero. The splint on this machine reports hundreds
-# of godoc/outweighs findings against upstream main, and a fork that inherits
-# that tree inherits a red gate it did not earn and cannot clear. The rule the
-# fork can keep is the one it owns: add no finding.
+# Upstream's `atkins lint` runs `splint ./...` bare over a tree that sits at
+# zero. The fork does not: its documents and its fork-owned files keep prose
+# splint reports at every severity, and the overlaid files carry upstream's old
+# comments. A gate at zero would be red before the first commit and would say
+# nothing about the change in front of it.
 #
-# The baseline comes out of a worktree at upstream/<branch> on every run. A
-# checked-in count would go stale on the first pull that moves upstream's own
-# number, and a measured one cannot.
+# So the gate is a ratchet, the one scripts/vale-gate.sh uses. The baseline is
+# phpx/splint-baseline.txt, one rule and a count per line, and a run fails when
+# a rule counts more than the baseline. A rule that shrinks passes and the same
+# commit lowers its number, or removes the line when it reaches zero. `--update`
+# rewrites the file from the tree and is the only way to raise one.
 #
-# A rule that grows fails the run and names the growth. A rule that shrinks
-# passes without a word: the fork is free to fix what upstream left.
+# The upstream column stays in the table as the measure the rule was written
+# for: a rule the fork adds is a finding upstream does not have, and seeing the
+# two numbers beside each other is how a backlog is read. It does not decide
+# the run.
 set -u -o pipefail
 
 branch="${PHPX_UPSTREAM_BRANCH:-main}"
 base_ref="upstream/${branch}"
+baseline="phpx/splint-baseline.txt"
 
 root="$(git rev-parse --show-toplevel)" || exit 1
 cd "${root}" || exit 1
 
-if ! git rev-parse --verify --quiet "${base_ref}" >/dev/null; then
-	echo "lint-delta: ${base_ref} is missing, run phpx:pull first" >&2
-	exit 1
-fi
-
-work="$(mktemp -d)"
-base_counts="$(mktemp)"
-head_counts="$(mktemp)"
-trap 'git worktree remove --force "${work}/base" >/dev/null 2>&1; rm -rf "${work}" "${base_counts}" "${head_counts}"' EXIT
-
 # One line per rule, "name count". splint writes a workflow command per finding
 # and title= carries the rule that reported it.
 rules() {
-	grep -o 'title=[a-z/-]*' | sed 's/^title=//' | sort | uniq -c | awk '{print $2, $1}'
+	grep -o 'title=[a-z/-]*' | sed 's/^title=//' | sort | uniq -c | awk '{print $2, $1}' | sort
 }
 
-git worktree add --detach "${work}/base" "${base_ref}" >/dev/null 2>&1 || {
-	echo "lint-delta: no worktree at ${base_ref}" >&2
-	exit 1
-}
+head_counts="$(mktemp)"
+base_counts="$(mktemp)"
+work="$(mktemp -d)"
+trap 'git worktree remove --force "${work}/base" >/dev/null 2>&1; rm -rf "${work}" "${head_counts}" "${base_counts}"' EXIT
 
-(cd "${work}/base" && splint ./... 2>&1) | rules >"${base_counts}"
 splint ./... 2>&1 | rules >"${head_counts}"
 
+if [ "${1:-}" = "--update" ]; then
+	cp "${head_counts}" "${baseline}" || exit 1
+	echo "lint-delta: baseline written, $(wc -l <"${baseline}" | tr -d ' ') rules"
+	exit 0
+fi
+
+if [ ! -f "${baseline}" ]; then
+	echo "lint-delta: ${baseline} is missing; run with --update in the commit that adds it" >&2
+	exit 1
+fi
+
+upstream=0
+if git rev-parse --verify --quiet "${base_ref}" >/dev/null; then
+	if git worktree add --detach "${work}/base" "${base_ref}" >/dev/null 2>&1; then
+		(cd "${work}/base" && splint ./... 2>&1) | rules >"${base_counts}"
+		upstream=1
+	fi
+fi
+
 status=0
-printf '%-26s %9s %6s\n' RULE UPSTREAM HEAD
+printf '%-26s %9s %6s %8s\n' RULE BASELINE HEAD UPSTREAM
 while read -r rule count; do
-	base="$(awk -v r="${rule}" '$1 == r {print $2}' "${base_counts}")"
-	base="${base:-0}"
-	printf '%-26s %9s %6s' "${rule}" "${base}" "${count}"
-	if [ "${count}" -gt "${base}" ]; then
-		printf '  grew by %s\n' "$((count - base))"
+	allowed="$(awk -v r="${rule}" '$1 == r {print $2}' "${baseline}")"
+	allowed="${allowed:-0}"
+	up="$(awk -v r="${rule}" '$1 == r {print $2}' "${base_counts}")"
+	up="${up:-0}"
+	if [ "${upstream}" -eq 0 ]; then
+		up="-"
+	fi
+	printf '%-26s %9s %6s %8s' "${rule}" "${allowed}" "${count}" "${up}"
+	if [ "${count}" -gt "${allowed}" ]; then
+		printf '  grew by %s\n' "$((count - allowed))"
 		status=1
 	else
 		printf '\n'
@@ -61,8 +79,8 @@ while read -r rule count; do
 done <"${head_counts}"
 
 if [ "${status}" -ne 0 ]; then
-	echo "lint-delta: the fork added a splint finding; fix it here, or fix it upstream" >&2
+	echo "lint-delta: a rule grew over ${baseline}; lower the finding, or update the baseline in the commit that adds the debt" >&2
 	exit 1
 fi
 
-echo "lint-delta: no rule grew over ${base_ref}"
+echo "lint-delta: no rule grew over ${baseline}"

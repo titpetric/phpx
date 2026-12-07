@@ -257,6 +257,9 @@ type Runtime struct {
 	boxedStrings map[string]any
 	helpers      map[string]func(...any) (any, error)
 
+	// handlerPool holds the forks an http handler runs PHP on. See HandlerFunc.
+	handlerPool *Pool
+
 	// envMu guards envFree, the free list of reusable evaluation environments,
 	// and scopeFree, the free list of call scopes user-function invocations
 	// reuse; maxFreeEnvs bounds both.

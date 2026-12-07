@@ -295,6 +295,7 @@ func FindFixtures(paths []string) ([]*Fixture, error) {
 		}
 	}
 
+	fixtures = phpxFixturesFor(fixtures)
 	sort.Slice(fixtures, func(i, j int) bool {
 		return fixtures[i].Path < fixtures[j].Path
 	})
@@ -366,6 +367,7 @@ func FindFixturesFS(fsys fs.FS, paths []string) ([]*Fixture, error) {
 		}
 	}
 
+	fixtures = phpxFixturesFor(fixtures)
 	sort.Slice(fixtures, func(i, j int) bool {
 		return fixtures[i].Path < fixtures[j].Path
 	})

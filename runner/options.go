@@ -74,8 +74,8 @@ type Options struct {
 	// script run, a fixture run of the same tree.
 	Include string `yaml:"include"`
 
-	// ClassMap is a map LoadClassMap read ahead of the runtimes a host builds,
-	// so a malformed map fails at startup and not in a worker.
+	// ClassMap is a map LoadClassMap read ahead of the runtimes a host builds.
+	// A malformed map fails at startup and not in a worker.
 	ClassMap *ClassMap `yaml:"-"`
 
 	// SkipClassMap leaves the runtime without ext/autoload.json, for a tool

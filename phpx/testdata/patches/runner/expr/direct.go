@@ -123,9 +123,20 @@ func (dc *directCompiler) compile(e model.Expr) (closure, error) {
 		return dc.compileBinary(n)
 
 	case *model.Coalesce:
-		l, err := dc.compile(n.Left)
-		if err != nil {
-			return nil, err
+		var l closure
+		if idx, ok := modelutil.UnwrapParenthesized(n.Left).(*model.Index); ok {
+			if f, handled, err := dc.phpxCoalesceIndex(idx); handled {
+				if err != nil {
+					return nil, err
+				}
+				l = f
+			}
+		}
+		if l == nil {
+			var err error
+			if l, err = dc.compile(n.Left); err != nil {
+				return nil, err
+			}
 		}
 		r, err := dc.compile(n.Right)
 		if err != nil {

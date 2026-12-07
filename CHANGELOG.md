@@ -1,5 +1,56 @@
 # Changelog
 
+## 2026-12-07 - follow upstream 01259402, the test tree and the go runtime
+
+- **The follow.** `follow.sh` took upstream's tree at `01259402`, 133 commits past the last one,
+  and `migrations/` rewrote the fork's half over it. Upstream's work is a test-tree restructure
+  (every package's tests now reach it through its exported surface) and a go-runtime redesign where
+  an `import` statement is the only selector, and the fork follows both.
+- **The overlays were rebased.** `stdlib/imports.go` collapses the go areas to one
+  `stdlib/go/bindings` import and the fork adds its own `stdlib/px/phpx` line. `parser/parser.go`
+  drops the `useGo` call upstream deleted, and `parser/expr.go` gains the two import-only errors
+  (`a go slice type needs an import statement`, `a go map type needs an import statement`) plus go's
+  multi-argument `print`. `runner/invoke.go` regains the net/http handler conversion and the
+  `flatstack` compiler its `netHTTP` decline, so a PHP callable still fills an `http.Handler`.
+  `runner/expr/direct.go` is the fallback the follow found broken: the last run wrote the
+  `??`/offsetExists seam into the tree but not into `phpx/testdata/patches`, so upstream's version
+  landed over it and twig's `$this->data[$node] ?? []` called `offsetGet` directly again.
+  `phpx/scripts/overlay.sh capture` now runs after these edits.
+- **Upstream's test packages are external.** Five overlays kept `package runner` /
+  `package parser` files upstream had moved to `runner_test`/`parser_test`, which lost the helpers a
+  sibling external test needed. `runner/runtime_registry_test.go` and `runner/runtime_test.go` were
+  rebased onto upstream's external versions with the fork's declaration-order and atomic-coverage
+  expectations re-applied; `runner/runtime_memory_test.go`, `runner/static_test.go` and
+  `runner/runner_control_test.go` stay internal and get internal `mustNew`/`mustFlatNew` from
+  `runner/phpx_testutil_internal_test.go`, and `parser/phpx_testutil_test.go` gives the external
+  parser tests `mustParse`. The untagged build filters `phpx: true` fixtures in `FindFixtures` and
+  `FindFixturesFS` (`tests/phpx_fixtures.go`), which the embedded loader already did.
+- **splint's package fixer names a main package's external test after the checkout directory.**
+  In a checkout below `tree/` that is `tree_test`, and `config_test.go` stopped compiling after the
+  follow. `phpx/scripts/splint-fix.sh` puts the clause back to `main_test` for any directory whose
+  code declares `package main`.
+- **A constructor frame and a static method frame flushed without their value.** An instance named
+  only by a constructor argument, or returned by a static method, had no root at the frame's flush
+  and ran its `__destruct` before the caller stored it. league/csv's `Reader::createFromString`
+  closes its stream that way, so `count($csv)` raised `Unable to rewind the document` and the csv
+  shim went from 3 of 3 to 0. `runner/runner_frame.go` passes the instance `__construct` built and
+  `runner/static.go` passes the method's return value to `popFrameHolding`; both are pinned by
+  `12:` and `13:` in `phpx/testdata/classes/destruct.phpt`, settled against php.
+- **The lint gate is a ratchet.** Upstream's tip runs clean under the splint on this machine, and
+  the fork's prose does not, so a delta against upstream charged the fork for writing at all.
+  `phpx/splint-baseline.txt` now holds one rule and a count per line and `lint-delta.sh` fails only
+  when a rule counts more, printing upstream's count beside each as the backlog measure, the same
+  shape `scripts/vale-gate.sh` uses.
+- **Dependencies.** `go get -u ./...` moved `modernc.org/sqlite` to v1.64.0, `libc` to v1.83.0,
+  `golang.org/x/crypto` to v0.60.0, `go-sql-driver/mysql` to v1.11.0 and four smaller modules.
+  Both suites pass after the upgrade.
+- **Measurements.** `phpx/testdata/frameworks/summary.sh` passes all 21 shims. The OOP comparison
+  (`phpx/bench/oop`) reads 204.0 ms for the OOP app against php's 37.0 ms, and 51.5 ms for the flat
+  control against upstream's 40.6 ms, 1.27x; the ratios are in its README.
+- **Suites.** `go test -tags phpx ./...`: 4,452 pass, 19 skip; `go test ./...`: 4,279 pass, 17 skip.
+  328 upstream fixtures and 165 fork fixtures pass on all three runtimes; phpunit's nine files
+  print what php prints; the lifecycle script passes.
+
 ## 2026-12-06 - an ArrayAccess element writes back, and ?? asks offsetExists
 
 - **A nested write through an `ArrayAccess` element is stored back.** `$object[$k][] = $v` and

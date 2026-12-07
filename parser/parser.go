@@ -498,7 +498,6 @@ func (p *parser) parseUse() (model.Stmt, error) {
 			}
 			p.constAlias[alias] = name
 		}
-		p.useGo(name)
 		imports = append(imports, model.UseImport{Path: name, Alias: aliasSpelling(name, alias)})
 		if p.isOp(",") {
 			p.next()

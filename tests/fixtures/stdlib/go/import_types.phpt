@@ -11,8 +11,6 @@ runner:
 ---
 <?php
 
-use Runtime\Go;
-
 import "net/http";
 
 // A type the walk enumerated, built empty.

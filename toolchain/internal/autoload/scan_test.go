@@ -1,9 +1,11 @@
-package autoload
+package autoload_test
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	pkg "github.com/titpetric/phpx/toolchain/internal/autoload"
 )
 
 func writeFile(t *testing.T, path, content string) {
@@ -24,7 +26,7 @@ func TestScan(t *testing.T) {
 	writeFile(t, filepath.Join(ext, "autoload.php"), "<?php\n\nclass Map {}\n")
 	writeFile(t, filepath.Join(ext, "bundled", "autoload.php"), "<?php\n\nnamespace Bundled;\n\nclass Helper {}\n")
 
-	classes, err := Scan(ext)
+	classes, err := pkg.Scan(ext)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,15 +46,15 @@ func TestScan(t *testing.T) {
 	}
 }
 
-// TestScanRoots covers several roots under one base: values are base-relative
-// and the first root declaring a name wins.
+// TestScanRoots covers two roots under one base: values are base-relative and
+// the first root declaring a name wins.
 func TestScanRoots(t *testing.T) {
 	base := t.TempDir()
 	writeFile(t, filepath.Join(base, "app", "Thing.php"), "<?php\n\nnamespace Acme;\n\nclass Thing {}\n")
 	writeFile(t, filepath.Join(base, "ext", "acme", "Thing.php"), "<?php\n\nnamespace Acme;\n\nclass Thing {}\n")
 	writeFile(t, filepath.Join(base, "ext", "acme", "Hook.php"), "<?php\n\nnamespace Acme;\n\ninterface Hook {}\n")
 
-	classes, err := ScanRoots(base, []string{filepath.Join(base, "app"), filepath.Join(base, "ext")})
+	classes, err := pkg.ScanRoots(base, []string{filepath.Join(base, "app"), filepath.Join(base, "ext")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +105,7 @@ function factory()
 	class InnerClass {}
 }
 `)
-	classes, err := Scan(ext)
+	classes, err := pkg.Scan(ext)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +125,7 @@ func TestScanSkipsSymlinks(t *testing.T) {
 	if err := os.Symlink(filepath.Join(ext, "real.php"), filepath.Join(ext, "link.php")); err != nil {
 		t.Skip("symlinks are not available: " + err.Error())
 	}
-	classes, err := Scan(ext)
+	classes, err := pkg.Scan(ext)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +135,7 @@ func TestScanSkipsSymlinks(t *testing.T) {
 }
 
 func TestScanMissingDir(t *testing.T) {
-	classes, err := Scan(filepath.Join(t.TempDir(), "missing"))
+	classes, err := pkg.Scan(filepath.Join(t.TempDir(), "missing"))
 	if err != nil || len(classes) != 0 {
 		t.Fatalf("scan = %v, %v", classes, err)
 	}

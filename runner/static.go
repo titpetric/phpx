@@ -237,11 +237,11 @@ func (rt *Runtime) helperStaticCall(ref *scopeRef) func(class string, methodValu
 // genuinely static method or a class call with no instance behind it, while
 // the scope binds `__class__` so `self::` inside the body resolves back to the
 // same class. helperStaticCall forwards instance calls before reaching here.
-func (rt *Runtime) invokeStatic(class *model.Class, called string, decl *model.FuncDecl, args []any, caller *Scope) (any, error) {
+func (rt *Runtime) invokeStatic(class *model.Class, called string, decl *model.FuncDecl, args []any, caller *Scope) (ret any, err error) {
 	scope := rt.newScope()
 	scope.fn = decl.Name
 	rt.pushFrame(scope)
-	defer rt.popFrame(scope)
+	defer func() { rt.popFrameHolding(scope, ret) }()
 	if decl.Filename != "" {
 		rt.setScopeFile(scope, decl.Filename)
 	}
@@ -258,8 +258,8 @@ func (rt *Runtime) invokeStatic(class *model.Class, called string, decl *model.F
 	if err := rt.bindParams(decl, args, scope); err != nil {
 		return nil, err
 	}
-	value, _, runErr := rt.exec(decl.Body, scope)
-	return value, combineErrors(runErr, rt.runDeferred(scope, 0))
+	ret, _, runErr := rt.exec(decl.Body, scope)
+	return ret, combineErrors(runErr, rt.runDeferred(scope, 0))
 }
 
 // helperInvoke calls any PHP callable held in a value, as in `$fn($x)`.

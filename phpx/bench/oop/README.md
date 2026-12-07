@@ -19,6 +19,28 @@ phpx/bench/oop/run.sh --phpscript /tmp/phpscript --phpx bin/phpx
 
 `run.sh` takes the measurement lock and `measure.py` pins every run to one CPU (`--cpu`, default 3; a negative value runs unpinned). `--runs` sets the sample (default 15) and the table reports the median and the minimum. Peak RSS is the child's `ru_maxrss`, read in a fresh interpreter so it describes that run and not the largest one before it. `bin/phpscript` in this tree is a link to phpx, so `run.sh` refuses it as the phpscript binary.
 
+## What it answers, 2026-12-07
+
+php 8.4, upstream phpscript at `01259402`, phpx at this run's `main`, all built `GOFLAGS= CGO_ENABLED=0`, 15 runs, one core.
+
+### app_oop.php
+
+| stack     | median   | min      | peak RSS   | output                       |
+|-----------|----------|----------|------------|------------------------------|
+| php       | 37.0 ms  | 36.3 ms  | 39,388 KiB | reference                    |
+| phpscript | -        | -        | -          | exit 1: parse error, line 20 |
+| phpx      | 204.0 ms | 198.1 ms | 30,520 KiB | same as php                  |
+
+### app_flat.php
+
+| stack     | median  | min     | peak RSS   | output      |
+|-----------|---------|---------|------------|-------------|
+| php       | 33.3 ms | 32.9 ms | 39,060 KiB | reference   |
+| phpscript | 40.6 ms | 39.3 ms | 20,264 KiB | same as php |
+| phpx      | 51.5 ms | 48.1 ms | 29,088 KiB | same as php |
+
+The fork is 5.5× php on the OOP app and 1.27× upstream on the flat one, against 5.6× and 1.32× on 2026-12-04. Upstream moved 133 commits between the two runs, most of them its test tree, and the flat app's gap narrowed without a change to the fork's statement path. The ratio, not the absolute time, is the number to compare.
+
 ## What it answers, 2026-12-04
 
 php 8.4, upstream phpscript at `8467f374`, phpx at this run's `main`, all built `GOFLAGS= CGO_ENABLED=0`, 15 runs, one core.

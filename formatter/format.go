@@ -84,7 +84,7 @@ func usesGoRuntime(prog *model.Program) bool {
 			continue
 		}
 		for _, imp := range use.Imports {
-			if strings.EqualFold(strings.TrimPrefix(imp.Path, `\`), `Runtime\Go`) {
+			if imp.Package != "" {
 				return true
 			}
 		}

@@ -37,6 +37,18 @@ done < <(find . -name '*.md' -not -path './.git/*')
 
 splint fix ./... || exit 1
 
+# splint's package fixer names an external test package after the directory the
+# checkout sits in. That is right for a library package and wrong for main: a
+# main package's external test scope is main_test whatever the checkout is
+# called, and a fork checked out below tree/ would otherwise carry tree_test and
+# stop compiling. A directory whose code declares package main gets its test
+# clause put back before anything reads the tree.
+while read -r file; do
+	dir="$(dirname "${file}")"
+	grep -m1 -q '^package main$' "${dir}"/*.go 2>/dev/null || continue
+	sed -i '1s/^package .*_test$/package main_test/' "${file}" || exit 1
+done < <(find . -name '*_test.go' -not -path './.git/*' -not -path './vendor/*')
+
 restored=0
 while read -r doc; do
 	[ -f "${docs}/${doc}" ] || continue

@@ -11,7 +11,7 @@ description: >
 ---
 <?php
 
-use Runtime\Go;
+import "fmt";
 
 // Two values of one width answer that width and wrap in it.
 var_dump(int8(100) + int8(100));

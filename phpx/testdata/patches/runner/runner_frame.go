@@ -2,6 +2,7 @@ package runner
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/titpetric/phpx/model"
 )
@@ -10,6 +11,14 @@ import (
 // method with $this bound, a closure over its captured environment, with the
 // parameter binding they share and the deferred and shutdown callbacks that
 // unwind a frame and a program.
+
+// phpxFrameHeld is the instance a constructor built, which `new` has not handed on yet.
+func phpxFrameHeld(decl *model.FuncDecl, ret, obj any) any {
+	if ret == nil && obj != nil && strings.EqualFold(decl.Name, "__construct") {
+		return obj
+	}
+	return ret
+}
 
 // invokeFunc runs a user-defined function in a fresh scope.
 func (rt *Runtime) invokeFunc(decl *model.FuncDecl, args []any) (ret any, err error) {
@@ -50,7 +59,7 @@ func (rt *Runtime) invokeMethodFrom(obj *model.Object, from *model.Class, decl *
 	defer rt.releaseScope(scope)
 	scope.fn = decl.Name
 	rt.pushFrame(scope)
-	defer func() { rt.popFrameHolding(scope, ret) }()
+	defer func() { rt.popFrameHolding(scope, phpxFrameHeld(decl, ret, obj)) }()
 	if decl.Filename != "" {
 		rt.setScopeFile(scope, decl.Filename)
 	}

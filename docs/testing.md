@@ -10,6 +10,10 @@ A change to language or runtime behavior lands with a `.phpt` fixture. A Go test
 
 A Go test file takes the name of the file it covers: `dispatch_test.go` beside `dispatch.go`. That is the pairing the `pairing` linter reads. Two test files covering one source stay one test file. A suite reaching the package only through the public API names no file. A behaviour table over the engine, a benchmark arrangement, a regression per issue goes under [`tests/`](../tests) in a separate folder: `tests/runner`, `tests/flatstack`, `tests/model`, `tests/github`. No file there takes a source file's name, and the linter excuses the directory.
 
+Tests are black box. Every `_test.go` declares the external package, `parser_test` in the `parser` directory, and reaches the code through its exported API. Cover an unexported helper through the exported call that reads it, or not at all: a test of the internal spelling pins an implementation detail and fails on a refactor that changes no behaviour. `ruleslint` fails a `_test.go` whose package name lacks the `_test` suffix. The root [`tests` package](../tests) holds the shared utilities and the fixture harness; its `_test` files cover the harness behaviour a fixture cannot.
+
+One subject takes one test function named for it, `TestNameService`, with a struct of the same name holding the inputs and subtests for the cases. A second function over the same subject splits one contract and reads as two.
+
 `.splint.yml` caps a file at 400 lines and names four paths that cap higher. A test file cannot split freely. `pairing/orphan` wants `foo_test.go` beside `foo.go`. One source file's whole contract lands in a single test file. Its inputs and failure messages run longer than the code they cover. `parser/*.go` covers one subject, the grammar. A split by line count would put the statement that opens a block in one file and the statement that closes it in another. `flatstack/engine/*.go` holds the instruction set and the loop that runs it. That loop over the switch of every opcode keeps it quick. `model/ast.go` holds the node set the parser writes. Both engines read it. `grouping/filename` exempts a file that compiles by itself, which this one does, unlike a split file. The choice stands between fifty six-line files and this one. This fifth entry argues the point separately.
 
 A fixture does two jobs and must do both:
@@ -322,7 +326,9 @@ runner:
   php: false
 ```
 
-`runner` accepts `flatstack` and `php`. An omitted key runs that runtime. A fixture cannot opt the default runtime out, because the expected-output section states its output. `runtime: go` (or `options.runtime: go`) opts the php runner out, because php cannot run source written for the go runtime. `runner: {php: true}` is the only way back in.
+`runner` accepts `flatstack` and `php`. An omitted key runs that runtime. A fixture cannot opt the default runtime out, because the expected-output section states its output. `runtime: go` (or `options.runtime: go`) opts the php runner out, because php cannot parse the go syntax either reads. `runner: {php: true}` is the only way back in.
+
+A body that writes `import` is a go runtime file: the parser reads go's syntax and the runtime installs `Runtime\Go` beside php's areas. The import alone selects it. The catch rule stays php's. A fixture may catch `RuntimeException` beside an import. `runtime: go` instead replaces php's areas for the whole runtime.
 
 Opt out only when the runtime plays no part in the fixture: `php: false` for those three fixture groups above, `flatstack: false` where a program the bytecode engine compiles must still not run there. Syntax the bytecode engine does not compile needs no opt-out: the harness compiles the program through the flat compiler before running, into the run's own cache so the run reuses the result, and reports the fixture as SKIP for that column. It does not delegate to the compatibility interpreter, which embedding does, since a fallback run would record the interpreter's result and cost in the flatstack column.
 
@@ -413,6 +419,8 @@ tests/github/issue_062_test.go   Test_Issue062, the check that fails on a regres
 `atkins` runs the fast gate: `go vet`, the Go suite, `go install`, the introspection step that regenerates documentation, the formatter over the source and the markdown, and `bake` for both architectures. It needs a Go toolchain and docker. It runs no php and pushes nothing.
 
 `atkins test:detail` runs the Go suite with `-cover -coverpkg=./...` and writes `cover/pkg.cov`. Instrumenting every package costs a full rebuild. The gate leaves it for `atkins cover` and `atkins gen`.
+
+`atkins test:phpscript:cover` builds the binary with `-cover`, runs the fixture matrix with `GOCOVERDIR` set, and converts the counters to `cover/fixtures.cov`. The suite's tests and a fixture's run reach different code: a fixture replaces a binding test. This profile measures it.
 
 `atkins ci:daily` runs the suites a push cannot: the vulnerability gate, the image push, `test:detail`, the fixtures on all three runtimes and the lifecycle run. It needs a `php` binary and docker. Docker runs the mysql and postgres containers the database fixtures query, and builds the image. `db:up` starts those two services. The deferred `db:down` stops them. Any run that fails partway still leaves nothing running.
 
