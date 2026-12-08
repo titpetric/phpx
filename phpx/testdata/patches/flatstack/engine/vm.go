@@ -244,7 +244,29 @@ func (st *execState) handle(runErr error) bool {
 }
 
 // enterUserFrame pushes def's frame, binding its receiver, positionals and variadic tail.
-func (st *execState) enterUserFrame(def userFuncDef, receiver any, hasReceiver bool, arguments []any) {
+func (st *execState) enterUserFrame(def userFuncDef, class string, receiver any, hasReceiver bool, arguments []any) error {
+	slots := def.paramSlots
+	if hasReceiver {
+		slots = slots[1:]
+	}
+	// A typed parameter binds the value php's weak mode converts, or raises
+	// the TypeError php raises, before the callee's frame exists: a refused
+	// call leaves the caller's frame current for the catch clause to resume.
+	bound := arguments
+	if def.decl != nil {
+		bound = make([]any, len(arguments))
+		for i, value := range arguments {
+			index := i
+			if def.variadicSlot >= 0 && i >= len(slots) {
+				index = len(slots)
+			}
+			coerced, err := st.coerceArg(def, class, index, value)
+			if err != nil {
+				return err
+			}
+			bound[i] = coerced
+		}
+	}
 	st.callFrames = append(st.callFrames, callFrame{
 		returnPC:    st.pc,
 		locals:      st.locals,
@@ -258,20 +280,19 @@ func (st *execState) enterUserFrame(def userFuncDef, receiver any, hasReceiver b
 	st.extras = nil
 	st.refWrites = nil
 	st.iterators = nil
-	slots := def.paramSlots
 	if hasReceiver {
-		st.locals[slots[0]], st.initialized[slots[0]] = receiver, true
-		slots = slots[1:]
+		receiverSlot := def.paramSlots[0]
+		st.locals[receiverSlot], st.initialized[receiverSlot] = receiver, true
 	}
 	for i, slot := range slots {
-		if i < len(arguments) {
-			st.locals[slot], st.initialized[slot] = arguments[i], true
+		if i < len(bound) {
+			st.locals[slot], st.initialized[slot] = bound[i], true
 		}
 	}
 	if def.variadicSlot >= 0 {
 		var rest []any
-		if len(arguments) > len(slots) {
-			rest = arguments[len(slots):]
+		if len(bound) > len(slots) {
+			rest = bound[len(slots):]
 		}
 		items := make([]model.ArrayItemValue, len(rest))
 		for i, value := range rest {
@@ -280,6 +301,7 @@ func (st *execState) enterUserFrame(def userFuncDef, receiver any, hasReceiver b
 		st.locals[def.variadicSlot], st.initialized[def.variadicSlot] = st.host.Array(items), true
 	}
 	st.pc = def.entryPC
+	return nil
 }
 
 // iterator returns the live foreach state numbered n, or nil.
@@ -548,6 +570,8 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 		}
 		inst := program.code[st.pc]
 		switch inst.op {
+		case opCover:
+			st.cover(inst.a)
 		case opPushConst:
 			st.stack = append(st.stack, program.constants[inst.a])
 		case opPop:
@@ -1053,7 +1077,13 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 			var value any
 			if inst.op == opCall {
 				if def, ok := lookupUserFunc(program, inst.name); ok {
-					st.enterUserFrame(def, nil, false, arguments)
+					if err := st.enterUserFrame(def, "", nil, false, arguments); err != nil {
+						clear(st.refWrites)
+						if st.handle(err) {
+							continue
+						}
+						return err
+					}
 					continue
 				}
 				value, err = host.Call(inst.name, inst.extra, arguments)
@@ -1099,7 +1129,13 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 			}
 			if obj, ok := receiver.(*model.Object); ok && obj.Class != nil {
 				if def, ok := lookupUserFunc(program, obj.Class.Name+"::"+method); ok {
-					st.enterUserFrame(def, receiver, true, arguments)
+					if err := st.enterUserFrame(def, obj.Class.Name, receiver, true, arguments); err != nil {
+						clear(st.refWrites)
+						if st.handle(err) {
+							continue
+						}
+						return err
+					}
 					continue
 				}
 			}
@@ -1126,7 +1162,13 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 			// tables.
 			if name, ok := callee.(string); ok {
 				if def, ok := lookupUserFunc(program, name); ok {
-					st.enterUserFrame(def, nil, false, arguments)
+					if err := st.enterUserFrame(def, "", nil, false, arguments); err != nil {
+						clear(st.refWrites)
+						if st.handle(err) {
+							continue
+						}
+						return err
+					}
 					continue
 				}
 			}

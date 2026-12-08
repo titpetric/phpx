@@ -116,6 +116,25 @@ func phpxVariadicIndex(decl *model.FuncDecl) int {
 	return -1
 }
 
+// phpxVariadicCheckArg answers the value a variadic parameter's declared type
+// checks: the value under a named argument's name, which the check must not
+// see as the runtime's marker.
+func phpxVariadicCheckArg(arg any) any {
+	if na, ok := arg.(expr.NamedArg); ok {
+		return na.Val
+	}
+	return arg
+}
+
+// phpxVariadicCheckedArg puts the coerced value back under the argument's name,
+// so phpxVariadicAppend keeps it keyed.
+func phpxVariadicCheckedArg(arg, value any) any {
+	if na, ok := arg.(expr.NamedArg); ok {
+		return expr.NamedArg{Name: na.Name, Val: value}
+	}
+	return value
+}
+
 // phpxVariadicAppend adds one collected argument to a variadic's array: a named
 // one keeps its name.
 func phpxVariadicAppend(rest *model.Array, arg any) {

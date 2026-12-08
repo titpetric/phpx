@@ -452,7 +452,7 @@ func (c *compiler) classMethod(className string, node *model.FuncDecl, path stri
 	if c.program.userFuncs == nil {
 		c.program.userFuncs = make(map[string]userFuncDef)
 	}
-	c.program.userFuncs[className+"::"+node.Name] = userFuncDef{entryPC: funcPC, paramSlots: paramSlots, variadicSlot: variadicSlot}
+	c.program.userFuncs[className+"::"+node.Name] = userFuncDef{entryPC: funcPC, paramSlots: paramSlots, variadicSlot: variadicSlot, decl: node}
 	return nil
 }
 
@@ -596,6 +596,7 @@ func (c *compiler) funcDecl(node *model.FuncDecl, path string) error {
 		entryPC:      funcPC,
 		paramSlots:   paramSlots,
 		variadicSlot: variadicSlot,
+		decl:         node,
 	}
 	return nil
 }

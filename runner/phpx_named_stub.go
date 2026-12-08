@@ -34,6 +34,12 @@ func (rt *Runtime) phpxOwned(v any) any { return v }
 // phpxVariadicAppend appends the argument untagged.
 func phpxVariadicAppend(rest *model.Array, arg any) { rest.Append(arg) }
 
+// phpxVariadicCheckArg checks the argument as it came untagged.
+func phpxVariadicCheckArg(arg any) any { return arg }
+
+// phpxVariadicCheckedArg keeps the argument as it came untagged.
+func phpxVariadicCheckedArg(_, value any) any { return value }
+
 // phpxCopyRead shares the array untagged.
 func phpxCopyRead(_ model.Expr, v any) any { return v }
 

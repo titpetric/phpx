@@ -4,9 +4,11 @@ package runner
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
+	"github.com/titpetric/phpx/internal/phpval"
 	"github.com/titpetric/phpx/model"
 	"github.com/titpetric/phpx/modelutil"
 )
@@ -45,6 +47,11 @@ func (rt *Runtime) PhpxCallTrace() *model.Array {
 // beside the call site of a throwable's construction.
 func (rt *Runtime) phpxTraceFrames(skipConstructors bool) ([]phpxTraceFrame, string, int) {
 	top := len(rt.frames) - 1
+	if top < 0 {
+		// The bytecode engine reports no interpreter frame, and a refused call
+		// there still builds a trace: an empty one, never a negative capacity.
+		top = 0
+	}
 	file, line := "", 0
 	if skipConstructors {
 		for top > 0 && phpxIsFrame(rt.frames[top], "__construct", "__phpx_init", "__phpx_throwable_init") {
@@ -317,10 +324,11 @@ func phpxParamKey(class, name string) string {
 }
 
 // phpxCheckParam refuses the argument php refuses for the parameter's declared
-// type: a TypeError naming the call, with the trace of the refused frame.
-func (rt *Runtime) phpxCheckParam(decl *model.FuncDecl, p model.Param, pos int, v any, scope *Scope) error {
+// type: a TypeError naming the call, with the trace of the refused frame. It
+// answers the value a weak-mode call binds, which php coerces to the hint.
+func (rt *Runtime) phpxCheckParam(decl *model.FuncDecl, p model.Param, pos int, v any, scope *Scope) (any, error) {
 	if p.Type == "" {
-		return nil
+		return v, nil
 	}
 	hint := p.Resolved
 	if hint == "" {
@@ -331,12 +339,17 @@ func (rt *Runtime) phpxCheckParam(decl *model.FuncDecl, p model.Param, pos int, 
 		// deprecates but still accepts: `TestRunner(TestSuiteLoader $loader
 		// = null)` is called with null by phpunit's own command.
 		if lit, ok := p.Default.(*model.Lit); ok && lit.Value == nil {
-			return nil
+			return v, nil
 		}
 	}
-	if rt.phpxHintAccepts(scope, hint, v) {
-		return nil
+	if !rt.phpxHintAccepts(scope, hint, v) {
+		return nil, rt.phpxParamTypeError(decl, p, pos, v, scope)
 	}
+	return rt.phpxCoerceParam(scope, hint, v), nil
+}
+
+// phpxParamTypeError builds the TypeError php raises for a refused argument.
+func (rt *Runtime) phpxParamTypeError(decl *model.FuncDecl, p model.Param, pos int, v any, scope *Scope) error {
 	name := decl.Name
 	if c, ok := scope.Get("__class__"); ok {
 		if s, ok := c.(string); ok && s != "" {
@@ -347,6 +360,183 @@ func (rt *Runtime) phpxCheckParam(decl *model.FuncDecl, p model.Param, pos int, 
 		Name: name, Position: pos + 1, Want: p.Type, Got: phpDebugType(v),
 		Param: p.Name, Trace: rt.PhpxCallTrace(), File: decl.Filename,
 	}
+}
+
+// phpxCoerceParam answers the value a weak-mode call binds for a scalar hint,
+// the way php converts an accepted argument. A hint that names anything else,
+// or a value already of the wanted type, passes through unchanged.
+func (rt *Runtime) phpxCoerceParam(scope *Scope, hint string, v any) any {
+	if v == nil {
+		return v
+	}
+	hint = strings.TrimSpace(hint)
+	if strings.HasPrefix(hint, "?") {
+		hint = hint[1:]
+	}
+	if strings.Contains(hint, "&") {
+		return v
+	}
+	if strings.Contains(hint, "|") {
+		var parts []string
+		for _, part := range strings.Split(hint, "|") {
+			part = strings.ToLower(strings.TrimSpace(part))
+			// php keeps the value when its own type is a member of the union:
+			// a scalar member of the value's own type, or a class or an
+			// interface the value satisfies.
+			if phpxScalarExact(part, v) {
+				return v
+			}
+			switch part {
+			case "int", "float", "string", "bool", "true", "false", "null":
+			default:
+				if rt.phpxHintAccepts(scope, part, v) {
+					return v
+				}
+			}
+			parts = append(parts, part)
+		}
+		// Then int, float, string and bool, in php's order of preference. int
+		// and float first take a conversion that loses nothing, then int takes
+		// one that does, and string and bool follow.
+		for _, want := range []string{"int", "float"} {
+			for _, part := range parts {
+				if part == want && phpxScalarLossless(want, v) {
+					return phpxScalarValue(want, v)
+				}
+			}
+		}
+		for _, part := range parts {
+			if part == "int" && phpxScalarAccepted("int", v) {
+				return phpxScalarValue("int", v)
+			}
+		}
+		for _, want := range []string{"string", "bool"} {
+			for _, part := range parts {
+				if part == want && phpxScalarAccepted(want, v) {
+					return phpxScalarValue(want, v)
+				}
+			}
+		}
+		return v
+	}
+	hint = strings.ToLower(hint)
+	switch hint {
+	case "int", "float", "string", "bool":
+		if phpxScalarAccepted(hint, v) {
+			return phpxScalarValue(hint, v)
+		}
+	}
+	return v
+}
+
+// phpxScalarLossless reports a conversion that keeps the value's meaning, which
+// is the one php picks first among a union's scalar members.
+func phpxScalarLossless(name string, v any) bool {
+	switch name {
+	case "int":
+		switch x := v.(type) {
+		case int, int64:
+			return true
+		case float64:
+			return x == math.Trunc(x) && !math.IsInf(x, 0) && !math.IsNaN(x)
+		case string:
+			return phpval.IsIntegerString(x)
+		case []byte:
+			return phpval.IsIntegerString(string(x))
+		case bool:
+			return true
+		}
+		return false
+	case "float":
+		switch x := v.(type) {
+		case float64:
+			return true
+		case int, int64, bool:
+			return true
+		case string:
+			return phpval.IsNumericString(x)
+		case []byte:
+			return phpval.IsNumericString(string(x))
+		}
+		return false
+	}
+	return phpxScalarAccepted(name, v)
+}
+
+// phpxScalarExact reports a value whose own type is the named one.
+func phpxScalarExact(name string, v any) bool {
+	switch name {
+	case "int":
+		switch v.(type) {
+		case int, int64:
+			return true
+		}
+	case "float":
+		_, ok := v.(float64)
+		return ok
+	case "string":
+		_, ok := v.(string)
+		return ok
+	case "bool":
+		_, ok := v.(bool)
+		return ok
+	case "true", "false":
+		b, ok := v.(bool)
+		return ok && b == (name == "true")
+	}
+	return false
+}
+
+// phpxScalarAccepted reports whether php converts v for the named scalar in a
+// weak-mode call: a scalar, and a string only numeric for int or float, and
+// only a Stringable object for string.
+func phpxScalarAccepted(name string, v any) bool {
+	switch name {
+	case "string":
+		if phpxIsArrayValue(v) {
+			return false
+		}
+		if phpxIsScalarValue(v) {
+			return true
+		}
+		_, err := phpval.StringContext(v)
+		return err == nil
+	case "int", "float":
+		switch x := v.(type) {
+		case string:
+			return phpval.IsNumericString(x)
+		case []byte:
+			return phpval.IsNumericString(string(x))
+		}
+		return phpxIsScalarValue(v)
+	case "bool":
+		return phpxIsScalarValue(v)
+	}
+	return false
+}
+
+// phpxScalarValue converts a value phpxScalarAccepted accepted.
+func phpxScalarValue(name string, v any) any {
+	switch name {
+	case "string":
+		if s, ok := v.(string); ok {
+			return s
+		}
+		if b, ok := v.([]byte); ok {
+			return string(b)
+		}
+		if s, err := phpval.StringContext(v); err == nil {
+			return s
+		}
+		return phpString(v)
+	case "int":
+		return toInt(v)
+	case "float":
+		return toFloat(v)
+	case "bool":
+		return phpTruthy(v)
+	}
+	return v
 }
 
 // phpxHintAccepts reports whether v satisfies the declared type hint. PHP's
@@ -403,12 +593,10 @@ func (rt *Runtime) phpxHintAccepts(scope *Scope, hint string, v any) bool {
 	case "object":
 		return phpxIsObjectValue(v)
 	case "string":
-		switch v.(type) {
-		case string, []byte:
-			return true
-		}
-		return phpxIsScalarValue(v) || phpInstanceOf(v, "Stringable")
-	case "int", "float", "bool":
+		return phpxScalarAccepted("string", v)
+	case "int", "float":
+		return phpxScalarAccepted(lower, v)
+	case "bool":
 		return phpxIsScalarValue(v)
 	case "false":
 		b, ok := v.(bool)

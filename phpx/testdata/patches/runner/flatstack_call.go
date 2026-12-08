@@ -62,6 +62,23 @@ func (h *flatHost) CallMethod(receiver any, method string, args []any) (any, err
 	return result, err
 }
 
+// CoerceArg answers the value a declared parameter binds: php's weak-mode
+// conversion for a scalar hint, and the TypeError the call php refuses raises.
+func (h *flatHost) CoerceArg(decl *model.FuncDecl, class string, index int, v any) (any, error) {
+	if index < 0 || index >= len(decl.Params) {
+		return v, nil
+	}
+	p := decl.Params[index]
+	if p.Type == "" {
+		return v, nil
+	}
+	scope := h.runtime.newScope()
+	if class != "" {
+		scope.Set("__class__", class)
+	}
+	return h.runtime.phpxCheckParam(decl, p, index, v, scope)
+}
+
 // Call resolves a function by name, materialising a scope only for context-taking bindings.
 func (h *flatHost) Call(fnName, fallback string, args []any) (any, error) {
 	if entry, ok := h.runtime.lookupEntry(fnName); ok {

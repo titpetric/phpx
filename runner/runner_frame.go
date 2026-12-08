@@ -267,16 +267,21 @@ func (rt *Runtime) bindParams(decl *model.FuncDecl, args []any, scope *Scope) er
 			tail := args[min(i, len(args)):]
 			rest := model.NewArraySize(len(tail))
 			for _, arg := range tail {
-				phpxVariadicAppend(rest, arg)
+				argv, err := rt.phpxCheckParam(decl, p, i, phpxVariadicCheckArg(arg), scope)
+				if err != nil {
+					return err
+				}
+				phpxVariadicAppend(rest, phpxVariadicCheckedArg(arg, argv))
 			}
 			scope.Set(p.Name, rest)
 			return nil
 		}
 		if i < len(args) {
-			if err := rt.phpxCheckParam(decl, p, i, args[i], scope); err != nil {
+			argv, err := rt.phpxCheckParam(decl, p, i, args[i], scope)
+			if err != nil {
 				return err
 			}
-			scope.Set(p.Name, phpxBindArray(decl, p.Name, args[i]))
+			scope.Set(p.Name, phpxBindArray(decl, p.Name, argv))
 			continue
 		}
 		if p.Default != nil {

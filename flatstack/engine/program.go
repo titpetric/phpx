@@ -209,6 +209,12 @@ type userFuncDef struct {
 	// absent. paramSlots leaves it out: the caller binds it to an array of the
 	// leftover arguments, empty when the caller stops short of it.
 	variadicSlot int
+	// decl is the declaration the frame binds. It answers each parameter's
+	// declared type to the host, which applies php's weak-mode conversion or
+	// raises the TypeError a call php refuses raises. nil when the compiler
+	// built the definition without a declaration, and then every value binds
+	// as it arrived.
+	decl *model.FuncDecl
 }
 
 // closureDef covers a compiled anonymous function and its frame-offset slot numbers.

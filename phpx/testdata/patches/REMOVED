@@ -52,3 +52,10 @@ tests/fixtures/stdlib/json_encode_flags.phpt
 # a return of storage (runner/phpx_value.go), so `$b = $a; sort($b);` leaves $a
 # alone. The copy is counted; php shares the storage until the first write.
 tests/fixtures/runtime/memory_alias.phpt
+
+# param_type_hints.phpt pins that phpscript checks no parameter type on a call
+# and no return type on a return. The fork checks a declared parameter on every
+# call, as php does: phpx/testdata/functions/parameter_coercion.phpt settles the
+# weak-mode conversion and the TypeError against php. A return type stays
+# unchecked, which no fixture claims until the fork checks it.
+tests/fixtures/types/param_type_hints.phpt
