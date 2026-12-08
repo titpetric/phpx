@@ -1,0 +1,79 @@
+# Areas
+
+Every area of the tree, what it holds, and the measure that says whether it works. A follow takes upstream's files verbatim and leaves `phpx/` alone, so this page is the fork's own map of a tree that moves under it. A row whose measure is a command names the command that settles it.
+
+## The runtime
+
+| Area          | Path                  | What it holds                                                  | Measured by                                              |
+|---------------|-----------------------|----------------------------------------------------------------|----------------------------------------------------------|
+| Parser        | `parser/`             | the PHP grammar and the fork's syntax overlays                 | `phpx test --matrix ./tests/...`                          |
+| Model         | `model/`, `modelutil/`| the AST, the class shape, copy on write                        | `go test -tags phpx ./model/ ./modelutil/`                |
+| Runner        | `runner/`             | the interpreter, dispatch, the fork's seams                    | `go test -tags phpx ./runner/`                            |
+| Expressions   | `runner/expr/`        | the evaluation of expressions and assignments                  | `go test -tags phpx ./runner/expr/`                       |
+| Coverage      | `runner/coverage/`    | the statement table and the profile it renders                 | `go test -tags phpx ./runner/coverage/`                   |
+| Flat stack    | `flatstack/`          | the bytecode engine and its fallback rule                      | `go test -tags phpx ./flatstack/...`, [FLATSTACK-WALLS.md](FLATSTACK-WALLS.md) |
+| Formatter     | `formatter/`          | printing a program back                                        | `go test -tags phpx ./formatter/`                         |
+| Linter        | `lint/`               | the rules a program has to satisfy                             | `go test -tags phpx ./lint/`                              |
+| List          | `list/`               | the job target listing                                         | `go test -tags phpx ./list/`                              |
+| Annotations   | `annotations/`        | the source annotations the runtime reads                       | `go test -tags phpx ./annotations/`                       |
+| Command       | `cmd/phpscript/`, `main.go` | the `phpx` command and its subcommands                   | `go test -tags phpx ./cmd/...`                            |
+| Toolchain     | `toolchain/`          | install, test, update and use                                  | `go test -tags phpx ./toolchain/...`                      |
+| Internal      | `internal/`           | `phpval`, `apidoc`, `testutil` and the tables                  | `go test -tags phpx ./internal/...`                       |
+| Telemetry     | `telemetry/`          | spans and the trace a run may emit                             | `go test -tags phpx ./telemetry/`                         |
+| Tests         | `tests/`              | the fixtures and the integration harness                       | `go test -tags phpx ./tests/...`                          |
+
+## The standard library
+
+`stdlib/ps/<area>` binds one PHP extension area and `stdlib/go/<path>` binds one Go package. A binding registers under `Runtime\PS\<Area>` or `Runtime\Go\<Path>`, and the generated reference lists every name.
+
+| Area        | Path                  | PHP surface                                            |
+|-------------|-----------------------|--------------------------------------------------------|
+| `core`      | `stdlib/ps/core/`     | strings, arrays, math, JSON, output                    |
+| `compat`    | `stdlib/ps/compat/`   | `ob_*`, clock and date, `preg_*`                       |
+| `files`     | `stdlib/ps/files/`    | streams, paths, the filesystem                         |
+| `runtime`   | `stdlib/ps/runtime/`  | `phpversion`, `gc_status`, `function_exists`           |
+| `regexp`    | `stdlib/ps/regexp/`   | `preg_*` internals                                     |
+| `crypto`    | `stdlib/ps/crypto/`   | hashes and random bytes                                |
+| `http`      | `stdlib/ps/http/`     | requests, responses, cookies                           |
+| `database`  | `stdlib/ps/database/` | PDO over the drivers it lists                          |
+| `session`   | `stdlib/ps/session/`  | `$_SESSION` and its storage                            |
+| `mail`      | `stdlib/ps/mail/`     | `mail()` and the message shape                         |
+| `time`      | `stdlib/ps/time/`     | `DateTime`, `DateInterval`, `DatePeriod`               |
+| `files`     | `stdlib/ps/files/`    | `fopen`, `stream_*`, `tmpfile`                         |
+| `auth`      | `stdlib/ps/auth/`     | password hashing and verification                      |
+| `pexec`     | `stdlib/ps/pexec/`    | process execution                                      |
+| `info`      | `stdlib/ps/info/`     | `phpinfo` and the ini surface                          |
+| `internals` | `stdlib/ps/internals/`| reflection and the engine's own tables                 |
+| `span`      | `stdlib/ps/span/`     | telemetry spans                                        |
+| `gd`        | `stdlib/ps/gd/`       | images, behind a build tag                             |
+| Go areas    | `stdlib/go/`          | one file per Go package, bound as itself               |
+
+## The fork's own areas
+
+| Area              | Path                       | What it holds                                             |
+|-------------------|----------------------------|-----------------------------------------------------------|
+| Fork bindings     | `stdlib/px/phpx/`          | the classes and functions the fork adds, such as streams  |
+| Prelude           | `runner/phpx_prelude/`     | PHP source the runtime declares before a program runs     |
+| Overlays          | `phpx/testdata/patches/`   | the upstream files a fork change has to edit              |
+| Reversal fixtures | `phpx/testdata/`           | one folder per reversal, settled against php              |
+| Framework shims   | `phpx/testdata/frameworks/`| one composer tree per library, run in phpunit             |
+| Consumer apps     | `phpx/testdata/apps/`      | the five-app measure                                      |
+| Upstream suites   | `phpx/testdata/upstream/`  | a library's own suite under php and phpx                  |
+| PHPUnit measure   | `phpx/testdata/phpunit/`   | nine test files compared between php and phpx             |
+| Migrations        | `migrations/`              | the steps that turn a phpscript clone into phpx           |
+| Follow            | `phpx/scripts/follow.sh`   | the one-way integration from upstream                     |
+| Reports           | `phpx/TESTING.md`, `phpx/MEASUREMENTS.md`, [report.md](testdata/report.md) | the current measure and the walls |
+
+## Sprints
+
+One row per workflow run that changed the tree. Previous and next name the row before and after, and the next run's row is written when it starts. A run that ends without a commit writes no row.
+
+| Sprint                                     | Date       | Head       | Focus                                                                    | Previous              | Next                  |
+|--------------------------------------------|------------|------------|--------------------------------------------------------------------------|-----------------------|-----------------------|
+| <a id="sprint-30"></a>30                   | 2026-12-06 | `884ae2d3` | akaunting's suite runs, quiet magic, private dispatch, `removeChild`     | 29                    | [31](#sprint-31)      |
+| <a id="sprint-31"></a>31                   | 2026-12-07 | `832998bc` | a magic call's named arguments, coverage measured by files               | [30](#sprint-30)      | [32](#sprint-32)      |
+| <a id="sprint-32"></a>32                   | 2026-12-08 | `3bf7d665` | the `php_user_filter` base, follows `9538b36f` and `c3383f8f`            | [31](#sprint-31)      | [33](#sprint-33)      |
+| <a id="sprint-33"></a>33                   | 2026-12-08 | `HEAD`     | the stream filter chain, follow `305488f1`, the compatibility table      | [32](#sprint-32)      | [34](#sprint-34)      |
+| <a id="sprint-34"></a>34                   | planned    |            | the five-app measure at the new tip, `phpx test` over a vendored phpunit | [33](#sprint-33)      |                       |
+
+The next run starts at the row after the last one and updates that row's head and focus. A plan that moves to another run moves to that row, and the row it left says where it went.
