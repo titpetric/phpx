@@ -11,8 +11,10 @@ import (
 	"fmt"
 	"github.com/titpetric/phpx/modelutil"
 	"io"
+	"io/fs"
 	"net"
 	"net/url"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -33,6 +35,7 @@ func init() {
 var phpxStandardConstants = map[string]int64{
 	"EXTR_OVERWRITE": 0, "EXTR_SKIP": 1, "EXTR_PREFIX_SAME": 2, "EXTR_PREFIX_ALL": 3, "EXTR_PREFIX_INVALID": 4,
 	"EXTR_PREFIX_IF_EXISTS": 5, "EXTR_IF_EXISTS": 6, "EXTR_REFS": 256,
+	"HTML_SPECIALCHARS": 0, "HTML_ENTITIES": 1,
 	"IDNA_DEFAULT": 48, "IDNA_ALLOW_UNASSIGNED": 1, "IDNA_USE_STD3_RULES": 2, "IDNA_CHECK_BIDI": 4,
 	"IDNA_CHECK_CONTEXTJ": 8, "IDNA_NONTRANSITIONAL_TO_ASCII": 16, "IDNA_NONTRANSITIONAL_TO_UNICODE": 32,
 	"INTL_IDNA_VARIANT_UTS46": 1, "INTL_IDNA_VARIANT_2003": 0,
@@ -189,6 +192,39 @@ func registerPhpxStandard(rt *runner.Runtime) {
 			return value
 		}
 		return false
+	})
+	// floatval reads a value as a float. php casts a collection to 1 when it
+	// holds anything and 0 when it does not, the same rule the int cast
+	// follows; the float cast the runtime holds answers 0 for both.
+	rt.RegisterFunc("floatval", func(value any) any {
+		if modelutil.IsCollection(value) {
+			if runner.PhpxCast("bool", value).(bool) {
+				return float64(1)
+			}
+			return float64(0)
+		}
+		return runner.PhpxCast("float", value)
+	})
+	// define refuses a name that already holds a value and leaves the first
+	// value in place, as php does; the core binding overwrites it.
+	rt.RegisterFunc("define", func(name string, value any, _ ...any) bool {
+		if _, ok := rt.Const(name); ok {
+			return false
+		}
+		rt.SetConst(name, value)
+		return true
+	})
+	rt.RegisterFunc("dir", func(directory string, _ ...any) any {
+		entries, err := phpxDirEntries(rt, directory)
+		if err != nil {
+			return false
+		}
+		names := make([]string, 0, len(entries)+2)
+		names = append(names, ".", "..")
+		for _, entry := range entries {
+			names = append(names, entry.Name())
+		}
+		return &phpDirectory{Path: directory, names: names}
 	})
 	rt.RegisterFunc("ini_get", func(option string) any {
 		if value, ok := phpxIniGet(option); ok {
@@ -912,7 +948,8 @@ var phpxIniValues = struct {
 	"allow_url_fopen": "1", "memory_limit": "128M", "precision": "14", "serialize_precision": "-1",
 	"default_charset": "UTF-8", "display_errors": "", "error_reporting": "", "max_execution_time": "0",
 	"date.timezone": "UTC", "zend.assertions": "-1", "user_agent": "", "default_socket_timeout": "60",
-	"zend.exception_ignore_args": "1",
+	"zend.exception_ignore_args": "1", "log_errors": "1", "file_uploads": "1",
+	"session.auto_start": "0", "zlib.output_compression": "0", "suhosin.session.encrypt": "0",
 }}
 
 // phpxIniGet answers a setting from the ini table.
@@ -931,3 +968,38 @@ func phpxIniSet(name, value string) (string, bool) {
 	phpxIniValues.values[name] = value
 	return old, ok
 }
+
+// phpxDirEntries reads a listing through the runtime's filesystem, so a fixture
+// or a mounted vendor tree sees its own root.
+func phpxDirEntries(rt *runner.Runtime, directory string) ([]fs.DirEntry, error) {
+	name := rt.ResolvePath(directory)
+	if root := rt.FS(); root != nil {
+		return fs.ReadDir(root, name)
+	}
+	return os.ReadDir(name)
+}
+
+// phpDirectory is the object dir() answers: php's Directory with its path and
+// handle properties and the read, rewind and close methods a caller uses.
+type phpDirectory struct {
+	Path   string
+	Handle any
+	names  []string
+	pos    int
+}
+
+// Read answers the next entry, or false once the listing runs out.
+func (d *phpDirectory) Read() any {
+	if d.pos >= len(d.names) {
+		return false
+	}
+	name := d.names[d.pos]
+	d.pos++
+	return name
+}
+
+// Rewind moves the cursor back to the first entry.
+func (d *phpDirectory) Rewind() { d.pos = 0 }
+
+// Close drops the listing the object holds.
+func (d *phpDirectory) Close() { d.names = nil }
