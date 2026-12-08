@@ -103,7 +103,7 @@ func forgetChain(stream any) {
 }
 
 // filterChain is the ordered filters attached to one stream. Its read side is a
-// filterReader the read bindings consult; a chain with no read filter hands the
+// filterReader the read bindings consult. A chain with no read filter hands the
 // handle to the binding unchanged.
 type filterChain struct {
 	rt      *runner.Runtime
@@ -446,7 +446,7 @@ func (s *filterState) stripTags(p []byte, flush bool) []byte {
 		out = append(out, data[i])
 	}
 	if inTag && !flush {
-		// A tag that has not closed ends where the chunk ends; the next call
+		// A tag that has not closed ends where the chunk ends. The next call
 		// continues it from its opening bracket.
 		s.buf = append(s.buf, data[start:]...)
 	}
@@ -559,7 +559,7 @@ func (s *filterState) applyUser(f *streamFilter, data []byte, closing bool) ([]b
 }
 
 // bucketBrigade is the $in and $out a user filter sees. php calls them filter
-// resources; a script reads them through stream_bucket_make_writeable and
+// resources. A script reads them through stream_bucket_make_writeable and
 // stream_bucket_append.
 type bucketBrigade struct {
 	buckets []*model.Object

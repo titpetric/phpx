@@ -98,7 +98,7 @@ func helperIndex(base, idx any) any {
 		}
 		return text[i : i+1]
 	case map[string]any:
-		// The shape a go binding returns; MapIndex copies every value out.
+		// The shape a go binding returns. MapIndex copies every value out.
 		if key, ok := idx.(string); ok {
 			return b[key]
 		}
