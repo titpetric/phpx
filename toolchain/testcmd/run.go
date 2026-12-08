@@ -120,6 +120,10 @@ func run(ctx context.Context, args, paths []string, found suites, opts Options, 
 
 	fixtures = dropExcluded(fixtures, found)
 
+	// A checkout with a vendored phpunit runs its own suite beside the
+	// fixtures. A tree with neither a fixture nor a runner keeps the error.
+	vendored := vendoredSuitesFor(opts, args)
+
 	mode, err := cacheMode(opts.Cache)
 	if err != nil {
 		return err
@@ -133,7 +137,7 @@ func run(ctx context.Context, args, paths []string, found suites, opts Options, 
 	// An empty selection is a mis-scoped invocation, not a passing run: a
 	// pipeline that points the runner at the wrong directory should fail
 	// and never reports success over nothing.
-	if len(fixtures) == 0 {
+	if len(fixtures) == 0 && len(vendored) == 0 {
 		// The empty report still goes out, the way a failing run's does at the
 		// end of this function: a consumer reading stdout gets well-formed JSON
 		// either way. The error sets the exit code.
@@ -188,10 +192,11 @@ func run(ctx context.Context, args, paths []string, found suites, opts Options, 
 				return err
 			}
 		}
+		vendoredErr := runVendored(ctx, vendored, opts)
 		if failed > 0 {
 			return fmt.Errorf("%d fixture(s) failed", failed)
 		}
-		return nil
+		return vendoredErr
 	}
 
 	var sinks teeResultTable
@@ -339,9 +344,10 @@ func run(ctx context.Context, args, paths []string, found suites, opts Options, 
 		}
 	}
 
+	vendoredErr := runVendored(ctx, vendored, opts)
 	if failedCount > 0 {
 		return fmt.Errorf("%d fixture(s) failed", failedCount)
 	}
 
-	return nil
+	return vendoredErr
 }
