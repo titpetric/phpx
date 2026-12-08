@@ -34,10 +34,11 @@ commit and push, group commits by area, update dependencies with
   trees are 350 of 357.
 - **The five-app measure was re-run at the tip.** The boot, first-request and
   statement columns re-ran on all five, and both urlhub suites re-ran under
-  `--cover`, so the suite statement table is the 2026-12-09 run at `de4b2601`.
-  [TESTING.md](TESTING.md) is rebuilt around one table per app: the five tests,
-  the suite under php and phpx, the statements the suite ran, the first wall,
-  and whether the fork owns it. The list stays capped at five.
+  `--cover` with project-management's, so those rows are the 2026-12-09 run at
+  `de4b2601`; akaunting's and erpsaas's coverage rows stand at the 2026-12-08
+  run. [TESTING.md](TESTING.md) is rebuilt around one table per app: the five
+  tests, the suite under php and phpx, the statements the suite ran, the first
+  wall, and whether the fork owns it. The list stays capped at five.
 - Verified: `go test -tags phpx ./...` passes, the fork's fixtures pass on the
   interpreter, flatstack and php (283 of 283), and the reference regenerates
   under `atkins test:introspection`.
