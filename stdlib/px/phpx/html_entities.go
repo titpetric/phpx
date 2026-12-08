@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/titpetric/phpx/internal/phpval"
+	"github.com/titpetric/phpx/model"
 	"github.com/titpetric/phpx/runner"
 )
 
@@ -229,4 +230,47 @@ func registerHTMLEntities(rt *runner.Runtime) {
 	rt.RegisterFunc("html_entity_decode", func(s string, rest ...any) string {
 		return htmlDecode(s, flagsOf(rest), true)
 	})
+	// get_html_translation_table takes the table and the flags both as
+	// optional, defaulting to HTML_SPECIALCHARS and php's quote set.
+	rt.RegisterFunc("get_html_translation_table", func(rest ...any) *model.Array {
+		var table int64
+		var flagArgs []any
+		if len(rest) > 0 {
+			if rest[0] != nil {
+				table = phpval.Int(rest[0])
+			}
+			flagArgs = rest[1:]
+		}
+		return htmlTranslationTable(table, flagsOf(flagArgs))
+	})
+}
+
+// htmlTranslationTable answers php's table of characters to entities: the five
+// special characters, and for HTML_ENTITIES every named entity the encoder
+// knows.
+func htmlTranslationTable(table int64, flags int64) *model.Array {
+	out := model.NewArray()
+	if flags&entCompat != 0 {
+		out.Set(`"`, "&quot;")
+	}
+	out.Set("&", "&amp;")
+	if flags&entQuotes == entQuotes {
+		if flags&entHTML5 != 0 {
+			out.Set("'", "&apos;")
+		} else {
+			out.Set("'", "&#039;")
+		}
+	}
+	out.Set("<", "&lt;")
+	out.Set(">", "&gt;")
+	if table != 1 {
+		return out
+	}
+	for i, name := range latin1Names {
+		out.Set(string(rune(0xa0+i)), "&"+name+";")
+	}
+	for r, name := range otherNames {
+		out.Set(string(r), "&"+name+";")
+	}
+	return out
 }
