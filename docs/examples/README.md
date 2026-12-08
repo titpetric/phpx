@@ -1,9 +1,12 @@
-name: imagecopyresampled scales a source region into a destination region
-description: >
-  It takes the destination point first, then the source point, then the two
-  sizes, and interpolates between them. A crop is the same call with a source
-  rectangle smaller than the image.
----
+# Examples
+
+The test fixtures dropped these examples because they peg the CPU. Their context stays here.
+
+## Image resampling (gd)
+
+The test snippet demonstrates usage of the PHP gd bindings to load and resize images.
+
+```php
 <?php
 
 $src = imagecreatefromjpeg("testdata/landscape.jpg");
@@ -17,7 +20,7 @@ $crop = imagecreatetruecolor(120, 80);
 var_dump(imagecopyresampled($crop, $src, 0, 0, 20, 0, 120, 80, 600, 400));
 echo imagesx($crop), "x", imagesy($crop), "\n";
 
-// The top left of the fixtures is a solid red marker, so a crop that starts
+// The top left of the source is a solid red marker, so a crop that starts
 // at the origin keeps it and one that starts past it does not.
 $corner = imagecreatetruecolor(20, 20);
 imagecopyresampled($corner, $src, 0, 0, 0, 0, 20, 20, 40, 40);
@@ -31,11 +34,8 @@ echo $parts['red'] > 200 && $parts['green'] < 80 ? "marker-kept\n" : "marker-los
 
 // A degenerate rectangle copies nothing and answers true.
 var_dump(imagecopyresampled($half, $src, 0, 0, 0, 0, 0, 200, 640, 400));
----
-bool(true)
-320x200
-bool(true)
-120x80
-marker-kept
-marker-lost
-bool(true)
+```
+
+# Summary
+
+The examples stay because PHP applications commonly process images.

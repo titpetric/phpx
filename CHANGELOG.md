@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-08 - upstream 9538b36f
+
+- follow `9538b36f`, 139 commits ahead of the last one
+- `migrations/run.sh` wrote the generated tree again, 10 files dropped
+- **The fixture cache skips flat precompilation.** Upstream `1ea0c66c` drops
+  the `Exprs` cache from `worker.includeFor` and the `Precompiler`, so the
+  interpreter cache no longer builds flat expressions on first use. This is
+  upstream's test harness, and the follow takes it verbatim.
+- **The GD resample fixture leaves the tree.** Upstream `9538b36f` moves
+  `tests/fixtures/gd/resample.phpt` to `docs/examples/README.md`: GD stays out
+  of scope, and a fixture that only passes with the extension enabled settles
+  nothing about the fork.
+- **The generated reference was rewritten.** `scripts/list-apis --index`, the
+  implemented-apis table, the reference README and `bin/phpx info` regenerate
+  against upstream's `internal/apidoc`, which shrank `godoc.json` by about a
+  thousand lines.
+- **Dependencies reset to upstream's go.mod.** The follow lands upstream's
+  versions; `go get -u ./...` and `go mod tidy` re-apply the upgrade in the
+  chore commit that follows.
+
 ## 2026-12-08 - upstream aa7068ad, sealed coverage, and ??= on ArrayAccess
 
 - follow `aa7068ad`, 137 commits ahead of the last one
