@@ -12,13 +12,24 @@
   dispatch is not. `go test -tags phpx ./runner/` covers it.
 - **The output buffers' reuse was already the fork's.** Upstream `c24382f3`
   moves `ob_*` levels from `strings.Builder` to `bytes.Buffer` with a free
-  list; the fork's overlay has that shape and a cap on the retained levels
+  list. The fork's overlay has that shape and a cap on the retained levels
   and bytes, so the follow dropped nothing but the upstream test. The fork's
   `TestBuffersReuseAfterDiscard` now checks the string a closed level
   answered is unchanged when the next level reuses its buffer.
 - **The generated reference was rewritten.** `scripts/list-apis --index`, the
   implemented-apis table, the reference README and `bin/phpx info` regenerate
   against upstream's `internal/apidoc` and the fork's bindings.
+- **README answers "Is my application compatible?" first.** The five consumer
+  apps, the twenty library snippets and the tested surface sit in tables
+  above the fork's goals, with the source of each and the report that settles
+  it. The test-suite table carries this run's counts.
+- **Areas and sprints have a page.** [phpx/AREAS.md](phpx/AREAS.md) lists every
+  area of the tree with the command that measures it, and one row per sprint
+  with the row before and the row after.
+- previous: sprint 32 (`3bf7d665`). next: sprint 34, the five-app measure at
+  this tip and `phpx test` over a vendored phpunit. `go test -tags phpx ./...`
+  passes. `toolchain/testcmd.TestRunFixtureTime` is timing-based and fails
+  when the machine carries another suite at the same time.
 
 ## 2026-12-08 - upstream c3383f8f
 
@@ -42,14 +53,14 @@
   against upstream's `internal/apidoc`, which shrank `godoc.json` by about a
   thousand lines.
 - **Dependencies reset to upstream's go.mod.** The follow lands upstream's
-  versions; `go get -u ./...` and `go mod tidy` re-apply the upgrade in the
+  versions. `go get -u ./...` and `go mod tidy` re-apply the upgrade in the
   chore commit that follows.
 - **The overlay tree runs clean.** `instanceof_namespace.phpt` requires
   `instanceofns/lib.php`, and the overlay mirror did not carry that support
   file, so `./phpx/testdata/...` reported one failure. The support file joins
   `phpx/testdata/patches/tests/fixtures/namespaces/instanceofns/`, and the
   whole fork tree is now 271 of 271 on all three columns. The pipeline skips
-  `patches/` and was already clean; this makes the manual whole-tree run agree.
+  `patches/` and was already clean. This makes the manual whole-tree run agree.
 - **A stream filter runs on the stream it is appended to.** `stream_filter_append`
   was undefined, so relaticle's bootstrap stopped at Pao's capture filter. The
   binding now keeps a chain of filters beside the stream handle and the
@@ -58,7 +69,7 @@
   reach the stream and a read runs it after they leave. The built-ins are
   `string.toupper`, `string.tolower`, `string.rot13`, `string.strip_tags` and
   `convert.base64-encode`/`convert.base64-decode` with `line-length` and
-  `line-break-chars`; a registered class is built without its constructor,
+  `line-break-chars`. A registered class is built without its constructor,
   given `filtername`, `params` and `stream`, and called through `onCreate`,
   `filter` and `onClose`, with `stream_bucket_make_writeable`,
   `stream_bucket_append`, `stream_bucket_prepend` and `stream_bucket_new`
@@ -67,7 +78,7 @@
   `phpx/testdata/streams/stream_filters_test.php` and
   `phpx/testdata/streams/user_filter_test.php`, whose expected output is php
   8.4's. relaticle's suite now starts Pest and stops on Pest Browser's
-  `socket_create_listen()`, an extension out of scope; behind it sits Pest's
+  `socket_create_listen()`, an extension out of scope. Behind it sits Pest's
   `eval`. Limit: `fgetcsv` and `fscanf` do not read through a filter, and the
   zlib, iconv, quoted-printable and dechunk families are not built.
 - **A stream filter class extends `php_user_filter`.** The class an app's
@@ -98,7 +109,7 @@
 - **The generated reference was rewritten.** `scripts/list-apis --index`,
   `implemented-apis.md` and `docs/reference/README.md` regenerate against
   upstream's new `stdlib/go/bindings/net-http-serve.go` and the server
-  handler split; `scripts/list-apis.TestIndex` was the one test the follow's
+  handler split. `scripts/list-apis.TestIndex` was the one test the follow's
   first pass failed.
 - **Upstream's work.** The go runtime's HTTP server is a separate binding
   (`net-http-serve.go`, `testdata/goserver/handlers.go`), the test tree reads
@@ -129,7 +140,7 @@
   a named argument the target did not declare. Livewire's trait lifecycle hook
   spreads `['view' => ..., 'data' => ...]` into
   `wrap($component)->$method(...)`, which reaches the component through
-  `__call`; urlhub's user-overview dashboard raised `Unknown named parameter
+  `__call`. urlhub's user-overview dashboard raised `Unknown named parameter
   $view` on two `DashboardPageTest` cases. `runner/phpx_magiccall.go` now builds
   the argument array with each name as its key. Settled by
   `phpx/testdata/classes/magic_call_named_args.phpt` against php 8.4.
@@ -137,7 +148,7 @@
   `phpx/testdata/apps/stmts.py` counts the `app/` files a run hit and loaded
   against every `app/` file on disk, so `boot.sh` and `cover.sh` print a second
   denominator. The statement percentage divides by the files a run loaded, which
-  flatters a suite that stops early; the file count divides by the app.
+  flatters a suite that stops early. The file count divides by the app.
 - **Measurements.** urlhub's `tests/Feature` tree passes 175 of 191 with 3
   failures and 13 errors, where it passed 173 with 5 failures and 13 errors.
   Its `tests/Unit` tree passes 139 of 166 with 4 errors, from 137 with 6: the
@@ -147,7 +158,7 @@
   [phpx/TESTING.md](phpx/TESTING.md): urlhub's Feature tree reaches 49 of 52
   files, akaunting's `ItemsTest` 209 of 1,086, project-management's suite 21 of
   151.
-- **Gates.** `go test -tags phpx ./...` passes; 269 of 270 fixtures pass on all
+- **Gates.** `go test -tags phpx ./...` passes. 269 of 270 fixtures pass on all
   three runtimes, the one failure the known missing support file under
   `testdata/patches/tests/fixtures/namespaces`.
 
