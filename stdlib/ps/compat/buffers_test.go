@@ -97,8 +97,9 @@ func TestBuffersReuseAfterDiscard(t *testing.T) {
 	b.push()
 	rt.Output().Write([]byte("captured"))
 	used := b.stack[0]
-	if !b.end(false) {
-		t.Fatal("end(false) = false with a level open")
+	kept, ok := b.pop(false)
+	if !ok || kept != "captured" {
+		t.Fatalf("pop(false) = %q, %v, want %q, true", kept, ok, "captured")
 	}
 	if len(b.free) != 1 {
 		t.Fatalf("the free list holds %d buffers, want 1", len(b.free))
@@ -110,6 +111,13 @@ func TestBuffersReuseAfterDiscard(t *testing.T) {
 	}
 	if got := b.level(); got != 1 {
 		t.Errorf("level() = %d, want 1", got)
+	}
+	rt.Output().Write([]byte("second"))
+	if got, ok := b.pop(false); !ok || got != "second" {
+		t.Errorf("the reused buffer answers %q, %v, want %q, true", got, ok, "second")
+	}
+	if kept != "captured" {
+		t.Error("reusing the buffer changed the string the first level answered")
 	}
 }
 

@@ -4,6 +4,21 @@
 
 - follow `305488f1`, 146 commits ahead of the last one
 - `migrations/run.sh` wrote the generated tree again, 9 files dropped
+- **Upstream's map index answers without reflection.** Upstream `15de160e`
+  adds a `map[string]any` and `[]any` fast path to `runner/helpers.go`, which
+  is an overlaid file: the migration copies the fork's copy over upstream's,
+  so the follow would have dropped it. The overlay carries the two cases
+  ahead of its reflect branch, where the behavior is the same and the
+  dispatch is not. `go test -tags phpx ./runner/` covers it.
+- **The output buffers' reuse was already the fork's.** Upstream `c24382f3`
+  moves `ob_*` levels from `strings.Builder` to `bytes.Buffer` with a free
+  list; the fork's overlay has that shape and a cap on the retained levels
+  and bytes, so the follow dropped nothing but the upstream test. The fork's
+  `TestBuffersReuseAfterDiscard` now checks the string a closed level
+  answered is unchanged when the next level reuses its buffer.
+- **The generated reference was rewritten.** `scripts/list-apis --index`, the
+  implemented-apis table, the reference README and `bin/phpx info` regenerate
+  against upstream's `internal/apidoc` and the fork's bindings.
 
 ## 2026-12-08 - upstream c3383f8f
 
