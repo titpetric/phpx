@@ -5,6 +5,43 @@ migration steps are in the root [CHANGELOG.md](../../CHANGELOG.md); the measure
 each entry cites is in [TESTING.md](TESTING.md), and the areas and sprints are in
 [AREAS.md](AREAS.md).
 
+## 2026-12-09 - sprint 39
+
+Standing request: pick up maintenance and implementation work for the fork.
+Keep a list of project integrations and the internal and external surface the
+tree tests, refreshed from the repository and never stale. Answer "Is my
+application compatible?" in the root README with a table of frameworks and
+example apps whose sources are linked. Log requests and work in this file.
+Keep every area and one sprint row with previous and next. Work on `main`,
+commit and push, group commits by area, update dependencies with
+`go get -u ./...`, and benchmark the interpreter and the bytecode engine.
+
+- **Two dates of a script subclass compare by the moment they name.** php
+  orders two instances of a class that extends a date class by the host value,
+  not by their property tables. phpx compared the tables, so Carbon's
+  `CarbonPeriod` iterated in creation order and urlhub's three chart components
+  read a zero or a null where php counted the visit: 21 of the tree's failures.
+  `internal/phpval/phpx_compare.go` resolves either side through a runner hook,
+  `PhpxObjectHost`, the way a stream handle already answers its id;
+  `runner/phpx_object_host.go` installs it. Settled by
+  [date_subclass_compare.phpt](../../testdata/classes/date_subclass_compare.phpt),
+  whose expected output is php 8.4's.
+- **urlhub's Unit tree moved to 161 of 166.** From 140 of 166, and the 21 chart
+  failures cleared with no assertion changed. The three errors left are two
+  intl formatters and a visit count, and the two failures are one month-chart
+  unique-visitor case and a keyword-space helper. The Feature tree moves to 189
+  of 191 (intl and GD; the password-reset-token test passes now), so the two
+  trees are 350 of 357.
+- **The five-app measure was re-run at the tip.** The boot, first-request and
+  statement columns re-ran on all five, and both urlhub suites re-ran under
+  `--cover`, so the suite statement table is the 2026-12-09 run at `de4b2601`.
+  [TESTING.md](TESTING.md) is rebuilt around one table per app: the five tests,
+  the suite under php and phpx, the statements the suite ran, the first wall,
+  and whether the fork owns it. The list stays capped at five.
+- Verified: `go test -tags phpx ./...` passes, the fork's fixtures pass on the
+  interpreter, flatstack and php (283 of 283), and the reference regenerates
+  under `atkins test:introspection`.
+
 ## 2026-12-09 - sprint 38
 
 Standing request: pick up maintenance and implementation work for the fork.
