@@ -1210,6 +1210,10 @@
     },
     "github.com/titpetric/phpx/stdlib/px/phpx.DOMDocument": {
       "fields": {
+        "DocumentURI": [
+          "DocumentURI is writable, as php's DOMDocument property is; phpunit's",
+          "XML loader names the file it parses this way. It reads NULL until set."
+        ],
         "PreserveWhiteSpace": [
           "The flags a caller writes before or after a parse. The binding keeps",
           "them as fields so php's `$document-\u003epreserveWhiteSpace = false` is a",
@@ -1267,6 +1271,11 @@
           ],
           "params": [
             "name"
+          ]
+        },
+        "HasChildNodes": {
+          "comment": [
+            "has_child_nodes reports whether the document holds a child node."
           ]
         },
         "Load": {
@@ -1352,6 +1361,12 @@
           "params": [
             "unused1",
             "unused2"
+          ]
+        },
+        "XInclude": {
+          "comment": [
+            "x_include answers 0, the substitution count of a document that includes",
+            "nothing; the parse never reads an include."
           ]
         }
       }

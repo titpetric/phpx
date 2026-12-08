@@ -3455,6 +3455,14 @@ function getopt(string $short, mixed $long, &$rest): mixed
 ### Runtime\PX\HTMLEntities
 
 ```php
+/**
+ * get_html_translation_table takes the table and the flags both as
+ * optional, defaulting to HTML_SPECIALCHARS and php's quote set.
+ */
+function get_html_translation_table(mixed ...$rest): array
+```
+
+```php
 function html_entity_decode(string $s, mixed ...$rest): string
 ```
 
@@ -4301,11 +4309,24 @@ function chop(mixed ...$args): mixed
 ```
 
 ```php
+function dir(string $directory, mixed ...$unused): mixed
+```
+
+```php
 function doubleval(mixed ...$args): mixed
 ```
 
 ```php
 function extract(mixed $array, mixed ...$rest): int
+```
+
+```php
+/**
+ * floatval reads a value as a float. php casts a collection to 1 when it
+ * holds anything and 0 when it does not, the same rule the int cast
+ * follows; the float cast the runtime holds answers 0 for both.
+ */
+function floatval(mixed $value): mixed
 ```
 
 ```php
@@ -4759,6 +4780,8 @@ class DOMComment
 
     public function has_attribute(string $string): bool {}
 
+    public function has_child_nodes(): bool {}
+
     public function remove_child(mixed $value2): mixed {}
 
     public function set_attribute(string $string1, string $string2): mixed {}
@@ -4803,6 +4826,9 @@ class DOMDocument
     // get_elements_by_tag_name answers every element of that name below the document.
     public function get_elements_by_tag_name(string $name): mixed {}
 
+    // has_child_nodes reports whether the document holds a child node.
+    public function has_child_nodes(): bool {}
+
     // load reads and parses the XML file php names.
     public function load(string $filename, int ...$unused): bool {}
 
@@ -4842,6 +4868,12 @@ class DOMDocument
 
     // schema_validate_source answers true, as SchemaValidate does.
     public function schema_validate_source(string $unused1, int ...$unused2): bool {}
+
+    /**
+     * x_include answers 0, the substitution count of a document that includes
+     * nothing; the parse never reads an include.
+     */
+    public function x_include(): int {}
 }
 ```
 
@@ -4865,6 +4897,8 @@ class DOMElement
     public function get_elements_by_tag_name(string $string): object {}
 
     public function has_attribute(string $string): bool {}
+
+    public function has_child_nodes(): bool {}
 
     public function remove_child(mixed $value2): mixed {}
 
@@ -4892,6 +4926,8 @@ class DOMText
     public function get_elements_by_tag_name(string $string): object {}
 
     public function has_attribute(string $string): bool {}
+
+    public function has_child_nodes(): bool {}
 
     public function remove_child(mixed $value2): mixed {}
 
