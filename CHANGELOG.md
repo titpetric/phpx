@@ -25,6 +25,17 @@
   `phpx/testdata/patches/tests/fixtures/namespaces/instanceofns/`, and the
   whole fork tree is now 271 of 271 on all three columns. The pipeline skips
   `patches/` and was already clean; this makes the manual whole-tree run agree.
+- **A stream filter class extends `php_user_filter`.** The class an app's
+  stream filter extends was not declared, so `class F extends php_user_filter`
+  raised `parent class php_user_filter not found` at hoist. A prelude,
+  `runner/phpx_prelude/streams.php`, now declares php's base with its three
+  properties and a `filter()` a subclass may narrow with a return type, and
+  `runner/phpx_prelude.go` registers it, so the class loads on the autoload
+  `extends` starts. Settled by `phpx/testdata/streams/php_user_filter_test.php`,
+  whose expected output is php 8.4's. This clears relaticle's bootstrap. The
+  next wall is Pao's `stream_filter_append()`, and behind it Pest's `eval`,
+  which stays out of scope. Limit: appending a filter is not bound, so no
+  stream runs through the base.
 
 ## 2026-12-08 - upstream aa7068ad, sealed coverage, and ??= on ArrayAccess
 

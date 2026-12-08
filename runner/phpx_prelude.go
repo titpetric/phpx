@@ -15,6 +15,9 @@ var phpxSPLSource string
 //go:embed phpx_prelude/random.php
 var phpxRandomSource string
 
+//go:embed phpx_prelude/streams.php
+var phpxStreamsSource string
+
 // phpxPreludeFile is one embedded file of classes, declared together the first
 // time a script names one of them. A class of the standard library is reached
 // by name and declares nothing in the script that uses it.
@@ -41,6 +44,10 @@ var phpxPreludes = []phpxPreludeFile{
 			"random\\engine\\mt19937": true, "random\\engine\\xoshiro256starstar": true,
 			"random\\engine\\pcgoneseq128xslrr64": true,
 		},
+	},
+	{
+		name: "phpx:streams.php", source: phpxStreamsSource, sentry: "php_user_filter",
+		classes: map[string]bool{"php_user_filter": true},
 	},
 	{
 		name: "phpx:spl.php", source: phpxSPLSource, sentry: "ArrayObject",
