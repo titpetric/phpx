@@ -44,7 +44,7 @@ Each row is a phpunit shim under [phpx/testdata/frameworks/](phpx/testdata/frame
 
 | Surface            | What runs under phpx                                                            | Evidence                                                    |
 |--------------------|---------------------------------------------------------------------------------|-------------------------------------------------------------|
-| PHPUnit            | suites 9.5, 10.5 and 13.4 from a vendor tree                                    | [phpx/TESTING.md](phpx/TESTING.md), [phpunit/compare.sh](phpx/testdata/phpunit/compare.sh) |
+| PHPUnit            | suites 9.5, 10.5 and 13.4 from a vendor tree; `phpx test` runs the vendored entry | [phpx/TESTING.md](phpx/TESTING.md), [phpunit/compare.sh](phpx/testdata/phpunit/compare.sh) |
 | Composer           | the generated autoloader, `platform_check.php`, a mounted vendor tree           | [phpx/testdata/frameworks/](phpx/testdata/frameworks/), `rt.Vendor` |
 | Laravel, Filament  | five applications, parse, class load, boot, first request and own suite         | [phpx/TESTING.md](phpx/TESTING.md)                          |
 | Streams            | `string.*` filters, base64, a registered `php_user_filter` class                | [phpx/testdata/streams/](phpx/testdata/streams/)            |
