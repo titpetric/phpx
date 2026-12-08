@@ -1,0 +1,23 @@
+bool(true)
+bool(true)
+string(13) "stream filter"
+int(4)
+int(4)
+bool(true)
+string(8) "one
+two
+"
+Array
+(
+    [0] => create capture {"tag":"x"}
+    [1] => filter open stream=stream
+    [2] => bucket userfilter.bucket 4
+    [3] => one
+
+    [4] => filter open stream=stream
+    [5] => bucket userfilter.bucket 4
+    [6] => two
+
+    [7] => filter closing stream=stream
+    [8] => close
+)

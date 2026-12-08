@@ -1,0 +1,15 @@
+bool(true)
+string(13) "stream filter"
+int(13)
+string(13) "HELLO FILTER
+"
+string(6) "HELLO
+"
+string(5) "WORLD"
+string(1) "
+"
+bool(true)
+string(17) "YWJjZGVm|Z2hpag=="
+bool(true)
+bool(true)
+string(26) "YWJjZGVm|Z2hpamts|bW5vcA=="
