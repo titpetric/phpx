@@ -30,6 +30,26 @@
   `phpx/testdata/patches/tests/fixtures/namespaces/instanceofns/`, and the
   whole fork tree is now 271 of 271 on all three columns. The pipeline skips
   `patches/` and was already clean; this makes the manual whole-tree run agree.
+- **A stream filter runs on the stream it is appended to.** `stream_filter_append`
+  was undefined, so relaticle's bootstrap stopped at Pao's capture filter. The
+  binding now keeps a chain of filters beside the stream handle and the
+  `fwrite`, `fread`, `fgets`, `stream_get_contents` and `feof` bindings consult
+  it, so a write through a filtered handle runs the filter before the bytes
+  reach the stream and a read runs it after they leave. The built-ins are
+  `string.toupper`, `string.tolower`, `string.rot13`, `string.strip_tags` and
+  `convert.base64-encode`/`convert.base64-decode` with `line-length` and
+  `line-break-chars`; a registered class is built without its constructor,
+  given `filtername`, `params` and `stream`, and called through `onCreate`,
+  `filter` and `onClose`, with `stream_bucket_make_writeable`,
+  `stream_bucket_append`, `stream_bucket_prepend` and `stream_bucket_new`
+  carrying its buckets. `stream_filter_prepend` and `stream_filter_remove` are
+  bound too, and the remove flushes the tail. Settled by
+  `phpx/testdata/streams/stream_filters_test.php` and
+  `phpx/testdata/streams/user_filter_test.php`, whose expected output is php
+  8.4's. relaticle's suite now starts Pest and stops on Pest Browser's
+  `socket_create_listen()`, an extension out of scope; behind it sits Pest's
+  `eval`. Limit: `fgetcsv` and `fscanf` do not read through a filter, and the
+  zlib, iconv, quoted-printable and dechunk families are not built.
 - **A stream filter class extends `php_user_filter`.** The class an app's
   stream filter extends was not declared, so `class F extends php_user_filter`
   raised `parent class php_user_filter not found` at hoist. A prelude,
