@@ -101,6 +101,12 @@ func (rt *Runtime) phpxDescribeTrait(td *model.TraitDecl) *model.Array {
 		methods.Set(m.Name, phpxMethodInfo(m, td.Name, false))
 	}
 	props := model.NewArray()
+	for _, f := range td.Fields {
+		props.Set(f.Name, rt.phpxPropInfo(td.Name, f, false))
+	}
+	for _, f := range td.Statics {
+		props.Set(f.Name, rt.phpxPropInfo(td.Name, f, true))
+	}
 	consts := model.NewArray()
 	for _, f := range td.Consts {
 		consts.Set(f.Name, f.Name)

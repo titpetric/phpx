@@ -458,6 +458,14 @@ func (rt *Runtime) PhpxParamDefault(class, method string, index int) (any, error
 					fd = m
 				}
 			}
+		} else if td := rt.phpxFindTrait(name); td != nil {
+			// A trait's method answers a ReflectionMethod too, and a mock
+			// generator reads its parameter defaults from the declaration.
+			for _, m := range td.Methods {
+				if strings.EqualFold(m.Name, method) {
+					fd = m
+				}
+			}
 		} else {
 			return nil, fmt.Errorf("Class \"%s\" does not exist", class)
 		}
@@ -475,6 +483,18 @@ func (rt *Runtime) PhpxPropDefault(class, name string) (any, error) {
 	trimmed := strings.TrimPrefix(class, "\\")
 	c, ok := rt.lookupClass(trimmed)
 	if !ok {
+		// A trait declares properties too, and a mock of a class that uses it
+		// reads their defaults through the trait's own ReflectionClass.
+		if td := rt.phpxFindTrait(trimmed); td != nil {
+			for _, list := range [][]model.Field{td.Fields, td.Statics} {
+				for _, f := range list {
+					if strings.EqualFold(f.Name, name) && f.Default != nil {
+						return rt.Eval(f.Default, rt.newScope())
+					}
+				}
+			}
+			return nil, nil
+		}
 		return nil, fmt.Errorf("Class \"%s\" does not exist", class)
 	}
 	cd := phpxDeclOf(c)

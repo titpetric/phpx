@@ -162,7 +162,7 @@ class ReflectionMethod extends ReflectionFunctionAbstract {
     const IS_ABSTRACT = 64;
     const IS_FINAL = 32;
     public string $class = '';
-    public function __construct($objectOrMethod, $method = null) {
+    public function __construct($objectOrMethod, ?string $method = null) {
         if ($method === null && is_string($objectOrMethod) && strpos($objectOrMethod, '::') !== false) {
             [$objectOrMethod, $method] = explode('::', $objectOrMethod, 2);
         }
@@ -243,7 +243,7 @@ class ReflectionProperty {
     public string $name = '';
     public string $class = '';
     private $info;
-    public function __construct($class, $property) {
+    public function __construct($class, string $property) {
         $cls = __phpx_class_info($class);
         if (is_object($class) && ($cls === false || !isset($cls['props'][$property])) && array_key_exists($property, get_object_vars($class))) {
             // A property the object grew at run time is public, untyped and undeclared.
@@ -382,11 +382,11 @@ class ReflectionClass {
         foreach ($this->getTraitNames() as $t) { $out[$t] = new ReflectionClass($t); }
         return $out;
     }
-    public function hasMethod($name) {
+    public function hasMethod(string $name) {
         foreach ($this->info['methods'] as $m) { if (strtolower($m['name']) === strtolower($name)) { return true; } }
         return false;
     }
-    public function getMethod($name) { return new ReflectionMethod($this->name, $name); }
+    public function getMethod(string $name) { return new ReflectionMethod($this->name, $name); }
     public function getMethods($filter = null) {
         $out = [];
         foreach ($this->info['methods'] as $m) {
@@ -396,8 +396,8 @@ class ReflectionClass {
         return $out;
     }
     public function getConstructor() { return $this->hasMethod('__construct') ? new ReflectionMethod($this->name, '__construct') : null; }
-    public function hasProperty($name) { return isset($this->info['props'][$name]); }
-    public function getProperty($name) { return new ReflectionProperty($this->name, $name); }
+    public function hasProperty(string $name) { return isset($this->info['props'][$name]); }
+    public function getProperty(string $name) { return new ReflectionProperty($this->name, $name); }
     public function getProperties($filter = null) {
         $out = [];
         foreach ($this->info['props'] as $n => $p) {
@@ -407,21 +407,31 @@ class ReflectionClass {
         return $out;
     }
     public function getDefaultProperties() {
+        // php lists the static properties first, then the instance ones, and
+        // an untyped property with no default answers null where a typed one
+        // without a default is left out.
         $out = [];
-        foreach ($this->info['props'] as $n => $p) {
-            if (!empty($p['hasDefault'])) { $out[$n] = __phpx_prop_default($this->name, $n); }
+        foreach ([true, false] as $isStatic) {
+            foreach ($this->info['props'] as $n => $p) {
+                if (($p['static'] === true) !== $isStatic) { continue; }
+                if (!empty($p['hasDefault'])) {
+                    $out[$n] = __phpx_prop_default($this->name, $n);
+                } elseif ($p['type'] === null && empty($p['readonly'])) {
+                    $out[$n] = null;
+                }
+            }
         }
         return $out;
     }
-    public function getStaticPropertyValue($name, $default = null) { return __phpx_static_prop($this->name, $name); }
-    public function setStaticPropertyValue($name, $value) { __phpx_static_prop($this->name, $name, $value, true); }
-    public function hasConstant($name) { return isset($this->info['consts'][$name]); }
+    public function getStaticPropertyValue(string $name, $default = null) { return __phpx_static_prop($this->name, $name); }
+    public function setStaticPropertyValue(string $name, $value) { __phpx_static_prop($this->name, $name, $value, true); }
+    public function hasConstant(string $name) { return isset($this->info['consts'][$name]); }
     public function getConstants($filter = null) {
         $out = [];
         foreach ($this->info['consts'] as $n => $_) { $out[$n] = constant($this->name . '::' . $n); }
         return $out;
     }
-    public function getConstant($name) { return isset($this->info['consts'][$name]) ? constant($this->name . '::' . $name) : false; }
+    public function getConstant(string $name) { return isset($this->info['consts'][$name]) ? constant($this->name . '::' . $name) : false; }
     public function newInstance(...$args) { $n = $this->name; return new $n(...$args); }
     public function newInstanceArgs(array $args = []) { $n = $this->name; return new $n(...$args); }
     public function newInstanceWithoutConstructor() { return __phpx_new_noctor($this->name); }
