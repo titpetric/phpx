@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-08 - upstream aa7068ad, sealed coverage and the go server
+
+- follow `aa7068ad`, 137 commits ahead of the last one
+- `migrations/run.sh` wrote the generated tree again, 0 files dropped
+- **The coverage overlay carries upstream's `Seal`.** Upstream `aa7068ad`
+  added `sealed []Block` and `Collector.Seal()` to
+  `runner/coverage/coverage.go`, which folds the marks into blocks and
+  releases the statement table so a fixture can drop its program after the
+  last run. The fork's overlay of that file is its own optimized fold, so the
+  follow's verbatim copy dropped the new method and `tests/fixture_run.go`
+  stopped compiling. The overlay now has the sealed field, `Blocks()` reads it
+  first, and the fork's sort-fold body sits in `blocks()` behind `Seal()`. The
+  fork's pointer cache and one-allocation registration stay.
+- **The generated reference was rewritten.** `scripts/list-apis --index`,
+  `implemented-apis.md` and `docs/reference/README.md` regenerate against
+  upstream's new `stdlib/go/bindings/net-http-serve.go` and the server
+  handler split; `scripts/list-apis.TestIndex` was the one test the follow's
+  first pass failed.
+- **Upstream's work.** The go runtime's HTTP server is a separate binding
+  (`net-http-serve.go`, `testdata/goserver/handlers.go`), the test tree reads
+  every package through its exported surface, and `tests/goruntime_bench_test.go`
+  joins the suite.
+
 ## 2026-12-07 - a magic call's named arguments, and app coverage by files
 
 - **A magic call receives named arguments as keys of `$arguments`.** php's
