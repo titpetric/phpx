@@ -1,6 +1,7 @@
 package coverage_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -97,6 +98,34 @@ func TestCollector(t *testing.T) {
 	empty := collect(t, "app.php", collectorSource, 0)
 	if got := coverage.Percent(coverage.Columns(empty.Blocks(), func(string) []string { return nil })); got != 0 {
 		t.Errorf("uncovered percent = %v, want 0", got)
+	}
+}
+
+// TestCollector_Seal covers the fold a fixture runs once its program is
+// dropped: the sealed blocks answer what the table answered, a hit after the
+// fold changes nothing, and a second Seal keeps the first answer.
+func TestCollector_Seal(t *testing.T) {
+	t.Parallel()
+	c := collect(t, "app.php", collectorSource, 1)
+	before := c.Blocks()
+	c.Seal()
+	sealed := c.Blocks()
+	if !slices.Equal(before, sealed) {
+		t.Errorf("Blocks() after Seal = %+v, want %+v", sealed, before)
+	}
+	program, err := parser.Parse(collectorSource)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	for statement := range program.SourceSpans {
+		c.Hit(statement)
+	}
+	if got := c.Blocks(); !slices.Equal(got, sealed) {
+		t.Errorf("a hit after Seal changed the blocks: %+v, want %+v", got, sealed)
+	}
+	c.Seal()
+	if got := c.Blocks(); !slices.Equal(got, sealed) {
+		t.Errorf("a second Seal changed the blocks: %+v, want %+v", got, sealed)
 	}
 }
 
