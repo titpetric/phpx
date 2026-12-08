@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	flatvm "github.com/titpetric/phpx/flatstack/engine"
 	"github.com/titpetric/phpx/internal/phpval"
 	"github.com/titpetric/phpx/model"
 	"github.com/titpetric/phpx/runner/coverage"
@@ -327,6 +328,10 @@ type Runtime struct {
 	// with SetCoverage. Nil means off, which is the only cost the common path
 	// pays for it.
 	coverage *coverage.Collector
+	// coveredPrograms holds the programs a covered flat run counted. Shutdown
+	// runs after the VM returns. The runtime reads their counters at the end
+	// of Run.
+	coveredPrograms []*flatvm.Program
 
 	// preludeDone records that the runtime included Options.Include and it
 	// installs the declarations that file holds once and redeclares none.
