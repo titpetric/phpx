@@ -2,8 +2,24 @@
 
 ## 2026-12-08 - upstream 24f314a1
 
-- follow `24f314a1`, 148 commits ahead of the last one
+- follow `24f314a1`, two commits after `305488f1`
 - `migrations/run.sh` wrote the generated tree again, 9 files dropped
+- **A served request releases its context when it ends.** Upstream `72b92a71`
+  adds `runner/context_state.go` and the save and restore pair around a
+  served program, and `stdlib/ps/http/tracker.go` drops its context. Neither
+  file is overlaid, so the follow takes both verbatim.
+- **The bench sweep refuses a box without free memory.** Upstream `24f314a1`
+  adds the guard to `scripts/bench-http.sh`, another file the fork does not
+  overlay.
+- **The reference was regenerated under `-tags phpx`.** The follow lands
+  upstream's generated `docs/reference/` and `godoc.json`, which carry no
+  fork registration; `atkins test:introspection` restores the 776 functions,
+  `version_compare()` among them.
+- **`phpx test` runs a vendored phpunit.** Commit `41b8246b`: a directory
+  argument that holds `vendor/bin/phpunit`, or `vendor/bin/pest` when phpunit
+  is absent, runs the entry through the same interpreter from the tree's own
+  directory. `cd phpx/testdata/phpunit && phpx test .` reports the same 60
+  tests and 173 assertions `phpx run vendor/bin/phpunit` does.
 
 ## 2026-12-08 - upstream 305488f1
 

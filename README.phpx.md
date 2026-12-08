@@ -4,7 +4,7 @@ The [phpx](https://github.com/titpetric/phpx) project is an automated fork of [p
 
 ## Is my application compatible?
 
-Five consumer applications and twenty library snippets are the current measure. Every file of every app parses, every class php 8.4 loads loads, and every app boots. Four apps answer php's request, and relaticle answers where php 8.4 cannot boot at all. Three suites run: urlhub's 314 of 357 tests pass, akaunting's `ItemsTest` 8 of 10, and project-management prints php's totals. phpx is not yet a drop-in runtime. The column that says why is the last one.
+Five consumer applications and twenty library snippets are the current measure. Every file of every app parses, every class php 8.4 loads loads, and every app boots. Four apps answer php's request, and relaticle answers where php 8.4 cannot boot at all. Four of the five suites start: urlhub's 314 of 357 tests pass, akaunting's `ItemsTest` 8 of 10, project-management prints php's totals, and erpsaas's 48 all stop at intl before an assertion. relaticle's Pest starts and stops at Pest Browser's sockets call. phpx is not yet a drop-in runtime. The column that says why is the last one.
 
 | Application                                                    | Stack                            | Parse            | Class load     | Boot | First request         | Own suite                                       | What blocks it                                                  |
 |----------------------------------------------------------------|----------------------------------|------------------|----------------|------|-----------------------|-------------------------------------------------|-----------------------------------------------------------------|
@@ -101,20 +101,20 @@ Agent notes:
 
 ## Test suites
 
-The tables below measure every suite at upstream `305488f1`, on 2026-12-08. The test counts and the 68.6% coverage are this run's. A benchmark stays out of the run, and the fixture legs run one after another. Every enabled check passes.
+The tables below measure every suite at upstream `24f314a1`, on 2026-12-08. The test counts and the 68.7% coverage are this run's. A benchmark stays out of the run, and the fixture legs run one after another. Every enabled check passes.
 
 | Suite                   | Command                                        | Tests                    | Passing                                                           | Coverage       |
 |-------------------------|------------------------------------------------|--------------------------|-------------------------------------------------------------------|----------------|
-| Go unit and integration | `go test -tags phpx ./...`                     | 4,426 test cases         | 4,406 pass, 19 skip, one timing-based case passes alone           | 68.6%          |
-| Go suite, untagged      | `go test ./...`                                | 4,251 test cases         | 4,234 pass, 17 skip, 0 fail                                       | n/a            |
+| Go unit and integration | `go test -tags phpx ./...`                     | 4,439 test cases         | 4,419 pass, 19 skip, one timing-based case passes alone           | 68.7%          |
+| Go suite, untagged      | `go test ./...`                                | 4,264 test cases         | 4,247 pass, 17 skip, 0 fail                                       | n/a            |
 | Upstream fixtures       | `phpscript test --matrix ./tests/...`          | 320 fixtures, 960 runs   | 320 fixtures pass on all three runtimes                           | 58.0% combined |
-| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 264 fixtures, 792 runs   | 264 fixtures pass on all three runtimes                           | 58.0% combined |
+| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 274 fixtures, 822 runs   | 274 fixtures pass on all three runtimes                           | 58.0% combined |
 | PHPUnit compatibility   | `phpx/testdata/phpunit/compare.sh`             | 60 tests, 173 assertions | 9 of 9 files print what php prints                                | n/a            |
 | Lifecycle               | `scripts/test-lifecycle.sh`                    | 9 checks                 | 9 pass                                                            | n/a            |
 | Script fixtures         | `atkins -f atkins.phpx.yml test:phpscript:run` | 4 commands               | 3 clean, `test-database.php` reaches sqlite alone here            | n/a            |
 | Demo suites             | `atkins -f atkins.phpx.yml test:demos`         | none                     | `demos/` is absent from this checkout                             | n/a            |
 
-The Go suite instruments every package with `-coverpkg=./...` and covers 68.6% of statements. The fixture binary, `cover:phpx-test`, writes a second profile and covers 58.0%. A fixture ships on three runtimes: flatstack, the interpreter and `php`. A `SKIP` is a runtime that declines the program, not a failure. Two trees carry no runnable fixture: [phpx/testdata/frameworks](phpx/testdata/frameworks) holds a composer tree per framework and reports its wall in [phpx/testdata/report.md](phpx/testdata/report.md), and [tests/fixtures/github](tests/fixtures/github) holds issue reproductions as `.yml`.
+The Go suite instruments every package with `-coverpkg=./...` and covers 68.7% of statements. The fixture binary, `cover:phpx-test`, writes a second profile and covers 58.0%. A fixture ships on three runtimes: flatstack, the interpreter and `php`. A `SKIP` is a runtime that declines the program, not a failure. Two trees carry no runnable fixture: [phpx/testdata/frameworks](phpx/testdata/frameworks) holds a composer tree per framework and reports its wall in [phpx/testdata/report.md](phpx/testdata/report.md), and [tests/fixtures/github](tests/fixtures/github) holds issue reproductions as `.yml`.
 
 | Area        | Tests | Statements | Coverage |
 |-------------|-------|------------|----------|

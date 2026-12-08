@@ -48,6 +48,9 @@ the run hit, loaded and could have reached: urlhub's `tests/Feature` reaches the
 [../../TESTING.md](../../TESTING.md#suite-statement-coverage). The statement denominator is the files the run
 loaded; the file count is the whole `app/` tree, so the two answer depth and breadth together. `stmts.py` is the
 tally both scripts read, so the boot and the suite report one denominator.
+`stmts.py <profile> <app-root> --missed` prints the `app/` files the run did
+not reach, one `miss <path>` line each, which names the list behind the file
+count.
 
 The runner decides whether a suite starts at all. PHPUnit 13.4 suites run (urlhub), PHPUnit 9.5 runs
 (project-management since 2026-12-04, on the bound `getopt()` and a null default read as nullable), PHPUnit 10.5

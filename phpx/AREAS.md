@@ -73,7 +73,9 @@ One row per workflow run that changed the tree. Previous and next name the row b
 | <a id="sprint-30"></a>30                   | 2026-12-06 | `884ae2d3` | akaunting's suite runs, quiet magic, private dispatch, `removeChild`     | 29                    | [31](#sprint-31)      |
 | <a id="sprint-31"></a>31                   | 2026-12-07 | `832998bc` | a magic call's named arguments, coverage measured by files               | [30](#sprint-30)      | [32](#sprint-32)      |
 | <a id="sprint-32"></a>32                   | 2026-12-08 | `3bf7d665` | the `php_user_filter` base, follows `9538b36f` and `c3383f8f`            | [31](#sprint-31)      | [33](#sprint-33)      |
-| <a id="sprint-33"></a>33                   | 2026-12-08 | `HEAD`     | the stream filter chain, follow `305488f1`, the compatibility table      | [32](#sprint-32)      | [34](#sprint-34)      |
-| <a id="sprint-34"></a>34                   | planned    |            | the five-app measure at the new tip, `phpx test` over a vendored phpunit | [33](#sprint-33)      |                       |
+| <a id="sprint-33"></a>33                   | 2026-12-08 | `79b08842` | the stream filter chain, follow `305488f1`, the compatibility table      | [32](#sprint-32)      | [34](#sprint-34)      |
+| <a id="sprint-34"></a>34                   | 2026-12-08 | `0c1bacdc` | `phpx test` over a vendored phpunit, follow `24f314a1`                   | [33](#sprint-33)      | [35](#sprint-35)      |
+| <a id="sprint-35"></a>35                   | 2026-12-08 | `HEAD`     | the five-app measure at the new tip, suite coverage per app              | [34](#sprint-34)      | [36](#sprint-36)      |
+| <a id="sprint-36"></a>36                   | planned    |            | the first wall each app's suite names, one fixture per wall              | [35](#sprint-35)      |                       |
 
 The next run starts at the row after the last one and updates that row's head and focus. A plan that moves to another run moves to that row, and the row it left says where it went.
