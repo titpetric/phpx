@@ -38,6 +38,12 @@ func (rt *Runtime) coalesceIndex(tgt *model.Index, value model.Expr, scope *Scop
 	if err != nil {
 		return nil, err
 	}
+	// php reads an ArrayAccess element through offsetExists and offsetGet and
+	// writes it through offsetSet. The array-shaped storage below knows none of
+	// that. See phpxCoalesceElement.
+	if result, done, err := rt.phpxCoalesceElement(base, key, value, scope); done {
+		return result, err
+	}
 	if cur := helperIndex(base, key); cur != nil {
 		return cur, nil
 	}

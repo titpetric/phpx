@@ -31,3 +31,8 @@ func (rt *Runtime) phpxForeachObject(_ *model.Object, _ func(k, v any) bool) (bo
 }
 
 func (rt *Runtime) phpxListPart(_ *model.Object, _ int64) any { return nil }
+
+// phpxCoalesceElement reaches through no ArrayAccess untagged.
+func (rt *Runtime) phpxCoalesceElement(_, _ any, _ model.Expr, _ *Scope) (any, bool, error) {
+	return nil, false, nil
+}

@@ -268,13 +268,7 @@ func (c *Collector) Hit(s model.Stmt) {
 }
 
 // Blocks renders the collected marks as profile entries, sorted by file and
-// position. Statements sharing a line range merge into a single block: NumStmt
-// adds up, and Count is 1 when any of them ran under ModeAtomic, or the largest
-// count under ModeCount; summing would charge `$a = 1; $b = 2;` twice per pass.
-//
-// The entries are sorted in place and folded in one pass. A map keyed by the
-// range allocated an entry and a bucket slot per statement; a program of
-// thousands of statements paid thousands of them after the run.
+// position.
 func (c *Collector) Blocks() []Block {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -295,7 +289,7 @@ func (c *Collector) Seal() {
 	c.stmts = stmtTable{}
 }
 
-// blocks renders the unsealed statement table; the caller holds the lock.
+// blocks renders the unsealed statement table. The caller holds the lock.
 func (c *Collector) blocks() []Block {
 	entries := make([]*coverStmt, 0, c.stmts.count)
 	c.stmts.each(func(entry *coverStmt) {

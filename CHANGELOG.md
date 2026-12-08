@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-08 - upstream aa7068ad, sealed coverage and the go server
+## 2026-12-08 - upstream aa7068ad, sealed coverage, and ??= on ArrayAccess
 
 - follow `aa7068ad`, 137 commits ahead of the last one
 - `migrations/run.sh` wrote the generated tree again, 0 files dropped
@@ -22,6 +22,20 @@
   (`net-http-serve.go`, `testdata/goserver/handlers.go`), the test tree reads
   every package through its exported surface, and `tests/goruntime_bench_test.go`
   joins the suite.
+- **`??=` on an `ArrayAccess` element stores through `offsetSet`.** php reads
+  `$object[$k] ??= $v` through `offsetExists`, calls `offsetGet` only when the
+  key is there, and stores the right operand through `offsetSet` when the key
+  is missing or reads null. The interpreter's coalesce path read the base as
+  array storage and raised `assign: target is not an array`. The fork-owned
+  `runner/phpx_spl.go` carries the read and php's call order, and
+  `runner/runner_coalesce.go` calls it ahead of its array path. Settled by
+  `phpx/testdata/classes/arrayaccess_coalesce_assign.phpt`, whose expected
+  output is php 8.4's and which pins the order with a logging `ArrayAccess`.
+- **Measured.** 270 of 271 fixtures pass on all three columns. The one failure
+  stays the missing support file under
+  `phpx/testdata/patches/tests/fixtures/namespaces`. `go test -tags phpx ./...`
+  passes. The limit that remains is `$r = &$object[$k]`, which binds a value
+  and not the element's slot.
 
 ## 2026-12-07 - a magic call's named arguments, and app coverage by files
 

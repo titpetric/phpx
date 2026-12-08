@@ -539,3 +539,34 @@ func (rt *Runtime) phpxListPart(obj *model.Object, i int64) any {
 	}
 	return v
 }
+
+// phpxCoalesceElement answers `$object[$k] ??= $v` for an ArrayAccess object, reporting false otherwise.
+func (rt *Runtime) phpxCoalesceElement(base, key any, value model.Expr, scope *Scope) (any, bool, error) {
+	obj, ok := base.(*model.Object)
+	if !ok {
+		return nil, false, nil
+	}
+	if _, has := phpxMethod(obj, "offsetExists"); !has {
+		return nil, false, nil
+	}
+	exists, err := rt.phpxOffset("exists", obj, key)
+	if err != nil {
+		return nil, true, err
+	}
+	if exists != nil && exists != false {
+		cur, err := rt.phpxOffset("get", obj, key)
+		if err != nil {
+			return nil, true, err
+		}
+		if cur != nil {
+			return cur, true, nil
+		}
+	}
+	rhs, err := rt.Eval(value, scope)
+	if err != nil {
+		return nil, true, err
+	}
+	rhs = phpxCopyRead(value, rt.phpxOwned(rhs))
+	_, err = rt.phpxOffset("set", obj, key, rhs)
+	return rhs, true, err
+}
