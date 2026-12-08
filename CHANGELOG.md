@@ -19,6 +19,12 @@
 - **Dependencies reset to upstream's go.mod.** The follow lands upstream's
   versions; `go get -u ./...` and `go mod tidy` re-apply the upgrade in the
   chore commit that follows.
+- **The overlay tree runs clean.** `instanceof_namespace.phpt` requires
+  `instanceofns/lib.php`, and the overlay mirror did not carry that support
+  file, so `./phpx/testdata/...` reported one failure. The support file joins
+  `phpx/testdata/patches/tests/fixtures/namespaces/instanceofns/`, and the
+  whole fork tree is now 271 of 271 on all three columns. The pipeline skips
+  `patches/` and was already clean; this makes the manual whole-tree run agree.
 
 ## 2026-12-08 - upstream aa7068ad, sealed coverage, and ??= on ArrayAccess
 
