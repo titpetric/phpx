@@ -1,6 +1,8 @@
 package phpval
 
-import "strings"
+import (
+	"strings"
+)
 
 // IsNumericString reports whether s is numeric as php's is_numeric() reads it.
 func IsNumericString(s string) bool {
@@ -8,8 +10,7 @@ func IsNumericString(s string) bool {
 	return ok
 }
 
-// IsIntegerString reports whether s is a numeric string php reads as an int
-// without a fractional part or an exponent.
+// IsIntegerString reports whether s is a numeric string php reads as an int.
 func IsIntegerString(s string) bool {
 	isInt, ok := scanNumeric(strings.Trim(s, " \t\n\r\v\f"))
 	return ok && isInt
