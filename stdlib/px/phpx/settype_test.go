@@ -2,7 +2,11 @@
 
 package phpx
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/titpetric/phpx/model"
+)
 
 func TestSettype(t *testing.T) {
 	var got any
@@ -15,6 +19,12 @@ func TestSettype(t *testing.T) {
 	}
 	if !settype(set, 1, "null") || got != nil {
 		t.Fatalf("null: %v", got)
+	}
+	if !settype(set, model.NewArray(), "object") {
+		t.Fatal("object is a settype target")
+	}
+	if _, ok := got.(*model.Object); !ok {
+		t.Fatalf("object: %T", got)
 	}
 	if settype(set, 1, "resource") {
 		t.Fatal("resource is no settype target")

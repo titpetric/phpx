@@ -22,7 +22,7 @@ func registerSettype(rt *runner.Runtime) {
 // settype converts cur to the named type and hands the result to set.
 func settype(set func(any), cur any, typ string) bool {
 	switch strings.ToLower(typ) {
-	case "int", "integer", "float", "double", "string", "bool", "boolean", "array":
+	case "int", "integer", "float", "double", "string", "bool", "boolean", "array", "object":
 		set(runner.PhpxCast(strings.ToLower(typ), cur))
 	case "null":
 		set(nil)
