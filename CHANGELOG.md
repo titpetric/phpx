@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-08 - upstream f24b263c
+
+- follow `f24b263c`, 152 commits ahead of the last one
+- `migrations/run.sh` wrote the generated tree again, 9 files dropped
+
 ## 2026-12-08 - upstream 704ddb75
 
 - follow `704ddb75`, two commits after `24f314a1`
