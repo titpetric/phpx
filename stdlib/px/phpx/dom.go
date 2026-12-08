@@ -60,7 +60,10 @@ type DOMDocument struct {
 	ValidateOnParse    bool
 	SubstituteEntities bool
 	ResolveExternals   bool
-	root               *domNode
+	// DocumentURI is writable, as php's DOMDocument property is; phpunit's
+	// XML loader names the file it parses this way. It reads NULL until set.
+	DocumentURI any
+	root        *domNode
 	// htmlDoc marks a document LoadHTML built, which SaveHTML serialises with
 	// the doctype and the html element php's parse gives it. docType is the
 	// doctype line the serialisation writes, "" when the parse read none and
@@ -462,6 +465,18 @@ func (n *domNode) SetAttribute(name, value string) any {
 	n.syncAttributes()
 	return nil
 }
+
+// HasChildNodes reports whether the node holds a child, as php's node does.
+func (n *domNode) HasChildNodes() bool { return n != nil && len(n.ChildNodes) > 0 }
+
+// HasChildNodes reports whether the document holds a child node.
+func (d *DOMDocument) HasChildNodes() bool {
+	return d != nil && d.root != nil && len(d.root.ChildNodes) > 0
+}
+
+// XInclude answers 0, the substitution count of a document that includes
+// nothing; the parse never reads an include.
+func (d *DOMDocument) XInclude() int64 { return 0 }
 
 // HasAttribute reports whether the node carries the attribute.
 func (n *domNode) HasAttribute(name string) bool {
