@@ -2,7 +2,7 @@
 
 ## 2026-12-08 - upstream f24b263c
 
-- follow `f24b263c`, 152 commits ahead of the last one
+- follow `f24b263c`, two commits after `704ddb75`
 - `migrations/run.sh` wrote the generated tree again, 9 files dropped
 
 ## 2026-12-08 - upstream 704ddb75
@@ -69,7 +69,7 @@
   apps, the twenty library snippets and the tested surface sit in tables
   above the fork's goals, with the source of each and the report that settles
   it. The test-suite table carries this run's counts.
-- **Areas and sprints have a page.** [phpx/AREAS.md](phpx/AREAS.md) lists every
+- **Areas and sprints have a page.** [phpx/docs/AREAS.md](phpx/docs/AREAS.md) lists every
   area of the tree with the command that measures it, and one row per sprint
   with the row before and the row after.
 - previous: sprint 32 (`3bf7d665`). next: sprint 34, the five-app measure at
@@ -201,7 +201,7 @@
   two `Unknown named parameter $view` cases and two chart errors were the same
   bug. Boot holds on all five: four answer php's status and relaticle boots
   where php 8.4 cannot. The file breadth each run reaches is in
-  [phpx/TESTING.md](phpx/TESTING.md): urlhub's Feature tree reaches 49 of 52
+  [phpx/docs/TESTING.md](phpx/docs/TESTING.md): urlhub's Feature tree reaches 49 of 52
   files, akaunting's `ItemsTest` 209 of 1,086, project-management's suite 21 of
   151.
 - **Gates.** `go test -tags phpx ./...` passes. 269 of 270 fixtures pass on all
@@ -278,7 +278,7 @@
   `runner/expr/phpx_offset.go` compiles the quiet read for the coalesce's left operand.
   Settled by `phpx/testdata/classes/arrayaccess_coalesce.phpt` against php 8.4.
 - **The Twig shim passes.** The two fixes move `phpx/testdata/frameworks/twig` from 0 of 5 to 5 of 5
-  (`OK (5 tests, 11 assertions)`, as php prints), and the wall [TESTING.md](phpx/TESTING.md) recorded
+  (`OK (5 tests, 11 assertions)`, as php prints), and the wall [TESTING.md](phpx/docs/TESTING.md) recorded
   leaves the Open table.
 - **A trait method keeps the attributes it was declared with.** `ReflectionMethod::getAttributes()`
   through the composing class asked the class's source for `P::realPrimaryKey`, where the attribute is
@@ -294,7 +294,7 @@
 - **A wider akaunting slice is measured.** `tests/Feature/Common/SourcesTest` (2 tests) prints php's
   totals; the whole `Common` directory (53 tests under php) grows the heap past 3.8 GB and does not
   finish, so the measured slices stay `ItemsTest` and `SourcesTest`. Both numbers, and the memory
-  wall, are in [TESTING.md](phpx/TESTING.md).
+  wall, are in [TESTING.md](phpx/docs/TESTING.md).
 
 ## 2026-12-06 - tmpfile names its path, and quiet stops at a call
 
@@ -322,7 +322,7 @@
   passes.
 - **akaunting's suite passes eight of ten.** Both export tests now reach the fake download's
   `BinaryFileResponse`, whose MIME guess needs fileinfo (out of scope); the list, create, update,
-  delete and import paths pass. `phpx/TESTING.md` and `ACCEPTANCE.md` carry the new numbers, and
+  delete and import paths pass. `phpx/docs/TESTING.md` and `ACCEPTANCE.md` carry the new numbers, and
   the two root-caused entries leave the Open table.
 
 ## 2026-12-06 - the apps' suites: quiet magic, private dispatch, removeChild
@@ -353,7 +353,7 @@
 - **The five consumer apps were measured again**, and akaunting's suite runs to a report for the first time:
   `tests/Feature/Common/ItemsTest` executes all ten tests under phpx, where the process used to overflow its
   stack before the first one, and seven pass; the three that do not name fileinfo (out of scope), an empty
-  upload path and a 302 on the export route. [phpx/TESTING.md](phpx/TESTING.md) carries the per-project tables
+  upload path and a 302 on the export route. [phpx/docs/TESTING.md](phpx/docs/TESTING.md) carries the per-project tables
   and the new coverage.
 
 ## 2026-12-06 - a trait's parent:: chain, and loadHTML's document shape
@@ -384,7 +384,7 @@
 - **Dependencies:** `go mod tidy` lists `golang.org/x/text` in the direct require block, where
   `stdlib/px/phpx/mbstring.go` and `mbstring_extra.go` import it. `go get ./...` moved nothing.
 - **The index and the reference were regenerated** with `-tags phpx` (56 classes), and `mdox:fmt` reflowed
-  `phpx/TESTING.md` and `phpx/bench/oop/README.md`; the 2026-12-04 run had committed both wrapped, so the
+  `phpx/docs/TESTING.md` and `phpx/bench/oop/README.md`; the 2026-12-04 run had committed both wrapped, so the
   pipeline's last leg ended on a diff.
 - gates: `go build` and `go vet` under both tags, `go test ./...` and `go test -tags phpx ./...`, the fork
   fixture matrices, `scripts/list-apis`' `TestIndex`, and `scripts/vale-gate.sh`.
@@ -416,7 +416,7 @@
   578 assertions)`; its Unit tree reports 166 tests and 332 assertions with 6 errors and 23 failures where php
   reports 2 failures. project-management prints php's totals, erpsaas's 48 Pest tests stop at intl, relaticle at
   `php_user_filter`, and akaunting in a recursion.
-- **`phpx/TESTING.md` is the report**: per-project tables for the five tests and the apps' suites, the suite
+- **`phpx/docs/TESTING.md` is the report**: per-project tables for the five tests and the apps' suites, the suite
   coverage table, what a pass means, and what the measurement means for someone integrating phpx.
 - gates: `go build` and `go vet` under both tags, the two new fixtures on all three runtimes, and the app
   measurements above.
@@ -435,7 +435,7 @@
 - **project-management's suite runs.** `phpx/testdata/apps/suite.sh bin/phpx /data/apps/project-management tests`
   prints `Tests: 2, Assertions: 2, Failures: 1`, php's totals, and the failure is the app's own
   200-where-it-expects-302. The wall it stopped on was phpunit's `getopt()` and the null loader, both closed here.
-  Three of the five apps' suites now run. [phpx/TESTING.md](phpx/TESTING.md) and `README.phpx.md` say so.
+  Three of the five apps' suites now run. [phpx/docs/TESTING.md](phpx/docs/TESTING.md) and `README.phpx.md` say so.
 - **A pcre pattern reads whitespace as php does** (`stdlib/ps/compat/regex_compile.go`, an overlay): every ASCII
   whitespace before the opening delimiter is skipped, and only a space, a newline or a carriage return between the
   closing delimiter and the modifiers. A tab there fails as php fails, and a space among modifiers matches.
@@ -563,7 +563,7 @@
   became `runner/phpx_eval_test.go`, because its answer is path-dependent and only a golden fixture runs in
   place, where no column can be skipped. The engine names an eval'd file without its caller. The Go test pins
   php's `<caller>(<line>) : eval()'d code` name and the `#[Test]` attribute the eval'd method carries.
-- **`docs/flatstack-phpunit-walls.md` moved to [`phpx/FLATSTACK-WALLS.md`](phpx/FLATSTACK-WALLS.md).**
+- **`docs/flatstack-phpunit-walls.md` moved to [`phpx/docs/FLATSTACK-WALLS.md`](phpx/docs/FLATSTACK-WALLS.md).**
   `follow.sh` drops a tracked path upstream does not carry, and only its `fork_owns` list survives a follow, so a
   document the fork wrote belongs under `phpx/`.
 - **upstream had nothing new to follow.** `upstream/main` is `30e1dce7`, which the 2026-11-26 follow absorbed.
@@ -616,7 +616,7 @@
   answer false, and an unknown encoding answers false where php raises `ValueError`
 - **`extension_loaded('xml')` answers true through the bound `utf8_encode`**, the step phpunit 10.5.66's launcher
   takes before it reads `--prepend` with `getopt()`, which is unbound and is the next wall
-- **the apps' own suites are qualified per project** in [phpx/TESTING.md](phpx/TESTING.md): urlhub's `tests/Unit`
+- **the apps' own suites are qualified per project** in [phpx/docs/TESTING.md](phpx/docs/TESTING.md): urlhub's `tests/Unit`
   166 tests and 330 assertions give 134 passing, 6 errors and 26 failures, and `tests/Feature` 191 tests and 541
   assertions give 170 passing, 11 errors and 10 failures; erpsaas's Pest suite runs all 48 tests, each stopping at
   the app's `NumberFormatter` (intl); relaticle stops on `php_user_filter`, akaunting on a stack overflow, and
@@ -642,7 +642,7 @@
   `preserveWhiteSpace` property were bound with the DOM subset, and `phpx/testdata/phpunit` now proves the loader:
   `./compare.sh phpx --config` runs the whole directory through the file and prints exactly what php prints, 60 tests
   and 173 assertions. The fixture had two files declaring `Base`, which php refuses in one process, so the abstract
-  class in `AssertionsTest.php` is `ShapeBase` now. `ACCEPTANCE.md` and `phpx/TESTING.md` no longer rank the loader
+  class in `AssertionsTest.php` is `ShapeBase` now. `ACCEPTANCE.md` and `phpx/docs/TESTING.md` no longer rank the loader
   as a wall; the app suites still pass `--no-configuration` until they are re-measured against it
 - **upstream had nothing new to follow.** `upstream/main` is `30e1dce7`, which the 2026-11-26 follow already
   absorbed; no migration step changed, so no follow ran
@@ -664,7 +664,7 @@
   Laravel's mail renderer builds the document that way, so a password-reset notification ended the request.
   The constructor takes php's two parameters and answers `ArgumentCountError` at the third. Settled by
   `phpx/testdata/classes/dom_document.phpt`. The renderer's next call is `new DOMXPath(...)`, which is the
-  configuration-loader wall `phpx/TESTING.md` already ranks first
+  configuration-loader wall `phpx/docs/TESTING.md` already ranks first
 - **`is_a()` answered false for a class-name string it had not loaded**, where php autoloads the name. Livewire's
   `#[Computed]` discovery asks `is_a($attribute, Attribute::class, true)`, so `$this->visibleColumns` was an
   unknown property on every PowerGrid table: 8 of urlhub's Feature failures. Settled by
@@ -686,7 +686,7 @@
   `--no-configuration`, 162 passing, 22 failing and 7 erroring, where the first run of the tree passed 143.
   `AboutPageTest` passes 16 of 16 and `ForgotPasswordTest` reaches the mail renderer. The in-memory sqlite wall the
   morning's run hit — `cannot VACUUM from within a transaction`, `table "migrations" already exists`, 14 of its 21
-  errors — does not reproduce on the tree after these fixes. What remains is named in `phpx/TESTING.md#open`: `$errors` nil in a Livewire blade (`call getBag on nil`, 5
+  errors — does not reproduce on the tree after these fixes. What remains is named in `phpx/docs/TESTING.md#open`: `$errors` nil in a Livewire blade (`call getBag on nil`, 5
   errors), `route('link_detail', ...)` with its required parameter missing (2 errors), the late
   `sqliteCreateFunction` (10 `REGEXP` queries), a nil request in Livewire's table renderer (7), `DOMXPath`
   (phpunit's configuration and laravel's mail), the intl formatter (1), php's parsing of the dashboard's date
@@ -724,13 +724,13 @@
   pass over it records 43 of 94 `app/` statements in the files the suite loaded (45.7%). Its unit service suite
   passes 5 of 19: nine errors are `no such function: REGEXP` (a `sqliteCreateFunction` registered after the
   connection opened on `:memory:`), five are `partialMock` and `eval`. Both walls are named in
-  `phpx/TESTING.md#open`
+  `phpx/docs/TESTING.md#open`
 - **the five apps re-measured.** Every one parses every file and loads every class php loads. Four answer php's
   status: erpsaas, project-management and akaunting 302, urlhub 500 on the same missing dev-only debugbar class;
   relaticle answers 301 where php 8.4 cannot boot it. The app trees, the class counts and the statement counts are
-  in `phpx/TESTING.md`
+  in `phpx/docs/TESTING.md`
 - `go test ./...` and `go test -tags phpx ./...` pass, and the fork's fixture job passes 213 of 213, with the four
-  fixtures above added. `phpx/TESTING.md` is rewritten around the new numbers: per-app verdicts, what a pass means,
+  fixtures above added. `phpx/docs/TESTING.md` is rewritten around the new numbers: per-app verdicts, what a pass means,
   the blockers that remain (phpunit's XML loader, late `sqliteCreateFunction`, `eval` for mocks), and what it means
   to integrate
 
@@ -788,7 +788,7 @@
   `openssl_cipher_iv_length()` and phpunit's XML configuration loader stopped on
   `DOMDocument`, and both are small surfaces over Go's crypto package and a
   hand-written HTML parser, not the host's extension.
-  `README.phpx.md#scope`, `ACCEPTANCE.md` and `phpx/TESTING.md` carry the
+  `README.phpx.md#scope`, `ACCEPTANCE.md` and `phpx/docs/TESTING.md` carry the
   decision and the superseded verdicts. The apps are to be re-measured; urlhub's
   PHPUnit suite now starts and runs 13 tests, 10 failing in its own code
 - **the follow carries the seams.** Five upstream files are now in the overlay
@@ -943,7 +943,7 @@
   directory, so the README's `bin/phpx` spelling works
 - `WeakMap` named itself in an error where php names the key object; the prelude's message names the class now
 - 327 upstream and 213 fork fixtures, `go test ./...` and `go test -tags phpx ./...` pass; the five apps load
-  100% of the classes php 8.4 loads, and the report is `phpx/TESTING.md`
+  100% of the classes php 8.4 loads, and the report is `phpx/docs/TESTING.md`
 
 ## 2026-11-23 - the fork measured against the tree it followed
 
@@ -1074,14 +1074,14 @@
   dispatcher, the prefix-expression switch, `::class`, `qualify`'s `self`/`static`/`parent` and the enum
   rewriter compare folded; `import` and `func` stay exact, since they are phpscript's own and not php's.
   `parser/phpx_keywords_test.go` and `phpx/testdata/syntax/keyword_case_test.php` (settled against php) pin it
-- the five consumer tests re-measured on 2026-11-21 against `php 8.4.27`; `phpx/TESTING.md` carries the numbers.
+- the five consumer tests re-measured on 2026-11-21 against `php 8.4.27`; `phpx/docs/TESTING.md` carries the numbers.
   akaunting's `app/` parses 1,086 of 1,086 and loads 1,085 of 1,085 classes (up from 1,072 of 1,076), and every
   app now loads every class php loads plus 21 that php 8.4 refuses. Parse failures stand at 15 files in four
   causes, all traced; boot and first request are unchanged
 - the akaunting route gap (279 of php's 613) is traced: `Route::resource()` returns a
   `PendingResourceRegistration` that registers in `__destruct`, and phpx compiles no destructor, so its 52
   resource groups register nothing. It is a design decision, not a syntax gap, and it is recorded in
-  `phpx/TESTING.md` with the workaround
+  `phpx/docs/TESTING.md` with the workaround
 - `go test ./...`, `go test -tags phpx ./...` and the fixture matrix pass; one overlay-only fixture
   (`phpx/testdata/patches/tests/fixtures/namespaces/instanceof_namespace.phpt`) fails when run from its
   patches copy because its `instanceofns/lib.php` support file stays in the upstream tree
@@ -1130,7 +1130,7 @@
   per-runtime registries: a name is recorded once, an empty or unknown argument answers php's ValueError and
   TypeError, and `stream_get_filters()`/`stream_get_wrappers()` report the registered names beside the built-ins.
   `phpx/testdata/streams/filters_test.php` is settled against php. Appending a filter or opening a registered
-  wrapper is not wired, which is recorded in `phpx/TESTING.md`
+  wrapper is not wired, which is recorded in `phpx/docs/TESTING.md`
 - `ReflectionReference::fromArrayElement()` answers null for an element that exists, the value-only case php
   answers too; sentry's data filter calls it on akaunting's boot path
 - akaunting re-measured: class load 0 -> 1,072 of 1,076 (the four `Documents` files still fail to parse), boot
@@ -1140,7 +1140,7 @@
   fork fixtures pass every folder (197); introspection regenerated
   (`docs/reference/extensions/implemented-apis.md`, `internal/apidoc/godoc.json`)
 - not run: the atkins pipeline end to end, `lint-delta` and `vale`; the five apps other than akaunting were not
-  re-surveyed, so their rows in `phpx/TESTING.md` stay the 2026-11-18 PDO run's
+  re-surveyed, so their rows in `phpx/docs/TESTING.md` stay the 2026-11-18 PDO run's
 
 ## 2026-11-18 - the PDO binding
 
@@ -1149,13 +1149,13 @@
 - `PDOException extends RuntimeException` in the fork's throwable table, with php's SQLSTATE message and the three-part `errorInfo`; sqlite's result codes are read off modernc's message
 - four fixtures settled against php in `phpx/testdata/pdo/` (basics, errors, transactions, an sqlite UDF on a temp file) pass all three runtimes; `go test -tags phpx ./stdlib/px/phpx` covers the DSN, placeholder, fetch-mode and error-mapping halves
 - the five apps re-booted: urlhub 4 -> 9 (HTTP 500, the status php answers) and project-management 4 -> 9 (HTTP 500 vs php 302, `openssl_cipher_iv_length`); erpsaas unchanged; relaticle 9 (301); akaunting 1. PDO no longer stops an app; the next wall is openssl on three of the five
-- limits recorded in `phpx/TESTING.md`: rows are read at execute and kept on the statement, `FETCH_GROUP`/`FETCH_UNIQUE`/`FETCH_FUNC`/`bindColumn` are not implemented, `bindParam` stores the value it was given, `getColumnMeta` answers name and type, and an in-memory sqlite database keeps no function registered after its connection opened
+- limits recorded in `phpx/docs/TESTING.md`: rows are read at execute and kept on the statement, `FETCH_GROUP`/`FETCH_UNIQUE`/`FETCH_FUNC`/`bindColumn` are not implemented, `bindParam` stores the value it was given, `getColumnMeta` answers name and type, and an in-memory sqlite database keeps no function registered after its connection opened
 - `go get ./...` moves `golang.org/x/text` to a direct requirement, which the phpx mbstring files import
 - not run: the atkins pipeline end to end and `lint-delta`; `test:phpx:fixtures` passes every folder, and the pre-existing lint-delta counts are unchanged by this change
 
 ## 2026-11-17 - per-app verdicts in the testing report
 
-- `phpx/TESTING.md` gains a table per app (relaticle, erpsaas, project-management, urlhub, akaunting): the five consumer tests in order, what each returned, the first wall and whether the fork can move it, closed by a verdict
+- `phpx/docs/TESTING.md` gains a table per app (relaticle, erpsaas, project-management, urlhub, akaunting): the five consumer tests in order, what each returned, the first wall and whether the fork can move it, closed by a verdict
 - the numbers are the 2026-11-17 run's; the five apps were not re-surveyed for this change
 - not run: the atkins pipeline, `lint-delta` and `vale`; `splint ./...` reports nothing on `TESTING.md`
 
@@ -1178,7 +1178,7 @@
 - boot: relaticle 9 (HTTP 301) where php 8.4 stops at 4; urlhub and project-management 4 (`PDO::FETCH_OBJ`), erpsaas 9 (500, `openssl_cipher_iv_length`), akaunting 1. No app answers php's status
 - parse: property hooks and `public(set)` in `symfony/http-foundation`/`http-kernel` and relaticle's `new readonly class` now pass; the 19 remaining are variable static property names (5), heredoc method interpolation (5), assignment as an operand (4), akaunting's `Documents` (4) and `??=` (1)
 - `survey.sh` counted files and findings together: the lint summary's `Passing N, with W warnings` has a file count and a finding count, and the table read 2,705 files for relaticle's 655-file `tests/`. It now counts a file once, from the rows, so the parse table's `Files` is the tree's file count (relaticle `tests/` 655, its `symfony/` 1,615)
-- `phpx/TESTING.md` refreshed: verdict, the three tables, the fixture counts (326 upstream / 189 fork) and the benchmark paragraph that still said "not built"; `ACCEPTANCE.md`'s app box carries the new numbers
+- `phpx/docs/TESTING.md` refreshed: verdict, the three tables, the fixture counts (326 upstream / 189 fork) and the benchmark paragraph that still said "not built"; `ACCEPTANCE.md`'s app box carries the new numbers
 - not run: the atkins pipeline, `lint-delta`, the framework shims and the phpunit compare, unchanged since their last run
 - next unchanged: PDO, then two real slots for a shadowed private property; `stream_filter_register` would unlock akaunting's class load
 
@@ -1211,7 +1211,7 @@
 
 - follow to upstream `6447d3a` (2 commits: release scripts, vale pass over shell scripts); `follow.sh` clean, 83 overlays copied, `test:introspection` regenerated `godoc.json` and two reference pages
 - `go test -tags phpx ./...` clean; matrix `tests/fixtures/...` 309 of 309 on all three columns; not run: the atkins pipeline, `lint-delta`
-- erpsaas's 500 is `call to undefined function Illuminate\Encryption\openssl_cipher_iv_length()` (the response's exception, printed with a patched copy of `boot.php`). openssl is an extension, so under the scope check it is out of scope: the app cannot reach a 302 without it, and no OOP fix changes that. `phpx/TESTING.md` row updated
+- erpsaas's 500 is `call to undefined function Illuminate\Encryption\openssl_cipher_iv_length()` (the response's exception, printed with a patched copy of `boot.php`). openssl is an extension, so under the scope check it is out of scope: the app cannot reach a 302 without it, and no OOP fix changes that. `phpx/docs/TESTING.md` row updated
 - next: PDO (`PDO::FETCH_*` and a sqlite driver; the one extension the fork may bind), then two real slots for a shadowed private property. `boot.php` should print the response's exception on a non-2xx so the next wall shows without a patched copy
 
 ## 2026-11-12 - upstream 6447d3a
@@ -1316,7 +1316,7 @@
 
 ## 2026-11-05 - five real apps, and four bugs they found
 
-- `phpx/testdata/apps/` measures five open-source Laravel and Filament apps (relaticle, erpsaas, project-management, urlhub, akaunting) with five tests: parse, class load, boot, first request, and the statements of `app/` that ran. `run.sh` prints every table. `phpx/TESTING.md` is rewritten around them: a verdict, what a pass means, one table per project, the blockers ranked by apps stopped, and what the numbers mean to an integrator. The 2026-11-04 report is its appendix
+- `phpx/testdata/apps/` measures five open-source Laravel and Filament apps (relaticle, erpsaas, project-management, urlhub, akaunting) with five tests: parse, class load, boot, first request, and the statements of `app/` that ran. `run.sh` prints every table. `phpx/docs/TESTING.md` is rewritten around them: a verdict, what a pass means, one table per project, the blockers ranked by apps stopped, and what the numbers mean to an integrator. The 2026-11-04 report is its appendix
 - result: the apps parse at 99.8% to 100%, four of five load 98.7% of the classes php loads, none answers `GET /`. The walls: PHP 8.4 property hooks and `public(set)` in `symfony/http-foundation` (two apps), PDO, `DatePeriod`, `stream_filter_register`
 - `\true`, `\false` and `\null` are the constants (`parser/phpx_fqconst.go`, hook in the `parser/expr.go` overlay); `testdata/syntax/qualified_constants.phpt`
 - a trait reached by two paths composes once instead of raising a collision (`runner/phpx_traits.go`); `testdata/traits/shared_trait.phpt`. Livewire's `WithFileUploads` hit it in 22 classes
@@ -1437,7 +1437,7 @@
 
 ## 2026-11-05 - library coverage, and what it found
 
-- `phpx/testdata/packages/coverage.sh` measures statement coverage of the nine libraries under phpx and gates each at 80%; seven pass, guzzle (53.4%, no curl) and console (64.2%) do not. The table, its blocker column and the by-design list are in `phpx/TESTING.md`
+- `phpx/testdata/packages/coverage.sh` measures statement coverage of the nine libraries under phpx and gates each at 80%; seven pass, guzzle (53.4%, no curl) and console (64.2%) do not. The table, its blocker column and the by-design list are in `phpx/docs/TESTING.md`
 - found by the new tests and fixed: `break N` and `continue N`; `json_encode` flags (slash and unicode escaping, pretty print, errors) and a `json_decode` that returns null and sets `json_last_error`; `set_error_handler` receiving `trigger_error` and a failed `fopen`; braced `namespace X { }`; `#[Attr]` inside a parameter list; a catch type written through a `use` import; `date()`/`gmdate()` with every format letter; `filter_var` with its constants; `gz*`, `inet_*`, `hash_init`/`update`/`final`, `strnat*`, `wordwrap`, `array_replace_recursive`, `grapheme_*`, `stream_copy_to_stream`, `stat`, `symlink`, `get_class_methods`; `data:` URIs; `stream_get_meta_data`; `parse_url` of `host:port` and IPv6; `isset` of a string offset past the end (also inside a namespace, where it was always true); a by-value `foreach` over rows a binding returned; sibling classes calling an overridden protected method
 
 ## 2026-11-05 - follow upstream af52ba4 (Runtime\Go, bindlint)
@@ -1478,7 +1478,7 @@
 ## 2026-11-04 - 46 of 50, and a measurement of each unit
 
 - `unpack()`, the `PATHINFO_*` constants and `pathinfo()` with flags, `IteratorAggregate::getIterator()` returning a generator, and a generator closure that keeps what its enclosing closure captured: symfony/console 5 of 5, monolog 6 of 6, 46 of 50 across the libraries; only php-parser (tokenizer extension) is short
-- `phpx/scripts/measure.py` measures each fixture area and phpunit file on its own through a coverage build: [phpx/MEASUREMENTS.md](phpx/MEASUREMENTS.md)
+- `phpx/scripts/measure.py` measures each fixture area and phpunit file on its own through a coverage build: [phpx/docs/MEASUREMENTS.md](phpx/docs/MEASUREMENTS.md)
 
 ## 2026-11-04 - follow upstream 8960ad6, phpx.go is gone
 
@@ -1528,7 +1528,7 @@
 
 ## 2026-11-04 - phpunit runs
 
-- phpunit 11.5 runs from its source tree: test discovery, `setUp`, assertions, `#[DataProvider]`, `#[TestWith]`, `#[Depends]`, exceptions, skips. `cd phpx/testdata/phpunit && ./compare.sh phpx` runs five test files under php and phpx and diffs what phpunit prints: all five print the same. [TESTING.md](phpx/TESTING.md) carries the before and after numbers and the coverage. `phpunit/phpunit/src` lints 895 pass, 93 warn, 0 fail (was 795, 483, 25); the top ten composer libraries fail 18 files (was 71)
+- phpunit 11.5 runs from its source tree: test discovery, `setUp`, assertions, `#[DataProvider]`, `#[TestWith]`, `#[Depends]`, exceptions, skips. `cd phpx/testdata/phpunit && ./compare.sh phpx` runs five test files under php and phpx and diffs what phpunit prints: all five print the same. [TESTING.md](phpx/docs/TESTING.md) carries the before and after numbers and the coverage. `phpunit/phpunit/src` lints 895 pass, 93 warn, 0 fail (was 795, 483, 25); the top ten composer libraries fail 18 files (was 71)
 - syntax: destructuring (`[$a, [$b]] = `, `foreach ... as [$a, $b]`), heredoc and nowdoc, `and`/`or`/`xor`, `for` lists and `for (;;)`, `a ?? b = c`, assignment expressions on any target, named arguments, array spread, `print`, `match`, `throw` and `clone` as expressions, `enum`, `use A\{B, C}`, bare blocks, `$cls::NAME`/`$cls::method()`, string offset writes
 - runtime: Reflection with attributes and doc comments (a PHP prelude over a source scan), array value semantics, `json_encode` of `JsonSerializable`, `php://memory`, the SPL structures, Iterator/IteratorAggregate/Countable/ArrayAccess on script classes, `new Exception($m, $c, $previous)`, `instanceof Throwable`, object comparison, `parent::` through a chain, a namespaced `catch`, Go slices that become script arrays, the `E_*`/`JSON_*`/`SORT_*` constants and about forty functions
 - dropped, because they pinned decisions this fork reverses: `tests/fixtures/arrays/unset_native_slice_reindexes.phpt`, `tests/fixtures/stdlib/json_encode_flags.phpt`, two tests in `stdlib/core/json_test.go`, two cases in `tests/bindings_test.go` (reworded). Each has a fixture under `phpx/testdata` that settles the new answer against php

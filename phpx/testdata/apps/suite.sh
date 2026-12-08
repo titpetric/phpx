@@ -2,7 +2,7 @@
 # Runs an app's own phpunit test files through the phpunit in its vendor tree.
 # The DOM binding loads a phpunit.xml since 2026-11-27; the app suites here pass
 # --no-configuration and the env that file names on the command line, which is
-# what every number in ../../TESTING.md was measured with.
+# what every number in ../../docs/TESTING.md was measured with.
 # Usage: suite.sh <phpx> <app-dir> <test path> [phpunit args...]
 set -u
 PHPX=$(realpath "$1"); APP=$(realpath "$2"); shift 2

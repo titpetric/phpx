@@ -1,6 +1,6 @@
 # Measurements, one test unit at a time
 
-Every unit below ran alone through a coverage build of phpx (`go build -cover -covermode=atomic -coverpkg=./... -tags phpx`) with its own `GOCOVERDIR`, so each statement count belongs to that unit. `phpx/scripts/measure.py <binary>` regenerates the table; [docs/guides](../docs/guides/how-to-collect-go-code-coverage-from-phpscript-phpx-test.md) explains the build. A unit is a fixture area (`phpx test --matrix <dir>/...`, interpreter and bytecode engine) or one phpunit test file.
+Every unit below ran alone through a coverage build of phpx (`go build -cover -covermode=atomic -coverpkg=./... -tags phpx`) with its own `GOCOVERDIR`, so each statement count belongs to that unit. `phpx/scripts/measure.py <binary>` regenerates the table; [docs/guides](../../docs/guides/how-to-collect-go-code-coverage-from-phpscript-phpx-test.md) explains the build. A unit is a fixture area (`phpx test --matrix <dir>/...`, interpreter and bytecode engine) or one phpunit test file.
 
 Columns: **Passed** is passes over tests (fixtures; for phpunit, tests minus failures, errors, skips and incompletes). **Go statements covered** is every statement of the module the unit executed, **fork-owned** the part of that in `phpx*.go` files and `stdlib/phpx/`, and **% of module** the share of the about 27,000 instrumented statements.
 

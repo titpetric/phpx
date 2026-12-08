@@ -62,7 +62,7 @@ Every area of the tree, what it holds, and the measure that says whether it work
 | PHPUnit measure   | `phpx/testdata/phpunit/`   | nine test files compared between php and phpx             |
 | Migrations        | `migrations/`              | the steps that turn a phpscript clone into phpx           |
 | Follow            | `phpx/scripts/follow.sh`   | the one-way integration from upstream                     |
-| Reports           | `phpx/TESTING.md`, `phpx/MEASUREMENTS.md`, [report.md](testdata/report.md) | the current measure and the walls |
+| Reports           | `phpx/docs/TESTING.md`, `phpx/docs/MEASUREMENTS.md`, [report.md](../testdata/report.md) | the current measure and the walls |
 
 ## Sprints
 
@@ -77,6 +77,7 @@ One row per workflow run that changed the tree. Previous and next name the row b
 | <a id="sprint-34"></a>34                   | 2026-12-08 | `0c1bacdc` | `phpx test` over a vendored phpunit, follow `24f314a1`                   | [33](#sprint-33)      | [35](#sprint-35)      |
 | <a id="sprint-35"></a>35                   | 2026-12-08 | `10ad6b2b` | the five-app measure at the new tip, suite coverage per app              | [34](#sprint-34)      | [36](#sprint-36)      |
 | <a id="sprint-36"></a>36                   | 2026-12-08 | `74a6101e` | follow `704ddb75`, dependencies upgraded, the suite re-run at 68.7%      | [35](#sprint-35)      | [37](#sprint-37)      |
-| <a id="sprint-37"></a>37                   | planned    |            | the first wall each app's suite names, one fixture per wall              | [36](#sprint-36)      |                       |
+| <a id="sprint-37"></a>37                   | 2026-12-08 | `30b6e247` | weak-mode parameters, trait reflection, the flatstack coverage overlay    | [36](#sprint-36)      | [38](#sprint-38)      |
+| <a id="sprint-38"></a>38                   | planned    |            | the five app suites at the new tip, one fixture for each first wall      | [37](#sprint-37)      |                       |
 
 The next run starts at the row after the last one and updates that row's head and focus. A plan that moves to another run moves to that row, and the row it left says where it went.

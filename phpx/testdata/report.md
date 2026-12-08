@@ -129,7 +129,7 @@ the name (`use` lines included), so read it as weight and not as call count.
 
 The only extension on the list the fork may bind is PDO, and only the two
 frameworks that ship an ORM touch it. It is bound as of 2026-11-18
-([../TESTING.md](../TESTING.md)): `stdlib/px/phpx/pdo.go` answers the
+([../docs/TESTING.md](../docs/TESTING.md)): `stdlib/px/phpx/pdo.go` answers the
 connection, the statements, the fetch modes, the transactions and the error
 modes the two apps call, and [pdo/](pdo/) settles it against php. Everything
 else is a wall the fork leaves standing. `mbstring` and `filter` are the two that are small enough for a

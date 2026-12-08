@@ -1,7 +1,7 @@
 # Real apps
 
 Five open-source Laravel and Filament apps, run through five consumer tests under php and under phpx. The results
-and what they mean are in [../../TESTING.md](../../TESTING.md). The five tests stop at the request; each app's own
+and what they mean are in [../../docs/TESTING.md](../../docs/TESTING.md). The five tests stop at the request; each app's own
 suite and the statements it executes are the measure beside them, and `cover.sh` reports both.
 
 ```sh
@@ -45,7 +45,7 @@ On 2026-12-04 that prints `OK (13 tests, 75 assertions)` for urlhub's `RegisterT
 php prints the same totals. `cover.sh <phpx> <app> <test path>` runs a suite under `--cover` and prints the
 statements that ran in the app's `app/` tree, in `laravel/framework` and in all of vendor, and the `app/` files
 the run hit, loaded and could have reached: urlhub's `tests/Feature` reaches the numbers in
-[../../TESTING.md](../../TESTING.md#suite-statement-coverage). The statement denominator is the files the run
+[../../docs/TESTING.md](../../docs/TESTING.md#suite-statement-coverage). The statement denominator is the files the run
 loaded; the file count is the whole `app/` tree, so the two answer depth and breadth together. `stmts.py` is the
 tally both scripts read, so the boot and the suite report one denominator.
 `stmts.py <profile> <app-root> --missed` prints the `app/` files the run did
@@ -58,4 +58,4 @@ runs (akaunting since 2026-12-06: `tests/Feature/Common/ItemsTest` executes all 
 `tests/Feature/Common/SourcesTest` prints php's totals), and a Pest 3.8 suite runs too since 2026-11-27:
 erpsaas's 48 tests execute and each stops at the app's `NumberFormatter`, which needs intl. The wider
 `tests/Feature/Common` directory grows the heap past 3.8 GB and does not finish; the per-project verdicts are in
-[../../TESTING.md](../../TESTING.md#the-apps-own-suites).
+[../../docs/TESTING.md](../../docs/TESTING.md#the-apps-own-suites).
