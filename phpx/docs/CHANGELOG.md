@@ -5,6 +5,49 @@ migration steps are in the root [CHANGELOG.md](../../CHANGELOG.md); the measure
 each entry cites is in [TESTING.md](TESTING.md), and the areas and sprints are in
 [AREAS.md](AREAS.md).
 
+## 2026-12-09 - sprint 38
+
+Standing request: pick up maintenance and implementation work for the fork.
+Keep a list of project integrations and the internal and external surface the
+tree tests, refreshed from the repository and never stale. Answer "Is my
+application compatible?" in the root README with a table of frameworks and
+example apps whose sources are linked. Log requests and work in this file.
+Keep every area and one sprint row with previous and next. Work on `main`,
+commit and push, group commits by area, update dependencies with
+`go get -u ./...`, and benchmark the interpreter and the bytecode engine.
+
+- **Four standard-library functions urlhub's suite reached.** The app's vendor
+  calls functions phpx answered differently or not at all, and each fix is
+  settled by a fixture whose expected output is php 8.4's:
+  - `define()` refuses a name that already holds a value and keeps the first
+    value. The fork overrides the core binding. Settled by
+    [define_repeat.phpt](../../testdata/constants/define_repeat.phpt).
+  - `floatval()` reads a value as a float, and a collection casts to 1 or 0 as
+    php's cast does. Settled by
+    [floatval.phpt](../../testdata/functions/floatval.phpt).
+  - `dir()` answers php's `Directory` with a path, a handle, `read()`,
+    `rewind()` and `close()`, reading through the runtime's filesystem.
+    Settled by [dir.phpt](../../testdata/functions/dir.phpt).
+  - `get_html_translation_table()` answers the escape table, and
+    `HTML_SPECIALCHARS` and `HTML_ENTITIES` join the fork's constants.
+    Settled by
+    [html_translation_table.phpt](../../testdata/functions/html_translation_table.phpt).
+- **The DOM surface phpunit and the app's vendor reflect.** A document and every
+  node answer `hasChildNodes()`, `DOMDocument::$documentURI` reads NULL until a
+  caller names the file and is writable after, and `xinclude()` answers the
+  substitution count of a document with no include. Settled by
+  [haschildnodes.phpt](../../testdata/dom/haschildnodes.phpt); `settype()` also
+  takes `"object"` now, settled by
+  [settype.phpt](../../testdata/functions/settype.phpt).
+- **urlhub's suite moved.** `tests/Feature` passes 188 of 191 (from 175) and
+  `tests/Unit` 140 of 166 (from 139), 328 of 357 in all. The 13 Feature errors
+  cleared with no assertion changed; the three failures left are intl, a
+  GD-rendered page and the app's own password-reset token, and the Unit errors
+  are the chart date math, an expired URL and a string helper.
+- Verified: `go test -tags phpx ./...` passes, the fork's fixtures pass on the
+  interpreter, flatstack and php, and the reference regenerates under
+  `atkins test:introspection`.
+
 ## 2026-12-08 - sprint 37
 
 Standing request: pick up maintenance and implementation work for the fork.
@@ -53,6 +96,8 @@ commit and push, group commits by area, update dependencies with
 
 ## Next
 
-Sprint 38 reads the five apps' suites at the tip this sprint leaves, names the
-first wall each suite meets, and lands one php-settled fixture per wall. The
-compatibility tables in the root README take the new numbers.
+Sprint 39 reads the other four apps' suites at the tip this sprint leaves, names
+the first wall each meets, and lands one php-settled fixture per wall. urlhub's
+three Feature failures and three Unit errors are the walls to try first: intl,
+GD and the password-reset token are extensions and app code, and the chart date
+math is the in-scope one.

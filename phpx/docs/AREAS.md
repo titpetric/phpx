@@ -78,6 +78,7 @@ One row per workflow run that changed the tree. Previous and next name the row b
 | <a id="sprint-35"></a>35                   | 2026-12-08 | `10ad6b2b` | the five-app measure at the new tip, suite coverage per app              | [34](#sprint-34)      | [36](#sprint-36)      |
 | <a id="sprint-36"></a>36                   | 2026-12-08 | `74a6101e` | follow `704ddb75`, dependencies upgraded, the suite re-run at 68.7%      | [35](#sprint-35)      | [37](#sprint-37)      |
 | <a id="sprint-37"></a>37                   | 2026-12-08 | `30b6e247` | weak-mode parameters, trait reflection, the flatstack coverage overlay    | [36](#sprint-36)      | [38](#sprint-38)      |
-| <a id="sprint-38"></a>38                   | planned    |            | the five app suites at the new tip, one fixture for each first wall      | [37](#sprint-37)      |                       |
+| <a id="sprint-38"></a>38                   | 2026-12-09 | `717608e1` | four php surfaces urlhub's vendor reached; its suite at 328 of 357        | [37](#sprint-37)      | [39](#sprint-39)      |
+| <a id="sprint-39"></a>39                   | planned    |            | the other four app suites at the new tip, one fixture for each first wall | [38](#sprint-38)      |                       |
 
 The next run starts at the row after the last one and updates that row's head and focus. A plan that moves to another run moves to that row, and the row it left says where it went.
