@@ -75,7 +75,8 @@ One row per workflow run that changed the tree. Previous and next name the row b
 | <a id="sprint-32"></a>32                   | 2026-12-08 | `3bf7d665` | the `php_user_filter` base, follows `9538b36f` and `c3383f8f`            | [31](#sprint-31)      | [33](#sprint-33)      |
 | <a id="sprint-33"></a>33                   | 2026-12-08 | `79b08842` | the stream filter chain, follow `305488f1`, the compatibility table      | [32](#sprint-32)      | [34](#sprint-34)      |
 | <a id="sprint-34"></a>34                   | 2026-12-08 | `0c1bacdc` | `phpx test` over a vendored phpunit, follow `24f314a1`                   | [33](#sprint-33)      | [35](#sprint-35)      |
-| <a id="sprint-35"></a>35                   | 2026-12-08 | `HEAD`     | the five-app measure at the new tip, suite coverage per app              | [34](#sprint-34)      | [36](#sprint-36)      |
-| <a id="sprint-36"></a>36                   | planned    |            | the first wall each app's suite names, one fixture per wall              | [35](#sprint-35)      |                       |
+| <a id="sprint-35"></a>35                   | 2026-12-08 | `10ad6b2b` | the five-app measure at the new tip, suite coverage per app              | [34](#sprint-34)      | [36](#sprint-36)      |
+| <a id="sprint-36"></a>36                   | 2026-12-08 | `74a6101e` | follow `704ddb75`, dependencies upgraded, the suite re-run at 68.7%      | [35](#sprint-35)      | [37](#sprint-37)      |
+| <a id="sprint-37"></a>37                   | planned    |            | the first wall each app's suite names, one fixture per wall              | [36](#sprint-36)      |                       |
 
 The next run starts at the row after the last one and updates that row's head and focus. A plan that moves to another run moves to that row, and the row it left says where it went.

@@ -2,8 +2,23 @@
 
 ## 2026-12-08 - upstream 704ddb75
 
-- follow `704ddb75`, 150 commits ahead of the last one
+- follow `704ddb75`, two commits after `24f314a1`
 - `migrations/run.sh` wrote the generated tree again, 9 files dropped
+- **A client with no base URL or headers takes a context swap.** Upstream
+  `ee5a9ce0` gives `stdlib/ps/http`'s `prepare` the request's `WithContext`
+  instead of a `Clone` when it has neither a base URL nor default headers to
+  write, so the common path skips the copy.
+- **The bench sweep runs with 1 GB free.** Upstream `704ddb75` lowers the
+  floor `scripts/bench-http.sh` enforces from 4 GB to 1 GB, now that the
+  served-request context fix removed the leak the higher floor covered.
+- **Dependencies moved.** `go get -u ./...` takes the sqlite driver to
+  `modernc.org/sqlite` v1.64.0, `libc` v1.83.0 and `memory` v1.13.1, the
+  mysql driver to v1.11.0, `x/crypto` to v0.60.0 and `x/ansi` to v0.12.0.
+- **The suite re-ran at the followed tip.** `go test -tags phpx ./...`
+  passes 4,419 of 4,439 cases with 20 skip and covers 68.7% of statements. The
+  untagged suite passes 4,247 of 4,264 with 17 skip. The upstream matrix passes
+  320 fixtures and the fork's 274 on all three runtimes, and `phpx test .` in
+  `phpx/testdata/phpunit` prints php's 60 tests and 173 assertions.
 
 ## 2026-12-08 - upstream 24f314a1
 
