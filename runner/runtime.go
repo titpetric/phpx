@@ -118,6 +118,11 @@ type Runtime struct {
 	// spelling; see phpx_methods.go. Nil until the first lookup.
 	phpxMethods map[phpxMethodKey]phpxMethodHit
 
+	// phpxHookClasses records whether a class declares any property hook.
+	// A class with none answers a property read without building a hook name
+	// to look up. Nil until the first class that reaches a property.
+	phpxHookClasses map[*model.Class]bool
+
 	// ctx is the request/lifecycle context auto-injected into any registered
 	// callable (constructor, method, function) whose first parameter is a
 	// context.Context, mirroring vuego's wrapContextFunc. It lets PHP call
