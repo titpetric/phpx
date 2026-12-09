@@ -41,8 +41,8 @@ import (
 // root each of those was last found reachable under.
 type phpxDtorState struct {
 	order   []*model.Object
+	index   map[*model.Object]int
 	live    map[*model.Object]struct{}
-	done    map[*model.Object]struct{}
 	pending []*model.Object
 	witness map[*model.Object]phpxWitness
 	// walkEpoch counts tracked instances created or destroyed. walkObj and
@@ -72,8 +72,8 @@ type phpxDtorState struct {
 func (rt *Runtime) dtors() *phpxDtorState {
 	if rt.phpxDtors == nil {
 		rt.phpxDtors = &phpxDtorState{
+			index:    map[*model.Object]int{},
 			live:     map[*model.Object]struct{}{},
-			done:     map[*model.Object]struct{}{},
 			witness:  map[*model.Object]phpxWitness{},
 			walkObj:  map[*model.Object]int{},
 			walkArr:  map[*model.Array]int{},
@@ -101,6 +101,7 @@ func (rt *Runtime) phpxTrackInstance(obj *model.Object) {
 	}
 	state.classes[obj.Class.Name]++
 	state.live[obj] = struct{}{}
+	state.index[obj] = len(state.order)
 	state.order = append(state.order, obj)
 	state.phpxEpochNext()
 }
@@ -346,7 +347,7 @@ func (rt *Runtime) phpxCandidates(state *phpxDtorState, pending []*model.Object)
 	seen := make(map[*model.Object]bool, len(pending))
 	need := make([]*model.Object, 0, len(pending))
 	for _, obj := range pending {
-		if _, done := state.done[obj]; done {
+		if _, alive := state.live[obj]; !alive {
 			continue
 		}
 		if seen[obj] {
@@ -573,17 +574,21 @@ func phpxSameValue(a, b any) bool {
 // in reverse creation order, as php tears its object store down after the
 // shutdown functions.
 func (rt *Runtime) phpxDestroyLive() {
-	if phpxDtorStats() {
-		fmt.Fprintf(os.Stderr, "dtor: flushes=%d nodes=%d maxnodes=%d pending=%d rootnodes=%d frames=%d hit=%d miss=%d arrwalk=%d taint=%d\n", phpxDtorFlushes, phpxDtorNodes, phpxDtorMaxNodes, phpxDtorPending, phpxDtorRootNodes, phpxDtorFrames, phpxMarkHit, phpxMarkMiss, phpxMarkArrWalk, phpxMarkTaint)
-	}
 	state := rt.phpxDtors
 	if state == nil {
 		return
 	}
+	if phpxDtorStats() {
+		fmt.Fprintf(os.Stderr, "dtor: flushes=%d nodes=%d maxnodes=%d pending=%d rootnodes=%d frames=%d hit=%d miss=%d arrwalk=%d taint=%d order=%d live=%d\n", phpxDtorFlushes, phpxDtorNodes, phpxDtorMaxNodes, phpxDtorPending, phpxDtorRootNodes, phpxDtorFrames, phpxMarkHit, phpxMarkMiss, phpxMarkArrWalk, phpxMarkTaint, len(state.order), len(state.live))
+	}
 	state.closing = true
 	state.pending = nil
 	for i := len(state.order) - 1; i >= 0; i-- {
-		if err := rt.phpxDestroy(state.order[i]); err != nil {
+		obj := state.order[i]
+		if obj == nil {
+			continue
+		}
+		if err := rt.phpxDestroy(obj); err != nil {
 			rt.RecordError(err)
 			return
 		}
@@ -598,12 +603,18 @@ func (rt *Runtime) phpxDestroy(obj *model.Object) error {
 		return nil
 	}
 	state := rt.phpxDtors
-	if _, done := state.done[obj]; done {
+	if _, alive := state.live[obj]; !alive {
 		return nil
 	}
-	state.done[obj] = struct{}{}
 	delete(state.live, obj)
 	delete(state.witness, obj)
+	if i, ok := state.index[obj]; ok {
+		// Drop the ordering slot with the instance: the slice kept every
+		// instance of a class with a destructor, and with it the application
+		// graph its properties reached, until the program ended.
+		state.order[i] = nil
+		delete(state.index, obj)
+	}
 	state.phpxEpochNext()
 	defer func() {
 		for _, val := range obj.Props {

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpx/model"
 	"github.com/titpetric/phpx/parser"
 )
 
@@ -45,6 +46,33 @@ func TestPhpxDestructRuns(t *testing.T) {
 		" drop returned"
 	if got := out.String(); got != want {
 		t.Fatalf("output = %q, want %q", got, want)
+	}
+}
+
+// TestPhpxDestructReleasesTheOrderingSlot guards the memory the ordering list
+// held: a destroyed instance leaves its slot nil and the live and index maps,
+// so a suite that constructs one per test does not keep the test's graph.
+func TestPhpxDestructReleasesTheOrderingSlot(t *testing.T) {
+	t.Parallel()
+	var out strings.Builder
+	rt := mustNew(t, &out, Options{})
+	class := &model.Class{Name: "P", Methods: map[string]*model.FuncDecl{
+		"__destruct": {Class: "P", Name: "__destruct"},
+	}}
+	obj := model.NewObject(class)
+	rt.phpxTrackInstance(obj)
+	state := rt.phpxDtors
+	if len(state.order) != 1 || state.order[0] != obj || len(state.live) != 1 || len(state.index) != 1 {
+		t.Fatalf("tracked state: order=%d live=%d index=%d", len(state.order), len(state.live), len(state.index))
+	}
+	if err := rt.phpxDestroy(obj); err != nil {
+		t.Fatalf("destroy: %v", err)
+	}
+	if state.order[0] != nil {
+		t.Fatalf("the ordering slot still holds the instance")
+	}
+	if len(state.live) != 0 || len(state.index) != 0 {
+		t.Fatalf("state still holds the instance: live=%d index=%d", len(state.live), len(state.index))
 	}
 }
 
