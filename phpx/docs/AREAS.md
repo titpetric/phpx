@@ -82,6 +82,7 @@ One row per workflow run that changed the tree. Previous and next name the row b
 | <a id="sprint-39"></a>39                   | 2026-12-09 | `de4b2601` | a date subclass compares by moment; the five apps re-measured, table rebuilt | [38](#sprint-38)      | [40](#sprint-40)      |
 | <a id="sprint-40"></a>40                   | 2026-12-09 | `d41e25c1` | the shorthand ternary runs its left operand once, urlhub's Unit at 162 of 166 | [39](#sprint-39)      | [41](#sprint-41)      |
 | <a id="sprint-41"></a>41                   | 2026-12-09 | `04592411` | the suite measure divides by the whole app, the destructor list releases | [40](#sprint-40)      | [42](#sprint-42)      |
-| <a id="sprint-42"></a>42                   | 2026-12-10 | `d2b66dcd` | the interpreter answers simple expressions directly, four php surfaces   | [41](#sprint-41)      |                       |
+| <a id="sprint-42"></a>42                   | 2026-12-10 | `d2b66dcd` | the interpreter answers simple expressions directly, four php surfaces   | [41](#sprint-41)      | [43](#sprint-43)      |
+| <a id="sprint-43"></a>43                   | 2026-12-10 | `5e4a980d` | the union suite profile, 97.8% of urlhub's app; akaunting's 211 MB per case | [42](#sprint-42)      |                       |
 
 The next run starts at the row after the last one and updates that row's head and focus. A plan that moves to another run moves to that row, and the row it left says where it went.

@@ -5,6 +5,45 @@ migration steps are in the root [CHANGELOG.md](../../CHANGELOG.md); the measure
 each entry cites is in [TESTING.md](TESTING.md), and the areas and sprints are in
 [AREAS.md](AREAS.md).
 
+## 2026-12-10 - sprint 43
+
+- **The suite measure gains a union profile.** `cover.sh <phpx> <app> tests`
+  runs an app's whole `tests` tree in one `--cover` process, so a statement
+  both `tests/Feature` and `tests/Unit` run is counted once. urlhub's union
+  runs 526 of the app's 538 statements (97.8%) across 50 of 52 files in
+  12:32, against 484 (90.0%) from Feature alone and 356 (66.2%) from Unit.
+  The per-tree rows stay because they show where a wall is; the union is the
+  number to quote. The ladder stays five tests and the app list stays five.
+- **The five apps re-ran at `5e4a980d`.** Parse is 35,669 of 35,669, class
+  load 2,356 of 2,356, and all five boot to stage 9; four answer php's
+  status. project-management prints php's totals, erpsaas executes 48 tests
+  and all stop at intl in 7:03, and relaticle's Pest still stops on
+  `socket_create_listen`. The whole-app denominators are unchanged: 538,
+  7,213, 1,082, 10,233 and 21,245 statements.
+- **akaunting's heap has a measured shape.** One `CompaniesTest` case peaks
+  at 1.51 GB RSS, holds 483 MB live after `runtime.GC()`, and leaves the
+  destructor tracking 2 instances and 2 witnesses. Eight cases peak at
+  4.68 GB, hold 1.96 GB live, and leave 35 and 35: 211 MB more live heap per
+  case, far too much for the bookkeeping. Clearing `$user`, `$company` and
+  `$faker` in `tearDown` does not release it (three cases at 889 MB against
+  905 MB predicted), so the graph is the test framework's per-case state,
+  not the app's fixtures. php runs the same eight in 17 s at 79 MB.
+- **`CompaniesTest` ends 6 of 8 at this tip.** The create case passes alone
+  (27 s, 6 assertions) and after the dashboard error (85 s), but the full
+  file fails it on a duplicate `role_permissions` insert. `SourcesTest`
+  prints php's totals in 1:15 at 1.39 GB. The export pair still stops on
+  fileinfo. The wider `Common` still does not finish in one process: a
+  bounded run reached 9 of its 53 cases at 5.2 GB, and the 500 MB a case
+  takes at peak puts the whole directory past this box's 15 GB.
+- **The destructor stats print the witness count.** `PHPX_DTOR_STATS=1` now
+  reports `witness=` beside `order=` and `live=`, which is how this sprint
+  showed the bookkeeping is not the heap's retainer.
+- **The report was rebuilt around the union and the heap.** [TESTING.md](TESTING.md)
+  carries one table per app with the blocker and the fork's scope, the
+  four coverage numbers and what each hides, and the integrator table names
+  the union as the percentage to quote. The root [README.md](../../README.md)
+  carries the same suite and union counts.
+
 ## 2026-12-10 - sprint 42
 
 Standing request: pick up maintenance and implementation work for the fork.
@@ -269,8 +308,11 @@ commit and push, group commits by area, update dependencies with
 
 ## Next
 
-Sprint 42 re-runs akaunting's whole `tests/Feature/Common` with the destructor
-fix and names the second root that keeps about 200 MB per test, then measures
-the five apps' suites at the tip this sprint leaves. urlhub's remaining six
-tests are intl, GD and the app's own key generator; erpsaas, relaticle and
-akaunting's export tests stop on intl, sockets and fileinfo, each out of scope.
+Sprint 44 names the state that keeps one application graph alive per
+`CompaniesTest` case. The destructor list and the test's own fixtures are
+ruled out; the next measure is a heap walk from the test framework's retained
+`TestSuite` and `TestResult`, and a `tearDown` that drops every callback and
+handler before it. Until then a large suite runs a file at a time.
+urlhub's remaining six tests are intl, GD and the app's own key generator;
+erpsaas, relaticle and akaunting's export tests stop on intl, sockets and
+fileinfo, each out of scope.
