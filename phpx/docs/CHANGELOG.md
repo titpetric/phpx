@@ -27,6 +27,11 @@ commit and push, group commits by area, update dependencies with
   deadline check reads `Err()` instead of selecting over `Done`. Settled by
   `TestEvalSimpleOperatorShapes`, `TestPhpxArithFast`, `TestBoxInt` and the
   fixture matrix below.
+- **A loop measures the short paths.** 300,000 iterations of an int
+  accumulation, a typed call, a modulo test and a property increment take
+  583.9 ms at this sprint's tip and 766.2 ms at the commit before it, best of
+  ten runs on one core, with php at 46.2 ms. Peak RSS falls from 32,556 KiB to
+  30,260 KiB. [phpx/bench/loop](../bench/loop) holds the app and the runner.
 - **`proc_get_status` answers once the child has ended.** A status poll could
   read `running` true for a child that had exited, and a child that ended
   between polls was not reaped until `proc_close`. `proc_open` starts a reap
