@@ -180,6 +180,8 @@ func scratchCall(name string, args []closure) closure {
 		for _, c := range args {
 			v, err := c(env)
 			if err != nil {
+				// Drop the references the arguments that did run left.
+				clear(env.Scratch[base:])
 				env.Scratch = env.Scratch[:base]
 				return nil, err
 			}
@@ -187,6 +189,9 @@ func scratchCall(name string, args []closure) closure {
 		}
 		in := env.Scratch[base:len(env.Scratch):len(env.Scratch)]
 		result, err := fn(in...)
+		// The values leave the arena here, so the environment's release
+		// clears an empty tail instead of the whole capacity.
+		clear(in)
 		env.Scratch = env.Scratch[:base]
 		return result, err
 	}

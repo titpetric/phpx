@@ -14,7 +14,7 @@ import (
 var testHandlerFileSystem = fstest.MapFS{
 	"sum.php": {Data: []byte(`<?php
 // @route GET /sum
-$total = 2 + 3;
+$total = intval("2") + 3;
 echo $total * 4;
 `)},
 	"quiet.php": {Data: []byte(`<?php

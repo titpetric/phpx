@@ -17,14 +17,10 @@ import (
 // Eval compiles e to a closure chain, binds the referenced variables from
 // scope by slot, and runs it.
 func (rt *Runtime) Eval(e model.Expr, scope *Scope) (any, error) {
-	// A literal holds its value; nothing needs compiling to repeat a parse
-	// the parser already finished.
-	if l, ok := e.(*model.Lit); ok {
-		if n, ok := l.Value.(int); ok {
-			// PHP integers are int64 everywhere else in the runtime.
-			return int64(n), nil
-		}
-		return l.Value, nil
+	// A literal or a lone variable answers without an environment, and so does
+	// an operator over them. See phpx_eval_simple.go.
+	if v, ok, err := rt.evalSimple(e, scope); ok {
+		return v, err
 	}
 	if b, ok := e.(*model.Binary); ok && b.Op == "." {
 		return rt.evalConcat(b, scope)
@@ -50,16 +46,6 @@ func (rt *Runtime) Eval(e model.Expr, scope *Scope) (any, error) {
 		}
 		return derefValue(v)
 	}
-	if v, ok := e.(*model.Var); ok {
-		// A lone variable takes a single scope read. Compiling it would build
-		// a closure chain to read the same map.
-		ident := varIdent(v.Name)
-		if v.Const {
-			ident = constIdent(v.Name)
-		}
-		return rt.resolveVar(v.Name, ident, scope)
-	}
-
 	ce, err := rt.compileExpr(e)
 	if err != nil {
 		return nil, err
@@ -294,11 +280,12 @@ func (rt *Runtime) releaseEnv(st *evalEnv) {
 		st.vars[i] = nil
 	}
 	st.vars = st.vars[:0]
-	// The arena's backing array survives the release; its values do not. The
-	// length is zero whenever the calls balanced. The clear covers the residue
-	// of a panic, plus the references parked beyond the length.
+	// The arena's backing array survives the release; its values do not. A
+	// balanced call clears the entries it popped, so the live length is empty
+	// and this is free. A panic leaves the arguments it did not pop inside the
+	// length, and this drops them.
 	scratch := st.cenv.Scratch
-	clear(scratch[:cap(scratch)])
+	clear(scratch[:len(scratch)])
 	st.cenv = expr.Env{Scratch: scratch[:0]}
 
 	rt.envMu.Lock()
