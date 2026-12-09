@@ -4,16 +4,45 @@ package phpx
 
 import (
 	"fmt"
-	"github.com/titpetric/phpx/modelutil"
 
 	"github.com/titpetric/phpx/internal/phpval"
 	"github.com/titpetric/phpx/model"
+	"github.com/titpetric/phpx/modelutil"
 	"github.com/titpetric/phpx/runner"
 )
 
 func init() {
 	runner.RegisterArea(`Runtime\PX\Arrays`, registerPhpxArrays)
 	runner.RegisterArea(`Runtime\PX\Arrays\ArrayMap`, registerPhpxArrayMap)
+	runner.RegisterArea(`Runtime\PX\Arrays\Keys`, registerPhpxArrayKeys)
+}
+
+// registerPhpxArrayKeys adds php's value filter and strict flag to array_keys().
+func registerPhpxArrayKeys(rt *runner.Runtime) {
+	rt.RegisterFunc("array_keys", func(array any, rest ...any) []any {
+		n, _ := modelutil.LenValues(array)
+		out := make([]any, 0, n)
+		if len(rest) == 0 {
+			modelutil.RangeValues(array, func(k, _ any) bool {
+				out = append(out, k)
+				return true
+			})
+			return out
+		}
+		filter := rest[0]
+		strict := len(rest) > 1 && rest[1] != nil && phpval.Truthy(rest[1])
+		modelutil.RangeValues(array, func(k, v any) bool {
+			match := runner.PhpxLooseEqual(v, filter)
+			if strict {
+				match = phpval.Identical(v, filter)
+			}
+			if match {
+				out = append(out, k)
+			}
+			return true
+		})
+		return out
+	})
 }
 
 // registerPhpxArrays installs the array reducers and mergers that take arrays
