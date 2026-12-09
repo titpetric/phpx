@@ -19,13 +19,13 @@ func Increment(v any) any {
 			if num.i == math.MaxInt64 {
 				return float64(num.i) + 1
 			}
-			return num.i + 1
+			return BoxInt(num.i + 1)
 		}
 		return num.f + 1
 	}
 	switch x := v.(type) {
 	case nil:
-		return int64(1)
+		return BoxInt(1)
 	case string:
 		return incrementString(x)
 	}
@@ -46,12 +46,12 @@ func Decrement(v any) any {
 			if num.i == math.MinInt64 {
 				return float64(num.i) - 1
 			}
-			return num.i - 1
+			return BoxInt(num.i - 1)
 		}
 		return num.f - 1
 	}
 	if s, ok := v.(string); ok && s == "" {
-		return int64(-1)
+		return BoxInt(-1)
 	}
 	return v
 }

@@ -46,7 +46,7 @@ func OverflowMulInt(x, y int64) (int64, bool) {
 // AddInt adds two ints as PHP's + does.
 func AddInt(x, y int64) any {
 	if z, ok := OverflowAddInt(x, y); ok {
-		return z
+		return BoxInt(z)
 	}
 	return float64(x) + float64(y)
 }
@@ -54,7 +54,7 @@ func AddInt(x, y int64) any {
 // SubInt subtracts two ints as PHP's - does.
 func SubInt(x, y int64) any {
 	if z, ok := OverflowSubInt(x, y); ok {
-		return z
+		return BoxInt(z)
 	}
 	return float64(x) - float64(y)
 }
@@ -62,7 +62,7 @@ func SubInt(x, y int64) any {
 // MulInt multiplies two ints as PHP's * does.
 func MulInt(x, y int64) any {
 	if z, ok := OverflowMulInt(x, y); ok {
-		return z
+		return BoxInt(z)
 	}
 	return float64(x) * float64(y)
 }
@@ -72,19 +72,19 @@ func MulInt(x, y int64) any {
 // raise DivisionByZeroError first.
 func DivInt(x, y int64) any {
 	if y == 0 {
-		return int64(0)
+		return BoxInt(0)
 	}
 	if x%y != 0 {
 		return float64(x) / float64(y)
 	}
-	return x / y
+	return BoxInt(x / y)
 }
 
 // ModInt is PHP's %, already int-cast by the caller. A zero divisor answers
 // int 0 on the terms DivInt states.
 func ModInt(x, y int64) any {
 	if y == 0 {
-		return int64(0)
+		return BoxInt(0)
 	}
-	return x % y
+	return BoxInt(x % y)
 }
