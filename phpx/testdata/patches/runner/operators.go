@@ -128,6 +128,12 @@ func phpIdentical(a, b any) bool { return phpval.Identical(a, b) }
 
 // phpArith applies + - * / % with the same int coercion used by += and -=.
 func phpArith(op string, a, b any) (any, error) {
+	// Two PHP numbers of one kind are the whole hot path; phpxArithFast
+	// answers them before the general path reaches for collections, typed Go
+	// widths, numeric strings and hints.
+	if v, ok, err := phpxArithFast(op, a, b); ok {
+		return v, err
+	}
 	// phpx: a zero divisor raises as php's does; untagged builds answer 0.
 	if err := phpxDivZero(op, a, b); err != nil {
 		return nil, err
@@ -168,7 +174,7 @@ func phpArith(op string, a, b any) (any, error) {
 		if y == 0 {
 			return nil, &DivisionByZeroError{Message: "Modulo by zero"}
 		}
-		return toInt(a) % y, nil
+		return phpval.BoxInt(toInt(a) % y), nil
 	}
 	if op == "**" {
 		return phpPow(a, b), nil
@@ -209,7 +215,7 @@ func phpArith(op string, a, b any) (any, error) {
 		}
 		return phpval.DivInt(x, y), nil
 	default:
-		return int64(0), nil
+		return phpval.BoxInt(0), nil
 	}
 }
 
@@ -228,11 +234,11 @@ func phpBitwise(op string, a, b any) (any, error) {
 		x, y := toInt(a), toInt(b)
 		switch op {
 		case "&":
-			return x & y, nil
+			return phpval.BoxInt(x & y), nil
 		case "|":
-			return x | y, nil
+			return phpval.BoxInt(x | y), nil
 		default:
-			return x ^ y, nil
+			return phpval.BoxInt(x ^ y), nil
 		}
 	case "<<", ">>":
 		if result, typed, err := goBitwise(op, a, b); typed {
@@ -243,9 +249,9 @@ func phpBitwise(op string, a, b any) (any, error) {
 			return nil, &ArithmeticError{Message: "Bit shift by negative number"}
 		}
 		if op == "<<" {
-			return x << uint64(count), nil
+			return phpval.BoxInt(x << uint64(count)), nil
 		}
-		return x >> uint64(count), nil
+		return phpval.BoxInt(x >> uint64(count)), nil
 	default:
 		return nil, fmt.Errorf("unsupported bitwise operator %q", op)
 	}
