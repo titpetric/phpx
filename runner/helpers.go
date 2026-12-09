@@ -385,7 +385,15 @@ func (rt *Runtime) helperNew(ref *scopeRef) func(classValue any, args ...any) (a
 			return nil, err
 		}
 		obj := model.NewObject(c)
-		defaults := rt.classDefaultScope(c, scope)
+		// A class whose defaults are all scalar literals needs no scope to
+		// evaluate them: php reads a constant expression, and the value is
+		// the same every instance. Skipping the scope saves an allocation
+		// and three writes per `new`, which a constructor loop pays a lot.
+		var defaults *Scope
+		literal := phpxLiteralDefaults(c)
+		if !literal {
+			defaults = rt.classDefaultScope(c, scope)
+		}
 		for _, f := range c.Fields {
 			// phpx: a readonly property is uninitialized until its first write.
 			if phpxUninitialized(f) {
@@ -393,11 +401,15 @@ func (rt *Runtime) helperNew(ref *scopeRef) func(classValue any, args ...any) (a
 			}
 			var def any
 			if f.Default != nil {
-				v, err := rt.Eval(f.Default, defaults)
-				if err != nil {
-					return nil, err
+				if literal {
+					def = phpxLiteralValue(f.Default)
+				} else {
+					v, err := rt.Eval(f.Default, defaults)
+					if err != nil {
+						return nil, err
+					}
+					def = v
 				}
-				def = v
 			}
 			obj.SetProp(f.Name, def)
 		}
@@ -435,4 +447,35 @@ func (rt *Runtime) helperNew(ref *scopeRef) func(classValue any, args ...any) (a
 		rt.phpxTrackInstance(obj)
 		return obj, nil
 	}
+}
+
+// phpxLiteralDefaults reports whether every initialized field's default is a scalar literal.
+func phpxLiteralDefaults(c *model.Class) bool {
+	for _, f := range c.Fields {
+		if phpxUninitialized(f) || f.Default == nil {
+			continue
+		}
+		lit, ok := f.Default.(*model.Lit)
+		if !ok {
+			return false
+		}
+		switch lit.Value.(type) {
+		case nil, bool, int, int64, float64, string:
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// phpxLiteralValue answers a scalar literal as Eval would: a Go int is a PHP int64.
+func phpxLiteralValue(e model.Expr) any {
+	lit, ok := e.(*model.Lit)
+	if !ok {
+		return nil
+	}
+	if n, ok := lit.Value.(int); ok {
+		return int64(n)
+	}
+	return lit.Value
 }
