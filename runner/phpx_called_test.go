@@ -9,7 +9,7 @@ func TestPhpxForwardedClass(t *testing.T) {
 	if got := phpxForwardedClass("self", "A", scope); got != "A" {
 		t.Fatalf("no called class recorded: got %q, want A", got)
 	}
-	phpxSetCalled(scope, "B")
+	(&Runtime{}).phpxSetCalled(scope, "B")
 	for keyword, want := range map[string]string{"self": "B", "parent": "B", "static": "B", "A": "A"} {
 		if got := phpxForwardedClass(keyword, "A", scope); got != want {
 			t.Errorf("%s: got %q, want %q", keyword, got, want)

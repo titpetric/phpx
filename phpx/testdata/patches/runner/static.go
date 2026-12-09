@@ -56,7 +56,7 @@ func (rt *Runtime) classDefaultScope(class *model.Class, caller *Scope) *Scope {
 			scope.Set("__DIR__", dir)
 		}
 	}
-	scope.Set("__class__", class.Name)
+	scope.Set("__class__", rt.boxed(class.Name))
 	return scope
 }
 
@@ -250,8 +250,8 @@ func (rt *Runtime) invokeStatic(class *model.Class, called string, decl *model.F
 	if err := rt.phpxCallAbstract(class, decl); err != nil {
 		return nil, err
 	}
-	scope.Set("__class__", owner)
-	phpxSetCalled(scope, called)
+	scope.Set("__class__", rt.boxed(owner))
+	rt.phpxSetCalled(scope, called)
 	if parent := rt.phpxParentScope(owner); parent != "" {
 		scope.Set("__parent__", rt.boxed(parent))
 	}

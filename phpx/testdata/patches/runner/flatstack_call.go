@@ -73,7 +73,7 @@ func (h *flatHost) CoerceArg(decl *model.FuncDecl, class string, index int, v an
 	}
 	scope := h.runtime.newScope()
 	if class != "" {
-		scope.Set("__class__", class)
+		scope.Set("__class__", h.runtime.boxed(class))
 	}
 	return h.runtime.phpxCheckParam(decl, p, index, v, scope)
 }

@@ -10,9 +10,11 @@ import (
 const calledKey = "__static__"
 
 // phpxSetCalled records the called class on a method frame.
-func phpxSetCalled(scope *Scope, class string) {
+func (rt *Runtime) phpxSetCalled(scope *Scope, class string) {
 	if class != "" {
-		scope.Set(calledKey, class)
+		// The runtime keeps one box per class name; storing the string
+		// directly boxes it again on every method call.
+		scope.Set(calledKey, rt.boxed(class))
 	}
 }
 

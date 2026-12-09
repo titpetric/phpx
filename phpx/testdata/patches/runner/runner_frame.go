@@ -80,7 +80,7 @@ func (rt *Runtime) invokeMethodFrom(obj *model.Object, from *model.Class, decl *
 		}
 		owner := rt.phpxOwnerClass(context, decl)
 		scope.Set("__class__", rt.boxed(owner))
-		phpxSetCalled(scope, obj.Class.Name)
+		rt.phpxSetCalled(scope, obj.Class.Name)
 		if parent := rt.phpxParentScope(owner); parent != "" {
 			scope.Set("__parent__", rt.boxed(parent))
 		}
@@ -184,7 +184,7 @@ func (rt *Runtime) invokeClosure(cl *model.Closure, args []any, env closureEnv) 
 	if env.parent != nil {
 		scope.Set("__parent__", env.parent)
 	}
-	phpxSetCalled(scope, env.called)
+	rt.phpxSetCalled(scope, env.called)
 	for name, value := range env.captured {
 		scope.Set(name, value)
 	}
