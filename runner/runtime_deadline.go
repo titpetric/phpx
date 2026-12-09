@@ -136,7 +136,14 @@ func (rt *Runtime) checkDeadline() error {
 	}
 	// The connection this run answers, and the context the host gave the
 	// script, which for a served request is the same thing one level up.
-	if ended(rt.clientDone) || (rt.watching && ended(rt.ctxDone)) {
+	// Both answer a cancelled flag off an atomic load; a select over a Done
+	// channel is a scheduler-free receive that still costs about a hundred
+	// times more, and this runs per statement. Err is non-nil exactly when
+	// Done is closed.
+	if rt.client != nil && rt.client.Err() != nil {
+		return &TimeLimitError{Aborted: true}
+	}
+	if rt.watching && rt.ctx != nil && rt.ctx.Err() != nil {
 		return &TimeLimitError{Aborted: true}
 	}
 	return nil
