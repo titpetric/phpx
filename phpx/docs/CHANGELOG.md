@@ -5,6 +5,45 @@ migration steps are in the root [CHANGELOG.md](../../CHANGELOG.md); the measure
 each entry cites is in [TESTING.md](TESTING.md), and the areas and sprints are in
 [AREAS.md](AREAS.md).
 
+## 2026-12-09 - sprint 40
+
+Standing request: pick up maintenance and implementation work for the fork.
+Keep a list of project integrations and the internal and external surface the
+tree tests, refreshed from the repository and never stale. Answer "Is my
+application compatible?" in the root README with a table of frameworks and
+example apps whose sources are linked. Log requests and work in this file.
+Keep every area and one sprint row with previous and next. Work on `main`,
+commit and push, group commits by area, update dependencies with
+`go get -u ./...`, and benchmark the interpreter and the bytecode engine.
+
+- **The shorthand ternary evaluates its left operand once.** php's `a ?: b`
+  runs `a` once and answers its value when it is truthy. The parser stored
+  the same node in `Cond` and `Then`, so the interpreter ran `a` a second
+  time for the value and duplicated every side effect: Carbon's
+  `subMonthNoOverflow()` subtracted two months and urlhub's month chart read
+  zero where php counted the visit one month ago. `Then` is nil for the
+  shorthand now: the interpreter answers the condition's value, the bytecode
+  engine already left it on the stack, the formatter prints `a ?: b` back,
+  and the array-copy seams read the condition as an answerable value.
+  Settled by
+  [elvis_operand_once.phpt](../testdata/syntax/elvis_operand_once.phpt),
+  whose expected output is php 8.4's. The fixture passes on flatstack, the
+  interpreter and php.
+- **urlhub's Unit tree moved to 162 of 166**, from 161: the month-chart
+  unique-visitor case passes now. The three errors are two intl formatters
+  and a visit count, and the one failure is the key generator php fails too.
+  The Feature tree holds at 189 of 191 (intl and GD), so the two trees are
+  351 of 357.
+- **The overlay was read back.** `phpx/testdata/patches/flatstack/engine/vm.go`
+  still carried `enterUserFrame` after the frame code moved to the fork's own
+  file, and `runner/flatstack_call.go` carried the longer `CoerceArg` comment.
+  A follow would have installed both over the tree. The capture now matches.
+- `go get -u ./...` took go-runewidth to v0.0.32.
+- Verified: `go test -tags phpx ./...` passes, the fork's matrix passes 284
+  fixtures on flatstack, the interpreter and php, and
+  `cd phpx/testdata/phpunit && phpx test .` prints php's 60 tests and 173
+  assertions.
+
 ## 2026-12-09 - sprint 39
 
 Standing request: pick up maintenance and implementation work for the fork.
@@ -134,8 +173,9 @@ commit and push, group commits by area, update dependencies with
 
 ## Next
 
-Sprint 39 reads the other four apps' suites at the tip this sprint leaves, names
-the first wall each meets, and lands one php-settled fixture per wall. urlhub's
-three Feature failures and three Unit errors are the walls to try first: intl,
-GD and the password-reset token are extensions and app code, and the chart date
-math is the in-scope one.
+Sprint 41 measures the other four apps' suites once more at the tip this sprint
+leaves and root-causes akaunting's `tests/Feature/Common` heap growth, the one
+in-scope wall still open: the run passes 2.5 GB inside `CompaniesTest` and does
+not finish, where php runs the 53 tests in 1:31. urlhub's remaining failures
+are intl, GD and the app's own key generator, and erpsaas, relaticle and
+akaunting's export tests stop on intl, sockets and fileinfo.
