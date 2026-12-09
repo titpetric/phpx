@@ -22,6 +22,7 @@ phpx/testdata/apps/run.sh bin/phpx /data/apps /data/apps-prod
 | `load.php`, `load.sh` | 2. Class load: one process per class under php and phpx, `class_exists` on every class of `app/`. |
 | `boot.php`, `boot.sh` | 3. Boot, 4. First request, 5. Measure: the artisan bootstrap, a `GET /` through the HTTP kernel, the statements of `app/`, the Laravel framework and all of `vendor/` that ran (`--cover`), and the classes the run declared on each runtime. |
 | `cover.sh`, `stmts.py` | 5. Measure, on the app's own suite: the suite under `--cover`, tallied in the same three trees, plus the `app/` files the run hit, the files it loaded and every `app/` file on disk. `stmts.py` reads a profile, so `boot.sh` and `cover.sh` report one denominator. `ENTRY=vendor/bin/pest` runs a Pest suite. |
+| `allstmts.sh` | The whole-app denominator: requires every `app/` file under `--cover`, so the profile's `app/` total is every executable statement on disk. A suite's hit count divides by that total; the files the profile lacks have no executable statement. |
 
 The scripts are copied into the app root for a run (phpx resolves `require` against the script's directory) and removed after.
 
@@ -46,8 +47,11 @@ php prints the same totals. `cover.sh <phpx> <app> <test path>` runs a suite und
 statements that ran in the app's `app/` tree, in `laravel/framework` and in all of vendor, and the `app/` files
 the run hit, loaded and could have reached: urlhub's `tests/Feature` reaches the numbers in
 [../../docs/TESTING.md](../../docs/TESTING.md#suite-statement-coverage). The statement denominator is the files the run
-loaded; the file count is the whole `app/` tree, so the two answer depth and breadth together. `stmts.py` is the
-tally both scripts read, so the boot and the suite report one denominator.
+loaded; the file count is the whole `app/` tree, so those two answer depth inside the files reached and breadth across the app.
+`allstmts.sh <phpx> <app>` requires every `app/` file under `--cover`, so the profile's `app/` total is every
+executable statement on disk. The suite's hit count divides by that total to answer how much of the whole app it
+ran, not only of the files it reached. `stmts.py` is the tally every script reads, so the boot, the suite and the
+whole-app denominator agree.
 `stmts.py <profile> <app-root> --missed` prints the `app/` files the run did
 not reach, one `miss <path>` line each, which names the list behind the file
 count.
