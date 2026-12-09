@@ -795,7 +795,16 @@ func registerBucketAPI(rt *runner.Runtime) {
 // filter applies, so a stream without filters behaves as it did.
 func installFilterSeams(rt *runner.Runtime) {
 	if prior, ok := rt.Callable("fwrite"); ok {
-		rt.RegisterFunc("fwrite", func(stream io.Writer, s string) (any, error) {
+		rt.RegisterFunc("fwrite", func(stream io.Writer, s string, rest ...any) (any, error) {
+			if len(rest) > 0 {
+				if n, ok := writeLength(rest[0]); ok {
+					if n <= 0 {
+						s = ""
+					} else if n < int64(len(s)) {
+						s = s[:n]
+					}
+				}
+			}
 			chain, found := chainFor(stream)
 			if !found || !chain.hasWrite() {
 				return prior(stream, s)
@@ -895,6 +904,18 @@ func installFilterSeams(rt *runner.Runtime) {
 			return name
 		})
 	}
+}
+
+func writeLength(v any) (int64, bool) {
+	switch n := runner.PhpxUnwrapHost(v).(type) {
+	case int64:
+		return n, true
+	case int:
+		return int64(n), true
+	case float64:
+		return int64(n), true
+	}
+	return 0, false
 }
 
 // isBuiltinFilter reports whether the name is one the fork answers itself.
