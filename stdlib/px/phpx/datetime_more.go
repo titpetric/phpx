@@ -302,6 +302,13 @@ func registerDateMore(rt *runner.Runtime) {
 	}
 	rt.RegisterFunc("DateTime::createFromFormat", build(true))
 	rt.RegisterFunc("DateTimeImmutable::createFromFormat", build(false))
+	timestamp := func(ts int64) *DateTimeImmutable {
+		return &DateTimeImmutable{t: time.Unix(ts, 0).UTC()}
+	}
+	rt.RegisterFunc("DateTimeImmutable::createFromTimestamp", timestamp)
+	rt.RegisterFunc("DateTime::createFromTimestamp", func(ts int64) *DateTime {
+		return &DateTime{*timestamp(ts)}
+	})
 	rt.RegisterFunc("date_create_from_format", build(true))
 	rt.RegisterFunc("date_create_immutable_from_format", build(false))
 	lastErrors := func() any { return errorsArray(last) }
