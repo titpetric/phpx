@@ -96,6 +96,9 @@ func (p *printer) expr(e model.Expr) string {
 	case *model.Coalesce:
 		return p.expr(n.Left) + " ?? " + p.expr(n.Right)
 	case *model.Ternary:
+		if n.Then == nil {
+			return p.expr(n.Cond) + " ?: " + p.expr(n.Else)
+		}
 		return p.expr(n.Cond) + " ? " + p.expr(n.Then) + " : " + p.expr(n.Else)
 	case *model.ClassConst:
 		return p.typeName(n.Class) + "::" + n.Name

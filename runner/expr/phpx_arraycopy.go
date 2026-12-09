@@ -17,7 +17,12 @@ func phpxElementReadsStorage(e model.Expr) bool {
 	case *model.PropAccess, *model.StaticProp, *model.Index:
 		return true
 	case *model.Ternary:
-		return phpxElementReadsStorage(n.Then) || phpxElementReadsStorage(n.Else)
+		// The shorthand `a ?: b` answers Cond's own value when it is truthy.
+		then := n.Then
+		if then == nil {
+			then = n.Cond
+		}
+		return phpxElementReadsStorage(then) || phpxElementReadsStorage(n.Else)
 	}
 	return false
 }

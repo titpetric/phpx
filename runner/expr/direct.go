@@ -155,15 +155,30 @@ func (dc *directCompiler) compile(e model.Expr) (closure, error) {
 		if err != nil {
 			return nil, err
 		}
-		t, err := dc.compileBranch(n.Then)
-		if err != nil {
-			return nil, err
-		}
 		f, err := dc.compileBranch(n.Else)
 		if err != nil {
 			return nil, err
 		}
 		truthy := dc.h.Truthy
+		// The shorthand `a ?: b` carries no Then: the condition's own value is
+		// the answer when it is truthy. Compiling Cond a second time would run
+		// the side effect twice, which php does not.
+		if n.Then == nil {
+			return func(env *Env) (any, error) {
+				v, err := c(env)
+				if err != nil {
+					return nil, err
+				}
+				if truthy(v) {
+					return v, nil
+				}
+				return f(env)
+			}, nil
+		}
+		t, err := dc.compileBranch(n.Then)
+		if err != nil {
+			return nil, err
+		}
 		return func(env *Env) (any, error) {
 			v, err := c(env)
 			if err != nil {

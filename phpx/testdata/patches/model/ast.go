@@ -690,7 +690,8 @@ type Binary struct {
 	Right Expr
 }
 
-// Ternary is `Cond ? Then : Else`.
+// Ternary is `Cond ? Then : Else`. Then is nil for the shorthand `Cond ?: Else`,
+// where the value Cond produced is the answer and is evaluated once.
 type Ternary struct {
 	Cond Expr
 	Then Expr

@@ -166,7 +166,10 @@ func (p *parser) parseTernary() (model.Expr, error) {
 	}
 	if p.isOp("?") {
 		p.next()
-		then := cond
+		// The shorthand `a ?: b` leaves Then nil: the value the condition
+		// produced is the value the expression answers, and php evaluates it
+		// once. A Then that repeats Cond would run any side effect twice.
+		var then model.Expr
 		if !p.isOp(":") {
 			then, err = p.parseExpr()
 			if err != nil {

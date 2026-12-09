@@ -23,7 +23,12 @@ func phpxReadsStorage(e model.Expr) bool {
 	case *model.PropAccess, *model.StaticProp, *model.Index:
 		return true
 	case *model.Ternary:
-		return phpxReadsStorage(n.Then) || phpxReadsStorage(n.Else)
+		// The shorthand `a ?: b` answers Cond's own value when it is truthy.
+		then := n.Then
+		if then == nil {
+			then = n.Cond
+		}
+		return phpxReadsStorage(then) || phpxReadsStorage(n.Else)
 	case *model.Coalesce:
 		return phpxReadsStorage(n.Left) || phpxReadsStorage(n.Right)
 	}
