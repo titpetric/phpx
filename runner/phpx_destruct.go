@@ -579,7 +579,7 @@ func (rt *Runtime) phpxDestroyLive() {
 		return
 	}
 	if phpxDtorStats() {
-		fmt.Fprintf(os.Stderr, "dtor: flushes=%d nodes=%d maxnodes=%d pending=%d rootnodes=%d frames=%d hit=%d miss=%d arrwalk=%d taint=%d order=%d live=%d\n", phpxDtorFlushes, phpxDtorNodes, phpxDtorMaxNodes, phpxDtorPending, phpxDtorRootNodes, phpxDtorFrames, phpxMarkHit, phpxMarkMiss, phpxMarkArrWalk, phpxMarkTaint, len(state.order), len(state.live))
+		fmt.Fprintf(os.Stderr, "dtor: flushes=%d nodes=%d maxnodes=%d pending=%d rootnodes=%d frames=%d hit=%d miss=%d arrwalk=%d taint=%d order=%d live=%d witness=%d\n", phpxDtorFlushes, phpxDtorNodes, phpxDtorMaxNodes, phpxDtorPending, phpxDtorRootNodes, phpxDtorFrames, phpxMarkHit, phpxMarkMiss, phpxMarkArrWalk, phpxMarkTaint, len(state.order), len(state.live), len(state.witness))
 	}
 	state.closing = true
 	state.pending = nil
