@@ -342,6 +342,28 @@ func (rt *Runtime) phpxCheckParam(decl *model.FuncDecl, p model.Param, pos int, 
 			return v, nil
 		}
 	}
+	// A value already carrying the parameter's own canonical type binds
+	// unchanged. The check costs a type switch; the general path below parses
+	// the hint and boxes the value again on every call, which is a coercion
+	// per typed argument per call. See phpxScalarValue.
+	switch hint {
+	case "int":
+		if _, ok := v.(int64); ok {
+			return v, nil
+		}
+	case "float":
+		if _, ok := v.(float64); ok {
+			return v, nil
+		}
+	case "string":
+		if _, ok := v.(string); ok {
+			return v, nil
+		}
+	case "bool":
+		if _, ok := v.(bool); ok {
+			return v, nil
+		}
+	}
 	if !rt.phpxHintAccepts(scope, hint, v) {
 		return nil, rt.phpxParamTypeError(decl, p, pos, v, scope)
 	}
