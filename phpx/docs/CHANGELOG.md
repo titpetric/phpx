@@ -5,6 +5,57 @@ migration steps are in the root [CHANGELOG.md](../../CHANGELOG.md); the measure
 each entry cites is in [TESTING.md](TESTING.md), and the areas and sprints are in
 [AREAS.md](AREAS.md).
 
+## 2026-12-10 - sprint 42
+
+Standing request: pick up maintenance and implementation work for the fork.
+Keep a list of project integrations and the internal and external surface the
+tree tests, refreshed from the repository and never stale. Answer "Is my
+application compatible?" in the root README with a table of frameworks and
+example apps whose sources are linked. Log requests and work in this file.
+Keep every area and one sprint row with previous and next. Work on `main`,
+commit and push, group commits by area, update dependencies with
+`go get -u ./...`, and benchmark the interpreter and the bytecode engine.
+
+- **The interpreter's hot paths stop borrowing an environment.** `Eval`
+  compiled every expression and borrowed an arena to add two numbers. The
+  fork's `evalSimple` answers a literal, a lone variable and the operators
+  over them directly. `phpxArithFast` answers `+ - * / %` for two ints or two
+  floats before the general path, and `phpval.BoxInt` shares one box for a
+  small int. A class that declares no property hook skips the hook lookup, a
+  canonical argument binds without the hint parse, a class of scalar defaults
+  needs no scope per `new`, and a class name is boxed once per runtime. The
+  deadline check reads `Err()` instead of selecting over `Done`. Settled by
+  `TestEvalSimpleOperatorShapes`, `TestPhpxArithFast`, `TestBoxInt` and the
+  fixture matrix below.
+- **`proc_get_status` answers once the child has ended.** A status poll could
+  read `running` true for a child that had exited, and a child that ended
+  between polls was not reaped until `proc_close`. `proc_open` starts a reap
+  goroutine that records the wait status under a mutex and closes `done`.
+  Settled by [proc_status.phpt](../testdata/functions/proc_status.phpt), whose
+  expected output is php 8.4's.
+- **Four php surfaces the libraries reach.** `array_keys()` takes a value and
+  a strict flag and answers the keys whose value matches. The two
+  `createFromTimestamp` statics answer a Unix timestamp in UTC, and
+  `DateTimeZone` carries its group constants through `ALL_WITH_BC` and
+  `PER_COUNTRY`. `fwrite()` and `fputs()` take the optional length and write
+  at most that many bytes. Each has a fixture whose expected output is php
+  8.4's.
+- **The README answers with the suites of php's own libraries.** The new table
+  orders symfony/validator, Carbon, CommonMark, Roundcube, doctrine/inflector
+  and datatype-validator by the test count php reports: 19,891 tests where php
+  runs them, 19,713 under phpx, 16,084 passing, with each run's wall and what
+  stops the rest. The Roundcube section records the parse, class load, boot
+  and suite measure, and the four surfaces that moved it from a parse-only
+  result to a running suite.
+  [phpx/testdata/upstream/README.md](../testdata/upstream/README.md) carries
+  the smaller libraries and the Roundcube setup.
+- **Upstream did not move.** The last follow landed `f24b263c`, and
+  `upstream/main` is still that commit, so this run had nothing to absorb.
+- Verified: `go test ./...` and `go test -tags phpx ./...` pass, the fork's
+  matrix passes 279 fixtures and upstream's 319 on flatstack, the interpreter
+  and php, and `phpx/scripts/lint-delta.sh` reports no rule over
+  `phpx/splint-baseline.txt`.
+
 ## 2026-12-09 - sprint 41
 
 Standing request: pick up maintenance and implementation work for the fork.
@@ -21,9 +72,9 @@ commit and push, group commits by area, update dependencies with
   every executable statement on disk, not only the files a suite loaded. The
   five apps hold 538 (urlhub), 7,213 (erpsaas), 1,082 (project-management),
   10,233 (relaticle) and 21,245 (akaunting) statements. urlhub's Feature tree
-  runs 484 of 538 (90.0%) and its Unit tree 356 (66.2%); akaunting's ten
-  `ItemsTest` cases 2,029 of 21,245 (9.6%); project-management's two tests 48 of
-  1,082 (4.4%); erpsaas's 48 tests 197 of 7,213 (2.7%). The loaded-file
+  runs 484 of 538 (90.0%) and its Unit tree 356 (66.2%). Akaunting's ten
+  `ItemsTest` cases 2,029 of 21,245 (9.6%). Project-management's two tests 48 of
+  1,082 (4.4%). Erpsaas's 48 tests 197 of 7,213 (2.7%). The loaded-file
   percentage stays beside the whole-app one in [TESTING.md](TESTING.md).
 - **The destructor ordering list releases a destroyed instance.** `order`,
   `live` and a new index now drop the instance's slot in `phpxDestroy`, so the
@@ -31,7 +82,7 @@ commit and push, group commits by area, update dependencies with
   4 MB instead of 190 MB. The list was one retainer behind akaunting's
   `CompaniesTest` heap: `Illuminate\Testing\PendingCommand` holds the test case
   and its application, and the app builds one per test. `CompaniesTest`'s eight
-  tests ran in 7:00 at 2.2 GB live heap before the fix; three tests hold 1.0 GB
+  tests ran in 7:00 at 2.2 GB live heap before the fix. Three tests hold 1.0 GB
   after it, from 1.34 GB. A second root keeps about 200 MB per test, not yet
   named.
 - **The five-app measure re-ran at `d41e25c1`.** The boot, request and suite

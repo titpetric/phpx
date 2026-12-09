@@ -44,13 +44,51 @@ Each row is a phpunit shim under [phpx/testdata/frameworks/](phpx/testdata/frame
 
 | Surface           | What runs under phpx                                                              | Evidence                                                                                             |
 |-------------------|-----------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------|
-| PHPUnit           | suites 9.5, 10.5 and 13.4 from a vendor tree; `phpx test` runs the vendored entry | [phpx/docs/TESTING.md](phpx/docs/TESTING.md), [phpunit/compare.sh](phpx/testdata/phpunit/compare.sh) |
+| PHPUnit           | suites 9.5, 10.5, 13.4 and 13.5 from a vendor tree; `phpx test` runs the vendored entry | [phpx/docs/TESTING.md](phpx/docs/TESTING.md), [phpunit/compare.sh](phpx/testdata/phpunit/compare.sh) |
 | Composer          | the generated autoloader, `platform_check.php`, a mounted vendor tree             | [phpx/testdata/frameworks/](phpx/testdata/frameworks/), `rt.Vendor`                                  |
 | Laravel, Filament | five applications, parse, class load, boot, first request and own suite           | [phpx/docs/TESTING.md](phpx/docs/TESTING.md)                                                         |
 | Streams           | `string.*` filters, base64, a registered `php_user_filter` class                  | [phpx/testdata/streams/](phpx/testdata/streams/)                                                     |
 | PDO               | the sqlite driver                                                                 | [phpx/testdata/pdo/](phpx/testdata/pdo/)                                                             |
 | DOM and XML       | `loadHTML`, `removeChild`, the XML writer phpunit gates on                        | [phpx/testdata/dom/](phpx/testdata/dom/)                                                             |
 | JSON              | `stdClass` at any depth, the array shape, a round trip                            | [phpx/testdata/stdclass/](phpx/testdata/stdclass/)                                                   |
+
+## The suites of php's own libraries
+
+The tables above measure applications and small library shims. The suites below belong to PHP libraries that pin the language itself, and the table orders them by the test count php reports. Each suite ran under its project's own `phpunit`, php first and phpx second, and [phpx/testdata/upstream/run.sh](phpx/testdata/upstream/run.sh) clones a library, installs its `phpunit` and runs both legs. A difference in the totals is a difference in the language. Carbon and CommonMark are two of the suites [turbocov](https://github.com/shipmonk-rnd/turbocov) benchmarks, and its coverage driver cannot load into phpx because it counts lines inside php's engine. [phpx/bench/turbocov](phpx/bench/turbocov/) holds that comparison. The third suite, `dead-code-detector`, loads PHPStan's classes from a Phar, and phpx reads no Phar. Roundcube's database setup is under [the Roundcube note](#roundcube).
+
+| Suite | php tests | phpx tests | phpx passing | php wall | phpx wall | What stops the rest |
+|-------|----------:|-----------:|-------------:|---------:|----------:|---------------------|
+| [symfony/validator](https://github.com/symfony/validator) | 6,435 | 6,356 | 5,327 | 3.2 s | 517 s | intl errors 223 and gates 49 data sets, fileinfo and simplexml gate 43 more; `DOMNodeList::getNamedItem`, `stream_is_local` and `ReflectionProperty::getModifiers` error 157; `Range` cannot read a date string; 174 Url cases pass where php reports a violation |
+| [briannesbitt/Carbon](https://github.com/briannesbitt/Carbon) | 6,373 | 6,344 | 4,167 | 28.4 s | 1,322 s | the `phpstan` suite loads from a Phar; 2,058 date and localization failures and 107 timezone parse errors |
+| [league/commonmark](https://github.com/thephpleague/commonmark) | 4,447 | 4,447 | 4,441 | 2.3 s | 140 s | none, 6 skipped on php too |
+| [roundcube/roundcubemail](https://github.com/roundcube/roundcubemail) | 1,345 | 1,275 | 858 | 6.5 s | 128 s | intl, `session_write_close`, Washtml SVG and XSS |
+| [doctrine/inflector](https://github.com/doctrine/inflector) | 1,215 | 1,215 | 1,215 | 0.3 s | 17.3 s | none |
+| [phpexperts/datatype-validator](https://github.com/PHPExpertsInc/DataTypeValidator) | 76 | 76 | 76 | 0.1 s | 1.1 s | none |
+| **Total** | 19,891 | 19,713 | 16,084 | | | |
+
+A row reports the tests each stack ran and the wall of that run, and phpx pays for the interpreter. The test count is the conformance measure. A suite that prints php's totals under phpx is a suite phpx runs.
+
+### Roundcube
+
+Roundcube is the mail client and the largest application here. Its suite starts under phpx and runs most of its tests.
+
+| Measure | php | phpx |
+|---------|-----|------|
+| Parse of `program/` and `plugins/` | 158 files, 0 failing | the same |
+| Class load | 189 of 191 | 189 of 191 |
+| Boot | 0.85 s | 1.14 s |
+| Own suite | 1,345 tests, 1,213 passing (6 errors, 19 failures, 107 skipped or incomplete) | 1,275 tests, 858 passing (18 errors, 288 failures, 111 skipped or incomplete) |
+
+Both stacks miss the same two classes. One is the optional `Net_LDAP3` package, and the other reads `RCUBE_INSTALL_PATH` outside the bootstrap.
+
+The fixes moved it from a parse-only result to a running suite.
+
+- `define()` answers false on a second definition, which keeps `RCUBE_CONFIG_DIR` on the test tree.
+- `dir()` answers a `Directory` object.
+- `ini_get()` and `ini_set()` answer `log_errors` and the session flags.
+- `get_html_translation_table()`, `floatval()`, `DOMDocument::hasChildNodes()`, `documentURI` and `xinclude()` answer as php does.
+
+Roundcube boots under phpx, and its suite runs there. A production mailbox needs intl. `idn_to_ascii`, `idn_to_utf8`, `collator_create` and `IntlDateFormatter` carry most of the difference, and the rest is `session_write_close` and the Washtml SVG and XSS cases.
 
 A gap that is not in a table above is not yet measured. The reversals the fork makes, and the limit of each, are the bullets below.
 
