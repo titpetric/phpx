@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 
 	"github.com/titpetric/phpx/internal/phpval"
@@ -23,11 +24,13 @@ func init() {
 type Process struct {
 	cmd      *exec.Cmd
 	command  string
+	mu       sync.Mutex
 	finished bool
 	exitCode int
 	parent   []*os.File // the child's ends, closed once it is started
 	signaled bool
 	termsig  int
+	done     chan struct{}
 }
 
 // PhpxResource marks the handle as php's resource for is_resource().
@@ -109,14 +112,15 @@ func registerPhpxProc(rt *runner.Runtime, r root) {
 		for _, f := range proc.parent {
 			_ = f.Close()
 		}
+		proc.done = make(chan struct{})
+		go proc.reap()
 		if pipes != nil {
 			pipes(out)
 		}
 		return proc, nil
 	})
 	rt.RegisterFunc("proc_close", func(p *Process) int64 {
-		p.wait()
-		return int64(p.exitCode)
+		return p.wait()
 	})
 	rt.RegisterFunc("proc_terminate", func(p *Process, rest ...any) bool {
 		sig := syscall.SIGTERM
@@ -129,24 +133,20 @@ func registerPhpxProc(rt *runner.Runtime, r root) {
 		return p.cmd.Process.Signal(sig) == nil
 	})
 	rt.RegisterFunc("proc_get_status", func(p *Process) *model.Array {
-		running := !p.finished
-		if running && p.cmd.Process != nil {
-			if p.cmd.Process.Signal(syscall.Signal(0)) != nil {
-				running = false
-			}
-		}
+		p.mu.Lock()
+		finished, code, signaled, termsig := p.finished, p.exitCode, p.signaled, p.termsig
+		p.mu.Unlock()
 		out := model.NewArray()
 		out.Set("command", p.command)
 		out.Set("pid", int64(p.cmd.Process.Pid))
-		out.Set("running", running)
-		out.Set("signaled", p.signaled)
+		out.Set("running", !finished)
+		out.Set("signaled", signaled)
 		out.Set("stopped", false)
-		code := int64(-1)
-		if p.finished {
-			code = int64(p.exitCode)
+		if !finished {
+			code = -1
 		}
-		out.Set("exitcode", code)
-		out.Set("termsig", int64(p.termsig))
+		out.Set("exitcode", int64(code))
+		out.Set("termsig", int64(termsig))
 		out.Set("stopsig", int64(0))
 		return out
 	})
@@ -195,24 +195,34 @@ func (p *Process) descriptor(spec any) (child, parent *os.File, err error) {
 	return nil, nil, os.ErrInvalid
 }
 
-// wait waits for the child once and records how it ended.
-func (p *Process) wait() {
-	if p.finished {
-		return
-	}
+// reap waits for the child off the script's thread, so a poll of
+// proc_get_status answers running false once it ends.
+func (p *Process) reap() {
 	err := p.cmd.Wait()
+	p.mu.Lock()
 	p.finished = true
-	if err == nil {
-		return
-	}
-	if ee, ok := err.(*exec.ExitError); ok {
-		if ws, ok := ee.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
+	switch e := err.(type) {
+	case *exec.ExitError:
+		if ws, ok := e.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
 			p.signaled, p.termsig = true, int(ws.Signal())
 			p.exitCode = -1
-			return
+		} else {
+			p.exitCode = e.ExitCode()
 		}
-		p.exitCode = ee.ExitCode()
-		return
+	case nil:
+	default:
+		p.exitCode, _ = strconv.Atoi("1")
 	}
-	p.exitCode, _ = strconv.Atoi("1")
+	p.mu.Unlock()
+	close(p.done)
+}
+
+// wait answers the child's exit code once it has ended.
+func (p *Process) wait() int64 {
+	if p.done != nil {
+		<-p.done
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return int64(p.exitCode)
 }
