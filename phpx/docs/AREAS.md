@@ -80,6 +80,7 @@ One row per workflow run that changed the tree. Previous and next name the row b
 | <a id="sprint-37"></a>37                   | 2026-12-08 | `30b6e247` | weak-mode parameters, trait reflection, the flatstack coverage overlay    | [36](#sprint-36)      | [38](#sprint-38)      |
 | <a id="sprint-38"></a>38                   | 2026-12-09 | `717608e1` | four php surfaces urlhub's vendor reached; its suite at 328 of 357        | [37](#sprint-37)      | [39](#sprint-39)      |
 | <a id="sprint-39"></a>39                   | 2026-12-09 | `de4b2601` | a date subclass compares by moment; the five apps re-measured, table rebuilt | [38](#sprint-38)      | [40](#sprint-40)      |
-| <a id="sprint-40"></a>40                   | 2026-12-09 | `d41e25c1` | the shorthand ternary runs its left operand once, urlhub's Unit at 162 of 166 | [39](#sprint-39)      |                       |
+| <a id="sprint-40"></a>40                   | 2026-12-09 | `d41e25c1` | the shorthand ternary runs its left operand once, urlhub's Unit at 162 of 166 | [39](#sprint-39)      | [41](#sprint-41)      |
+| <a id="sprint-41"></a>41                   | 2026-12-09 | `04592411` | the suite measure divides by the whole app, the destructor list releases | [40](#sprint-40)      |                       |
 
 The next run starts at the row after the last one and updates that row's head and focus. A plan that moves to another run moves to that row, and the row it left says where it went.

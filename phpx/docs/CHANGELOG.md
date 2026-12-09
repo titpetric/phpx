@@ -5,6 +5,46 @@ migration steps are in the root [CHANGELOG.md](../../CHANGELOG.md); the measure
 each entry cites is in [TESTING.md](TESTING.md), and the areas and sprints are in
 [AREAS.md](AREAS.md).
 
+## 2026-12-09 - sprint 41
+
+Standing request: pick up maintenance and implementation work for the fork.
+Keep a list of project integrations and the internal and external surface the
+tree tests, refreshed from the repository and never stale. Answer "Is my
+application compatible?" in the root README with a table of frameworks and
+example apps whose sources are linked. Log requests and work in this file.
+Keep every area and one sprint row with previous and next. Work on `main`,
+commit and push, group commits by area, update dependencies with
+`go get -u ./...`, and benchmark the interpreter and the bytecode engine.
+
+- **The suite measure divides by the whole app.** `phpx/testdata/apps/allstmts.sh`
+  requires every `app/` file under `--cover`, so the profile's `app/` total is
+  every executable statement on disk, not only the files a suite loaded. The
+  five apps hold 538 (urlhub), 7,213 (erpsaas), 1,082 (project-management),
+  10,233 (relaticle) and 21,245 (akaunting) statements. urlhub's Feature tree
+  runs 484 of 538 (90.0%) and its Unit tree 356 (66.2%); akaunting's ten
+  `ItemsTest` cases 2,029 of 21,245 (9.6%); project-management's two tests 48 of
+  1,082 (4.4%); erpsaas's 48 tests 197 of 7,213 (2.7%). The loaded-file
+  percentage stays beside the whole-app one in [TESTING.md](TESTING.md).
+- **The destructor ordering list releases a destroyed instance.** `order`,
+  `live` and a new index now drop the instance's slot in `phpxDestroy`, so the
+  graph its properties reached is collectible. A 300,000-object benchmark holds
+  4 MB instead of 190 MB. The list was one retainer behind akaunting's
+  `CompaniesTest` heap: `Illuminate\Testing\PendingCommand` holds the test case
+  and its application, and the app builds one per test. `CompaniesTest`'s eight
+  tests ran in 7:00 at 2.2 GB live heap before the fix; three tests hold 1.0 GB
+  after it, from 1.34 GB. A second root keeps about 200 MB per test, not yet
+  named.
+- **The five-app measure re-ran at `d41e25c1`.** The boot, request and suite
+  rows re-ran on all five: urlhub Feature 189 of 191 and Unit 162 of 166,
+  akaunting's `ItemsTest` 8 of 10 and `SourcesTest` at php's totals,
+  project-management at php's totals, erpsaas 0 of 48 (intl), relaticle blocked
+  at Pest Browser. [TESTING.md](TESTING.md) is rebuilt around one table per app:
+  the five tests, the suite under php and phpx, the whole-app statement share,
+  the blocker and the fork's scope.
+- Verified: `go test ./...` and `go test -tags phpx ./...` pass (71 packages),
+  the fork's matrix passes 284 fixtures on flatstack, the interpreter and php,
+  and the 99 fixtures of `phpx/testdata/classes` pass.
+
 ## 2026-12-09 - sprint 40
 
 Standing request: pick up maintenance and implementation work for the fork.
@@ -173,9 +213,8 @@ commit and push, group commits by area, update dependencies with
 
 ## Next
 
-Sprint 41 measures the other four apps' suites once more at the tip this sprint
-leaves and root-causes akaunting's `tests/Feature/Common` heap growth, the one
-in-scope wall still open: the run passes 2.5 GB inside `CompaniesTest` and does
-not finish, where php runs the 53 tests in 1:31. urlhub's remaining failures
-are intl, GD and the app's own key generator, and erpsaas, relaticle and
-akaunting's export tests stop on intl, sockets and fileinfo.
+Sprint 42 re-runs akaunting's whole `tests/Feature/Common` with the destructor
+fix and names the second root that keeps about 200 MB per test, then measures
+the five apps' suites at the tip this sprint leaves. urlhub's remaining six
+tests are intl, GD and the app's own key generator; erpsaas, relaticle and
+akaunting's export tests stop on intl, sockets and fileinfo, each out of scope.
