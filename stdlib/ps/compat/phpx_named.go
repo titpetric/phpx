@@ -8,6 +8,9 @@ import (
 	"github.com/titpetric/phpx/modelutil"
 )
 
+// phpxMarkPrefix names the empty group a (*MARK:name) verb is rewritten to.
+const phpxMarkPrefix = "__phpx_mark"
+
 // groupMap relates the groups the engines number to the groups php numbers.
 //
 // PCRE numbers every group left to right; the backtracking engine numbers the
@@ -19,13 +22,47 @@ type groupMap struct {
 	names   []string // by logical number, "" for an unnamed group
 	logical []int    // physical number -> logical number, -1 for a dropped group
 	skips   []int    // physical numbers of the (*SKIP)(*F) groups
+	marks   []phpxMarkGroup // the (*MARK:name) groups, in pattern order
 	total   int      // logical groups, not counting group 0
 }
 
+// phpxMarkGroup is one (*MARK:name) rewritten to an empty group: the physical
+// group number and the name php reports under $matches['MARK'].
+type phpxMarkGroup struct {
+	phys int
+	name string
+}
+
+// markSlot answers where a physical mark group's pair sits past the logical row.
+func (m *groupMap) markSlot(phys int) (int, bool) {
+	for i, mark := range m.marks {
+		if mark.phys == phys {
+			return m.total + 1 + i, true
+		}
+	}
+	return 0, false
+}
+
+// matchedMark answers the last (*MARK:name) the match passed, php's
+// $matches['MARK'], or "" when the pattern declares none.
+func (m *groupMap) matchedMark(idx []int) string {
+	if m == nil || len(m.marks) == 0 {
+		return ""
+	}
+	mark := ""
+	for i := range m.marks {
+		g := m.total + 1 + i
+		if 2*g+1 < len(idx) && idx[2*g] >= 0 {
+			mark = m.marks[i].name
+		}
+	}
+	return mark
+}
+
 // apply reads a match through the map: the row php sees, and whether a skip
-// verb discards the match.
+// verb discards the match. A mark group's pair follows the logical row.
 func (m *groupMap) apply(idx []int) ([]int, bool) {
-	out := make([]int, 2*(m.total+1))
+	out := make([]int, 2*(m.total+1+len(m.marks)))
 	for i := range out {
 		out[i] = -1
 	}
@@ -38,6 +75,10 @@ func (m *groupMap) apply(idx []int) ([]int, bool) {
 			continue
 		}
 		if l < 0 {
+			if slot, ok := m.markSlot(phys); ok {
+				out[2*slot], out[2*slot+1] = idx[2*phys], idx[2*phys+1]
+				continue
+			}
 			return nil, true
 		}
 		if out[2*l] < 0 {
@@ -53,7 +94,8 @@ func (m *groupMap) apply(idx []int) ([]int, bool) {
 // name is rewritten to its number.
 func phpxGroupMap(body string, extended bool) (string, *groupMap) {
 	if !strings.Contains(body, "(?<") && !strings.Contains(body, "(?P") && !strings.Contains(body, "(?'") && !strings.Contains(body, "(?n)") &&
-		!strings.Contains(body, `\k`) && !strings.Contains(body, `\g{`) && !strings.Contains(body, "(?|") {
+		!strings.Contains(body, `\k`) && !strings.Contains(body, `\g{`) && !strings.Contains(body, "(?|") &&
+		!strings.Contains(body, "(*MARK") && !strings.Contains(body, "(*:") {
 		return body, nil
 	}
 	// (?J) lets two groups share a name; the groups are numbered apart here
@@ -76,6 +118,11 @@ func phpxGroupMap(body string, extended bool) (string, *groupMap) {
 	inClass := false
 	open := func(name string) {
 		physNames = append(physNames, name)
+		if strings.HasPrefix(name, phpxMarkPrefix) {
+			m.logical = append(m.logical, -1)
+			changed = true
+			return
+		}
 		if strings.HasPrefix(name, phpxSkipPrefix) {
 			m.logical = append(m.logical, -1)
 			m.skips = append(m.skips, len(physNames)-1)
@@ -186,6 +233,25 @@ func phpxGroupMap(body string, extended bool) (string, *groupMap) {
 						changed = true
 						continue
 					}
+				}
+			case strings.HasPrefix(rest, "*MARK:"), strings.HasPrefix(rest, "*:"):
+				// (*MARK:name) and its short form (*:name) record a name a
+				// successful match reports under $matches['MARK']. Neither
+				// consumes text, so each becomes an empty group whose
+				// participation names the branch that matched.
+				start := 2
+				if strings.HasPrefix(rest, "*MARK:") {
+					start = 6
+				}
+				if end := strings.IndexByte(rest[start:], ')'); end > 0 {
+					name := rest[start : start+end]
+					markName := phpxMarkPrefix + strconv.Itoa(len(m.marks))
+					open(markName)
+					m.marks = append(m.marks, phpxMarkGroup{phys: len(physNames) - 1, name: name})
+					out.WriteString("()")
+					i += start + end + 1
+					changed = true
+					continue
 				}
 			case strings.HasPrefix(rest, "?"), strings.HasPrefix(rest, "*"):
 				// A non-capturing group, a lookaround, an inline flag or a verb.
@@ -298,5 +364,41 @@ func namedColumns(cols []any, names []string) any {
 		}
 		out.Set(int64(g), col)
 	}
+	return out
+}
+
+// markRow attaches php's $matches['MARK'] to a match row. A row without a
+// mark is returned as it was: php adds the key only when the match passed one.
+func markRow(row any, mark string) any {
+	if mark == "" {
+		return row
+	}
+	out, ok := row.(*model.Array)
+	if !ok {
+		out = model.NewArray()
+		modelutil.RangeValues(row, func(k, v any) bool {
+			out.Set(k, v)
+			return true
+		})
+	}
+	out.Set("MARK", mark)
+	return out
+}
+
+// markColumn appends php's sparse MARK column in pattern order: one entry per
+// match that passed a mark, in match order.
+func markColumn(result any, marks []string) any {
+	if len(marks) == 0 {
+		return result
+	}
+	out, ok := result.(*model.Array)
+	if !ok {
+		out = model.NewArray()
+		modelutil.RangeValues(result, func(k, v any) bool {
+			out.Set(k, v)
+			return true
+		})
+	}
+	out.Set("MARK", marks)
 	return out
 }

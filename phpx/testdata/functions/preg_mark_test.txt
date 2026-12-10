@@ -1,0 +1,78 @@
+Array
+(
+    [0] => a
+    [MARK] => x
+)
+Array
+(
+    [0] => a
+    [MARK] => short
+)
+Array
+(
+    [0] => a
+    [n] => a
+    [1] => a
+    [MARK] => y
+)
+Array
+(
+    [0] => /user/12345
+    [1] => 12345
+    [MARK] => b
+)
+Array
+(
+    [0] => /user/rdlowrey/1234
+    [1] => rdlowrey
+    [2] => 1234
+    [MARK] => a
+)
+Array
+(
+    [0] => b
+)
+Array
+(
+    [0] => Array
+        (
+            [0] => a
+            [1] => a
+        )
+
+    [MARK] => Array
+        (
+            [0] => x
+            [1] => x
+        )
+
+)
+Array
+(
+    [0] => Array
+        (
+            [0] => a
+            [1] => b
+        )
+
+    [MARK] => Array
+        (
+            [0] => x
+        )
+
+)
+Array
+(
+    [0] => Array
+        (
+            [0] => a
+            [MARK] => x
+        )
+
+    [1] => Array
+        (
+            [0] => a
+            [MARK] => x
+        )
+
+)

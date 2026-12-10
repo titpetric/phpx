@@ -55,6 +55,26 @@ func (p *pattern) names() []string {
 	return p.gm.names
 }
 
+// matchedMark answers the last (*MARK:name) the match passed, "" for none.
+func (p *pattern) matchedMark(idx []int) string {
+	return p.gm.matchedMark(idx)
+}
+
+// marksFor answers the non-empty MARK column of a pattern-order run: one entry
+// per match that passed a mark, in match order, as php reports it.
+func (p *pattern) marksFor(all [][]int) []string {
+	if p.gm == nil || len(p.gm.marks) == 0 {
+		return nil
+	}
+	var marks []string
+	for _, idx := range all {
+		if mark := p.gm.matchedMark(idx); mark != "" {
+			marks = append(marks, mark)
+		}
+	}
+	return marks
+}
+
 func (p *pattern) rawGroups() int {
 	if p.re2 != nil {
 		return p.re2.NumSubexp()
