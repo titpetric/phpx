@@ -552,7 +552,13 @@ class SplFileObject extends SplFileInfo implements RecursiveIterator, SeekableIt
         $this->lineNum = 0;
         if ($this->flags & self::READ_AHEAD) { $this->readCurrent(true); }
     }
-    public function eof(): bool { return $this->eofSeen; }
+    // eof answers the stream's position too, so a loop over fread() ends; a
+    // buffered line keeps it false, as php keeps it while READ_AHEAD holds one.
+    public function eof(): bool {
+        if ($this->eofSeen) { return true; }
+        if ($this->line !== null || $this->row !== null) { return false; }
+        return feof($this->fp);
+    }
     public function valid(): bool {
         if ($this->flags & self::READ_AHEAD) { return $this->line !== null || $this->row !== null; }
         return !$this->eofSeen;

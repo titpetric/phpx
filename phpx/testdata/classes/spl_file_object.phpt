@@ -15,6 +15,9 @@ foreach ($f as $n => $l) { echo $n, '=', json_encode($l), ' '; } echo "\n";
 $f->setFlags(0); $f->rewind(); echo json_encode($f->fgets()), json_encode($f->fgetcsv()), $f->key(), "\n";
 $f->seek(3); echo json_encode($f->current()), "\n";
 $t = new SplTempFileObject(); $t->fputcsv(['x', 'y z', 'q"r']); $t->fwrite("tail\n"); $t->rewind(); echo json_encode($t->fgets()), json_encode($t->fgets()), "\n";
+$f->setFlags(0); $f->rewind(); $bytes = 0;
+while (!$f->eof()) { $chunk = $f->fread(8192); if ($chunk === '') { break; } $bytes += strlen($chunk); }
+echo $bytes, ' ', $f->eof() ? 'eof' : 'more', "\n";
 echo $f->getFilename() === basename($p) ? 'name' : 'bad', ' ', SplFileObject::READ_CSV, "\n";
 unlink($p);
 ---
@@ -24,4 +27,5 @@ unlink($p);
 "a,b\n"["1","2"]2
 "3,4\n"
 "x,\"y z\",\"q\"\"r\"\n""tail\n"
+13 eof
 name 8
