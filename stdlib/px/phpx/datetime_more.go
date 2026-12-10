@@ -277,6 +277,34 @@ func positions(m map[int]string) *model.Array {
 }
 
 func registerDateMore(rt *runner.Runtime) {
+	// gettimeofday answers php's four-key clock array, or the seconds as a
+	// float when $as_float is true. minuteswest is the local offset west of
+	// Greenwich in minutes, which is php's sign, the reverse of Go's.
+	rt.RegisterFunc("gettimeofday", func(asFloat ...bool) any {
+		now := time.Now()
+		if len(asFloat) > 0 && asFloat[0] {
+			return float64(now.UnixNano()) / float64(time.Second)
+		}
+		_, offset := now.Zone()
+		dst := int64(0)
+		if now.IsDST() {
+			dst = 1
+		}
+		values := []struct {
+			key string
+			val int64
+		}{
+			{"sec", now.Unix()},
+			{"usec", int64(now.Nanosecond() / 1000)},
+			{"minuteswest", int64(-offset / 60)},
+			{"dsttime", dst},
+		}
+		out := model.NewArray()
+		for _, v := range values {
+			out.Set(v.key, v.val)
+		}
+		return out
+	})
 	var last *dateErrors
 	build := func(mutable bool) func(format, input string, tz ...any) any {
 		return func(format, input string, tz ...any) any {
