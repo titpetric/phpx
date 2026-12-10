@@ -9,6 +9,10 @@ Can't pop from an empty datastructure
 3Y3
 x1y2z3
 y,z
+1
+2Y
+12
+2
 0:10 1:20 2:30 3
 3p,-,r
 Index invalid or out of range

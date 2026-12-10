@@ -25,8 +25,21 @@ class ArrayIterator implements Iterator, Countable, ArrayAccess {
 }
 
 class ArrayObject implements IteratorAggregate, Countable, ArrayAccess {
+    const STD_PROP_LIST = 1;
+    const ARRAY_AS_PROPS = 2;
     private $storage = [];
-    public function __construct($array = []) { $this->storage = $array; }
+    private $flags = 0;
+    public function __construct($array = [], int $flags = 0, string $iteratorClass = 'ArrayIterator') {
+        $this->storage = $array;
+        $this->flags = $flags;
+    }
+    public function getFlags(): int { return $this->flags; }
+    public function setFlags(int $flags): void { $this->flags = $flags; }
+    // With ARRAY_AS_PROPS a property name is an offset, as php maps it.
+    public function __get($name) { return ($this->flags & self::ARRAY_AS_PROPS) ? ($this->storage[$name] ?? null) : null; }
+    public function __set($name, $value) { if ($this->flags & self::ARRAY_AS_PROPS) { $this->storage[$name] = $value; } }
+    public function __isset($name) { return ($this->flags & self::ARRAY_AS_PROPS) && isset($this->storage[$name]); }
+    public function __unset($name) { if ($this->flags & self::ARRAY_AS_PROPS) { unset($this->storage[$name]); } }
     public function getIterator(): Iterator { return new ArrayIterator($this->storage); }
     public function count(): int { return count($this->storage); }
     public function offsetExists(mixed $o): bool { return isset($this->storage[$o]); }

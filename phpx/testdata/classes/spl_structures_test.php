@@ -30,6 +30,12 @@ echo "\n";
 unset($ao['x']);
 echo implode(',', array_keys($ao->getArrayCopy())), "\n";
 
+$ap = new ArrayObject(['a' => 1], ArrayObject::ARRAY_AS_PROPS);
+echo $ap->a, "\n";
+$ap->b = 2; echo $ap['b'], isset($ap->b) ? 'Y' : 'N', "\n";
+echo ArrayObject::STD_PROP_LIST, ArrayObject::ARRAY_AS_PROPS, "\n";
+echo (new ReflectionClass($ap))->getConstant('ARRAY_AS_PROPS'), "\n";
+
 $it = new ArrayIterator([10, 20, 30]);
 foreach ($it as $k => $v) { echo $k, ':', $v, ' '; }
 echo count($it), "\n";
