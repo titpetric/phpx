@@ -12,9 +12,8 @@ import (
 )
 
 // A script class may extend a class the host builds in Go (DateTimeImmutable).
-// `parent::__construct(...)` builds the Go value and keeps it beside the object,
+// `parent::__construct(...)` builds the Go value and keeps it on the object,
 // and a method the script class does not declare is called on that value.
-var phpxHosts sync.Map // *model.Object -> any
 
 // phpxHostConsts are the class constants a host class answers without a class
 // in the table: PDO's constants, on a class that is a Go constructor alone.
@@ -56,12 +55,17 @@ func (rt *Runtime) phpxHostConstruct(name, method string, args []any, scope *Sco
 	if err != nil {
 		return true, err
 	}
-	phpxHosts.Store(obj, host)
+	obj.PhpxHost = host
 	return true, nil
 }
 
 // phpxHostValue is the Go value behind a script object that extends a host class.
-func phpxHostValue(obj *model.Object) (any, bool) { return phpxHosts.Load(obj) }
+func phpxHostValue(obj *model.Object) (any, bool) {
+	if obj == nil || obj.PhpxHost == nil {
+		return nil, false
+	}
+	return obj.PhpxHost, true
+}
 
 // PhpxHostValue is phpxHostValue for a binding that has to read the host value
 // behind a script object, such as a comparison of two dates.
@@ -80,7 +84,7 @@ func (rt *Runtime) phpxHostInherit(obj *model.Object, c *model.Class, args []any
 		if err != nil {
 			return err
 		}
-		phpxHosts.Store(obj, host)
+		obj.PhpxHost = host
 		return nil
 	}
 	return nil
@@ -124,7 +128,7 @@ func (rt *Runtime) phpxWrapHostStatic(written, resolved string, out any, scope *
 		obj.SetProp(f.Name, def)
 	}
 	_ = rt.phpxSeedShadow(obj, c, scope)
-	phpxHosts.Store(obj, out)
+	obj.PhpxHost = out
 	return obj
 }
 
@@ -170,7 +174,7 @@ func (rt *Runtime) phpxHostCall(obj *model.Object, host any, method string, args
 			dup.SetProp(name, modelutil.CopyValue(val))
 			return true
 		})
-		phpxHosts.Store(dup, out)
+		dup.PhpxHost = out
 		return dup, nil
 	}
 	return out, nil

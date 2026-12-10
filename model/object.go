@@ -25,6 +25,10 @@ type Object struct {
 	// version counts the writes to the property table. The destructor's
 	// reachability cache reads it to tell a walked subtree from a changed one.
 	version uint32
+	// PhpxHost is the Go value behind an object whose class extends a host
+	// class, such as DateTime or PDO. The fork keeps it beside the object so
+	// it is freed with the object; a global table kept every instance alive.
+	PhpxHost any
 }
 
 // Version counts the writes made to the property table through this object.

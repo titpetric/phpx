@@ -357,7 +357,7 @@ func (rt *Runtime) PhpxClone(v any) (any, error) {
 		if rv := reflect.ValueOf(host); rv.Kind() == reflect.Pointer && !rv.IsNil() && rv.Elem().Kind() == reflect.Struct {
 			cp := reflect.New(rv.Elem().Type())
 			cp.Elem().Set(rv.Elem())
-			phpxHosts.Store(dup, cp.Interface())
+			dup.PhpxHost = cp.Interface()
 		}
 	}
 	if _, _, err := rt.PhpxCallMethod(dup, "__clone"); err != nil {
