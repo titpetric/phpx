@@ -61,5 +61,6 @@ The runner decides whether a suite starts at all. PHPUnit 13.4 suites run (urlhu
 runs (akaunting since 2026-12-06: `tests/Feature/Common/ItemsTest` executes all ten tests and eight pass, and
 `tests/Feature/Common/SourcesTest` prints php's totals), and a Pest 3.8 suite runs too since 2026-11-27:
 erpsaas's 48 tests execute and each stops at the app's `NumberFormatter`, which needs intl. The wider
-`tests/Feature/Common` directory grows the heap past 3.8 GB and does not finish; the per-project verdicts are in
+`tests/Feature/Common` directory (53 tests under php) no longer outgrows the box: the host value frees with its
+object, so one case holds about 280 MB live and each extra case adds about 30 MB. The per-project verdicts are in
 [../../docs/TESTING.md](../../docs/TESTING.md#the-apps-own-suites).
