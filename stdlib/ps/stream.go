@@ -26,7 +26,7 @@ func registerStreams(rt *runner.Runtime, r filesRoot) {
 		if scheme, ok := strings.CutPrefix(filename, "php://"); ok {
 			switch scheme {
 			case "output":
-				return outputStream{rt: rt}, nil
+				return &outputStream{rt: rt}, nil
 			case "input":
 				return &inputStream{Reader: inputSource(rt)}, nil
 			}
@@ -101,7 +101,14 @@ func registerStreams(rt *runner.Runtime, r filesRoot) {
 			// A tmpfile() handle owns its file: php removes it on close.
 			forgetTempFile(h)
 			return h.Close() == nil
-		case outputStream, *inputStream:
+		case *fileStream:
+			if h == nil || h.File == nil {
+				return false
+			}
+			// A tmpfile() handle owns its file: php removes it on close.
+			forgetTempFile(h)
+			return h.Close() == nil
+		case *outputStream, *inputStream:
 			// Closing the handle does not close the script's output or
 			// its request body; PHP answers true for both.
 			return true
@@ -136,11 +143,25 @@ func registerStreams(rt *runner.Runtime, r filesRoot) {
 
 // outputStream writes to the runtime's current Output, as echo would at call time.
 type outputStream struct {
-	rt *runner.Runtime
+	rt  *runner.Runtime
+	pos int64
 }
 
-func (o outputStream) Write(p []byte) (int, error) {
-	return o.rt.Output().Write(p)
+// Write sends the bytes wherever output goes, buffering included, and counts
+// them: php's ftell() on php://output answers the bytes written.
+func (o *outputStream) Write(p []byte) (int, error) {
+	n, err := o.rt.Output().Write(p)
+	o.pos += int64(n)
+	return n, err
+}
+
+// Seek answers the current position and refuses a move, as php refuses one on
+// php://output.
+func (o *outputStream) Seek(offset int64, whence int) (int64, error) {
+	if whence == io.SeekCurrent && offset == 0 {
+		return o.pos, nil
+	}
+	return 0, errors.New("stream does not support seeking")
 }
 
 // inputStream is the php://input handle, named so fclose recognises it.

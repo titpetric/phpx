@@ -387,7 +387,7 @@ func markRow(row any, mark string) any {
 
 // markColumn appends php's sparse MARK column in pattern order: one entry per
 // match that passed a mark, in match order.
-func markColumn(result any, marks []string) any {
+func markColumn(marks []string, result any) any {
 	if len(marks) == 0 {
 		return result
 	}

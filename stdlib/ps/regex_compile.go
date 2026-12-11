@@ -25,7 +25,6 @@ type pattern struct {
 	backtrackErr error
 }
 
-// backtracker returns the backtracking engine for p, compiling it on first use.
 func (p *pattern) backtracker() (*regexp2.Regexp, error) {
 	p.once.Do(func() {
 		re, err := regexp2.Compile(p.body, backtrackOptions(p.flags))
@@ -39,7 +38,6 @@ func (p *pattern) backtracker() (*regexp2.Regexp, error) {
 	return p.backtrack, p.backtrackErr
 }
 
-// numGroups reports the number of capturing groups.
 func (p *pattern) numGroups() int {
 	if p.gm != nil {
 		return p.gm.total
@@ -55,6 +53,26 @@ func (p *pattern) names() []string {
 	return p.gm.names
 }
 
+// matchedMark answers the last (*MARK:name) the match passed, "" for none.
+func (p *pattern) matchedMark(idx []int) string {
+	return p.gm.matchedMark(idx)
+}
+
+// marksFor answers the non-empty MARK column of a pattern-order run: one entry
+// per match that passed a mark, in match order, as php reports it.
+func (p *pattern) marksFor(all [][]int) []string {
+	if p.gm == nil || len(p.gm.marks) == 0 {
+		return nil
+	}
+	var marks []string
+	for _, idx := range all {
+		if mark := p.gm.matchedMark(idx); mark != "" {
+			marks = append(marks, mark)
+		}
+	}
+	return marks
+}
+
 func (p *pattern) rawGroups() int {
 	if p.re2 != nil {
 		return p.re2.NumSubexp()
@@ -66,7 +84,6 @@ func (p *pattern) rawGroups() int {
 	return backtrackGroupCount(re)
 }
 
-// backtrackGroupCount returns the highest group number, the count of capturing groups.
 func backtrackGroupCount(re *regexp2.Regexp) int {
 	highest := 0
 	for _, n := range re.GetGroupNumbers() {
@@ -122,7 +139,6 @@ func (p *pattern) findIndexRaw(subject string, start int) []int {
 	return backtrackIndex(match, backtrackGroupCount(re), newRuneOffsets(subject))
 }
 
-// findAllIndex returns every match from start onwards in findIndex's shape.
 func (p *pattern) findAllIndex(subject string, start int) [][]int {
 	all := p.findAllIndexRaw(subject, start)
 	if p.gm != nil {
@@ -167,7 +183,6 @@ func (p *pattern) findAllIndexRaw(subject string, start int) [][]int {
 	return out
 }
 
-// replaceAll replaces every match with repl, whose ${n} references expand to a group.
 func (p *pattern) replaceAll(subject, repl string) string {
 	if p.gm != nil {
 		return p.replaceMatches(subject, repl)
@@ -186,7 +201,6 @@ func (p *pattern) replaceAll(subject, repl string) string {
 	return out
 }
 
-// backtrackIndex flattens a regexp2 match into the byte index pairs RE2 returns.
 func backtrackIndex(match *regexp2.Match, groups int, offsets runeOffsets) []int {
 	idx := make([]int, 2*(groups+1))
 	for g := 0; g <= groups; g++ {
@@ -211,7 +225,6 @@ type runeOffsets struct {
 	byteAt []int
 }
 
-// newRuneOffsets builds the conversion for subject.
 func newRuneOffsets(subject string) runeOffsets {
 	offsets := runeOffsets{size: len(subject)}
 	ascii := true
@@ -232,7 +245,6 @@ func newRuneOffsets(subject string) runeOffsets {
 	return offsets
 }
 
-// byteOffset converts a rune index into a byte offset, negative for no match.
 func (r runeOffsets) byteOffset(runeIndex int) int {
 	switch {
 	case runeIndex < 0:
@@ -287,7 +299,6 @@ func (c *regexpCache) compilePCRE(source string) (*pattern, error) {
 	return compiled, err
 }
 
-// compilePCRE compiles a delimited PCRE pattern, preferring RE2 over the backtracking engine.
 func compilePCRE(source string) (*pattern, error) {
 	body, flags, ok := splitPCRE(source)
 	if !ok {
@@ -406,7 +417,6 @@ func closingDelim(open byte) byte {
 	}
 }
 
-// translateFlags maps PCRE modifiers s, U, m, i, x to RE2 inline flags, dropping the rest.
 func translateFlags(flags string) string {
 	var b strings.Builder
 	for _, f := range flags {
@@ -418,7 +428,6 @@ func translateFlags(flags string) string {
 	return b.String()
 }
 
-// backtrackOptions maps PCRE modifiers to regexp2 options, dropping ungreedy U.
 func backtrackOptions(flags string) regexp2.RegexOptions {
 	options := regexp2.RegexOptions(0)
 	for _, f := range flags {
@@ -436,7 +445,6 @@ func backtrackOptions(flags string) regexp2.RegexOptions {
 	return options
 }
 
-// needsBacktracking reports whether body uses a backreference or a lookaround.
 func needsBacktracking(body string) bool {
 	for i := 0; i < len(body); i++ {
 		switch body[i] {
@@ -457,7 +465,6 @@ func needsBacktracking(body string) bool {
 	return false
 }
 
-// sanitizeEscapes drops the backslash before an underscore or a space.
 func sanitizeEscapes(body string) string {
 	if !strings.Contains(body, "\\_") && !strings.Contains(body, "\\ ") {
 		return body
@@ -482,7 +489,6 @@ func sanitizeEscapes(body string) string {
 	return b.String()
 }
 
-// pcreReplacement converts PHP backreferences \1 and $1 to the ${1} form.
 func pcreReplacement(repl string) string {
 	var b strings.Builder
 	for i := 0; i < len(repl); i++ {

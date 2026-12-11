@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpx/internal/testutil"
+	"github.com/titpetric/phpx/model"
 	"github.com/titpetric/phpx/runner"
 	compat "github.com/titpetric/phpx/stdlib/ps"
 )
@@ -59,6 +60,21 @@ func TestRegexp(t *testing.T) {
 		kept := callBinding(t, rt, "preg_split", `/,/`, "a,,b", nil, noEmpty)
 		if want := []string{"a", "b"}; !reflect.DeepEqual(kept, want) {
 			t.Errorf("preg_split with NO_EMPTY = %#v, want %#v", kept, want)
+		}
+	})
+
+	t.Run("mark verb", func(t *testing.T) {
+		var written any
+		got := callBinding(t, rt, "preg_match", `~^(?|a(*MARK:x)|b(*MARK:y))$~`, "b", func(v any) { written = v }, nil, nil)
+		if got != int64(1) {
+			t.Fatalf("preg_match with a MARK = %#v, want 1", got)
+		}
+		matches, ok := written.(*model.Array)
+		if !ok {
+			t.Fatalf("the matches reference holds %T, want an array", written)
+		}
+		if mark, ok := matches.Get("MARK"); !ok || mark != "y" {
+			t.Errorf("MARK = %#v, %v, want y", mark, ok)
 		}
 	})
 }

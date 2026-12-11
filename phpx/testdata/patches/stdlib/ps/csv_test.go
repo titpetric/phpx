@@ -26,6 +26,26 @@ echo "after-close";`)
 	}
 }
 
+// TestCSVTakesNamedArguments pins the named form league/csv writes: escape
+// alone must not land in the separator's position.
+func TestCSVTakesNamedArguments(t *testing.T) {
+	t.Parallel()
+	out := runFS(t, t.TempDir(), nil, `<?php
+$h = fopen("php://memory", "w+");
+fputcsv($h, array("a", "b"), separator: ";", escape: "\\");
+fputcsv($h, array("c", "d"), escape: "\\");
+rewind($h);
+echo implode("|", fgetcsv($h, separator: ";")) . ";";
+echo implode("|", fgetcsv($h, escape: "\\"));`)
+
+	if want := "a|b;c|d"; out != want {
+		t.Fatalf("got %q, want %q", out, want)
+	}
+}
+
+// TestFGetCSVKeepsThePosition pins the property the byteReader buys: a record
+// read consumes exactly the record and the rest of the file is still there for
+// whatever reads next.
 func TestFGetCSVKeepsThePosition(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()

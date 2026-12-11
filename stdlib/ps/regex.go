@@ -132,14 +132,17 @@ func (c *regexpCache) phpPregMatchAll(pattern, subject string, matches func(any)
 				rows[i] = namedRow(rows[i], re.names(), all[i])
 			}
 		}
+		for i := range rows {
+			rows[i] = markRow(rows[i], re.matchedMark(all[i]))
+		}
 		writeRef(matches, rows)
 	} else {
 		cols := patternOrder(subject, all, groups, bits)
+		var result any = cols
 		if re.names() != nil {
-			writeRef(matches, namedColumns(cols, re.names()))
-		} else {
-			writeRef(matches, cols)
+			result = namedColumns(cols, re.names())
 		}
+		writeRef(matches, markColumn(re.marksFor(all), result))
 	}
 	return int64(len(all))
 }
@@ -166,6 +169,7 @@ func (c *regexpCache) phpPregMatch(pattern, subject string, matches func(any), f
 	if re.names() != nil {
 		row = namedRow(row, re.names(), idx)
 	}
+	row = markRow(row, re.matchedMark(idx))
 	writeRef(matches, row)
 	return int64(1)
 }
