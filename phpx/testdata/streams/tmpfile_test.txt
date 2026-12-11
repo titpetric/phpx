@@ -4,3 +4,9 @@ string(9) "plainfile"
 string(5) "STDIO"
 bool(true)
 int(5)
+int(3)
+bool(true)
+string(0) ""
+bool(true)
+string(10) "abcint(3)
+"

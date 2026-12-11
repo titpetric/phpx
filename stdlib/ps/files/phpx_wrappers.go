@@ -90,7 +90,7 @@ var tempPaths sync.Map
 // rememberStream records the facts fopen knew when it made h.
 func rememberStream(h any, uri, mode, wrapper, kind string, seekable bool) {
 	switch h.(type) {
-	case *os.File, *memoryStream:
+	case *os.File, *fileStream, *memoryStream:
 		streamInfo.Store(h, streamMeta{uri: uri, mode: mode, wrapper: wrapper, kind: kind, seekable: seekable})
 	}
 }
@@ -98,14 +98,17 @@ func rememberStream(h any, uri, mode, wrapper, kind string, seekable bool) {
 // RememberTempFile records f as a tmpfile() handle: its stream metadata names
 // the file it opened, and the run removes that file when it ends. php leaves
 // the file on disk while the handle is open, so is_file() on the uri answers
-// true, as Symfony's UploadedFile checks it.
-func RememberTempFile(rt *runner.Runtime, f *os.File) {
-	rememberStream(f, f.Name(), "r+b", "plainfile", "STDIO", true)
-	tempPaths.Store(f, f.Name())
+// true, as Symfony's UploadedFile checks it. The handle returned is a wrapped
+// one, so a read that reaches the end raises php's end-of-file flag.
+func RememberTempFile(rt *runner.Runtime, f *os.File) any {
+	h := newFileStream(f)
+	rememberStream(h, f.Name(), "r+b", "plainfile", "STDIO", true)
+	tempPaths.Store(h, f.Name())
 	rt.RegisterShutdown(func() any {
-		forgetTempFile(f)
+		forgetTempFile(h)
 		return nil
 	})
+	return h
 }
 
 // forgetTempFile removes the file a tmpfile() handle owned, once it closed.

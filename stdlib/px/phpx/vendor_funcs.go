@@ -41,7 +41,7 @@ func registerPhpxVendorFuncs(rt *runner.Runtime) {
 		return parts
 	})
 	rt.RegisterFunc("fstat", func(f any) any {
-		file, ok := f.(*os.File)
+		file, ok := f.(interface{ Stat() (os.FileInfo, error) })
 		if !ok {
 			return false
 		}

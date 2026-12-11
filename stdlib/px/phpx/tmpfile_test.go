@@ -18,7 +18,10 @@ func TestTmpfileNamesItsPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f, ok := h.(*os.File)
+	f, ok := h.(interface {
+		Name() string
+		Close() error
+	})
 	if !ok {
 		t.Fatalf("tmpfile gave %T", h)
 	}

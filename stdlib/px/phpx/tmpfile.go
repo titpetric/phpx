@@ -24,8 +24,7 @@ func registerTmpfile(rt *runner.Runtime) {
 		if err != nil {
 			return false
 		}
-		files.RememberTempFile(rt, f)
-		return f
+		return files.RememberTempFile(rt, f)
 	})
 	rt.RegisterFunc("umask", func(mask ...any) int64 {
 		old := syscall.Umask(0)

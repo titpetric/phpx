@@ -49,7 +49,7 @@ func readStream(rt *runner.Runtime, scheme string) any {
 
 // writeStream writes data to a php:// scheme and answers the bytes written.
 func writeStream(rt *runner.Runtime, scheme, data string) any {
-	var handle any = outputStream{rt: rt}
+	var handle any = &outputStream{rt: rt}
 	if !strings.EqualFold(scheme, "output") {
 		opened, ok, err := openWrapper(rt, scheme, "w")
 		if !ok || err != nil {

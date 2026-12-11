@@ -18,8 +18,14 @@ func openFile(name, mode string) (*fileStream, error) {
 	if err != nil {
 		return nil, err
 	}
+	return newFileStream(f), nil
+}
+
+// newFileStream wraps a handle the package did not open, tmpfile() among them,
+// so it carries php's end-of-file flag like an fopen() handle.
+func newFileStream(f *os.File) *fileStream {
 	info, err := f.Stat()
-	return &fileStream{File: f, regular: err == nil && info.Mode().IsRegular()}, nil
+	return &fileStream{File: f, regular: err == nil && info.Mode().IsRegular()}
 }
 
 // Read reads through to the file and raises the end flag on a short regular-file read.
