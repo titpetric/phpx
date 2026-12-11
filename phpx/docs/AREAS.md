@@ -24,35 +24,34 @@ Every area of the tree, what it holds, and the measure that says whether it work
 
 ## The standard library
 
-`stdlib/ps/<area>` binds one PHP extension area and `stdlib/go/<path>` binds one Go package. A binding registers under `Runtime\PS\<Area>` or `Runtime\Go\<Path>`, and the generated reference lists every name.
+`stdlib/ps` is one package. `ps.Areas` names every area and its installer, `stdlib/ps/bindings` registers them from its `init()`, and `stdlib/go/<path>` binds one Go package. A binding registers under `Runtime\PS\<Area>` or `Runtime\Go\<Path>`, and the generated reference lists every name. A fork file beside an area is named `phpx_*.go`. `migrations/006-ps-package.sh` moves one there when upstream collapses an area directory.
 
-| Area        | Path                   | PHP surface                                  |
-|-------------|------------------------|----------------------------------------------|
-| `core`      | `stdlib/ps/core/`      | strings, arrays, math, JSON, output          |
-| `compat`    | `stdlib/ps/compat/`    | `ob_*`, clock and date, `preg_*`             |
-| `files`     | `stdlib/ps/files/`     | streams, paths, the filesystem               |
-| `runtime`   | `stdlib/ps/runtime/`   | `phpversion`, `gc_status`, `function_exists` |
-| `regexp`    | `stdlib/ps/regexp/`    | `preg_*` internals                           |
-| `crypto`    | `stdlib/ps/crypto/`    | hashes and random bytes                      |
-| `http`      | `stdlib/ps/http/`      | requests, responses, cookies                 |
-| `database`  | `stdlib/ps/database/`  | PDO over the drivers it lists                |
-| `session`   | `stdlib/ps/session/`   | `$_SESSION` and its storage                  |
-| `mail`      | `stdlib/ps/mail/`      | `mail()` and the message shape               |
-| `time`      | `stdlib/ps/time/`      | `DateTime`, `DateInterval`, `DatePeriod`     |
-| `files`     | `stdlib/ps/files/`     | `fopen`, `stream_*`, `tmpfile`               |
-| `auth`      | `stdlib/ps/auth/`      | password hashing and verification            |
-| `pexec`     | `stdlib/ps/pexec/`     | process execution                            |
-| `info`      | `stdlib/ps/info/`      | `phpinfo` and the ini surface                |
-| `internals` | `stdlib/ps/internals/` | reflection and the engine's own tables       |
-| `span`      | `stdlib/ps/span/`      | telemetry spans                              |
-| `gd`        | `stdlib/ps/gd/`        | images, behind a build tag                   |
-| Go areas    | `stdlib/go/`           | one file per Go package, bound as itself     |
+| Area        | Files under `stdlib/ps/`                | PHP surface                                  |
+|-------------|-----------------------------------------|----------------------------------------------|
+| `core`      | `arrays*.go`, `strings*.go`, `lang.go`, `json*.go`, `output*.go`, `math.go` | strings, arrays, math, JSON, output |
+| `compat`    | `compat.go`, `buffers.go`, `datetime.go`, `regex*.go` | `ob_*`, clock and date, `preg_*`  |
+| `files`     | `files_*.go`, `dir.go`, `path.go`, `read.go`, `write.go`, `stream*.go`, `csv.go`, `upload.go` | streams, paths, the filesystem |
+| `runtime`   | `runtime_go.go`                         | `phpversion`, `gc_status`, `function_exists` |
+| `crypto`    | `hash.go`, `random.go`, `password.go`, `apr1.go`, `argon2.go`, `derive.go`, `identifiers.go` | hashes and random bytes |
+| `http`      | `client.go`, `server.go`, `request.go`, `response.go`, `mux.go`, `sapi.go`, `tracker.go` | requests, responses, cookies |
+| `database`  | `database*.go`, `dsn.go`, `pdo.go`, `query.go`, `open.go`, `migrate.go` | PDO over the drivers it lists |
+| `session`   | `session*.go`, `storage_*.go`           | `$_SESSION` and its storage                  |
+| `mail`      | `mail*.go`, `message.go`, `provider.go` | `mail()` and the message shape               |
+| `time`      | `datetime.go`                           | `DateTime`, `DateInterval`, `DatePeriod`     |
+| `auth`      | `auth*.go`, `format.go`, `user.go`      | password hashing and verification            |
+| `pexec`     | `pexec.go`, `exec.go`, `escape.go`      | process execution                            |
+| `info`      | `info.go`                               | `phpinfo` and the ini surface                |
+| `internals` | `internals_bindings.go`                 | reflection and the engine's own tables       |
+| `span`      | `span.go`                               | telemetry spans                              |
+| `gd`        | `image.go`, `color.go`, `draw.go`, `drawable.go` | images, behind a build tag          |
+| Go areas    | `stdlib/go/`                            | one file per Go package, bound as itself     |
 
 ## The fork's own areas
 
 | Area              | Path                                                                                    | What it holds                                            |
 |-------------------|-----------------------------------------------------------------------------------------|----------------------------------------------------------|
 | Fork bindings     | `stdlib/px/phpx/`                                                                       | the classes and functions the fork adds, such as streams |
+| Fork ps files     | `stdlib/ps/phpx_*.go`                                                                   | the fork's part of an area: verbs, buffers, wrappers, hashes, process |
 | Prelude           | `runner/phpx_prelude/`                                                                  | PHP source the runtime declares before a program runs    |
 | Overlays          | `phpx/testdata/patches/`                                                                | the upstream files a fork change has to edit             |
 | Reversal fixtures | `phpx/testdata/`                                                                        | one folder per reversal, settled against php             |
@@ -85,6 +84,7 @@ One row per workflow run that changed the tree. Previous and next name the row b
 | <a id="sprint-42"></a>42 | 2026-12-10 | `d2b66dcd` | the interpreter answers simple expressions directly, four php surfaces                                                                                               | [41](#sprint-41) | [43](#sprint-43) |
 | <a id="sprint-43"></a>43 | 2026-12-10 | `5e4a980d` | the union suite profile, 97.8% of urlhub's app; akaunting's 211 MB per case                                                                                          | [42](#sprint-42) | [44](#sprint-44) |
 | <a id="sprint-44"></a>44 | 2026-12-11 | `cc818cb9` | a host value is freed with its object; `(*MARK)` in `preg_match`; `self:` and `parent:` labels; `gettimeofday`; `ArrayObject`'s flag constants; `SplFileObject::eof` | [43](#sprint-43) | [45](#sprint-45) |
-| <a id="sprint-45"></a>45 | 2026-12-11 | `93994133` | a tmpfile read raises php's end flag; `fputcsv`/`fgetcsv` named arguments; `??=` reads its element once; league/csv's suite reports; four union coverage profiles    | [44](#sprint-44) |                  |
+| <a id="sprint-45"></a>45 | 2026-12-11 | `93994133` | a tmpfile read raises php's end flag; `fputcsv`/`fgetcsv` named arguments; `??=` reads its element once; league/csv's suite reports; four union coverage profiles    | [44](#sprint-44) | [46](#sprint-46) |
+| <a id="sprint-46"></a>46 | 2026-12-12 | `7469c1a3` | follow `e427524f`; upstream's single `stdlib/ps` package, the fork's files moved under it, six lost edits restored as overlays; deps upgraded; 576 ms loop | [45](#sprint-45) |                  |
 
 The next run starts at the row after the last one and updates that row's head and focus. A plan that moves to another run moves to that row, and the row it left says where it went.

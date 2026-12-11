@@ -161,40 +161,41 @@ Agent notes:
 
 ## Test suites
 
-The tables below measure every suite at the tip, on 2026-12-11. The test counts and the 68.7% coverage are this run's; the fixture coverage stands from the 2026-12-08 pipeline run. A benchmark stays out of the run, and the fixture legs run one after another. Every enabled check passes.
+The tables below measure every suite at the tip, on 2026-12-12 (`7469c1a3`): the upstream follow moved 165 commits and the single-package `stdlib/ps` refactor landed under it. The test counts, the 68.9% coverage and the fixture coverage are this run's. A benchmark stays out of the run, and the fixture legs run one after another. Every enabled check passes.
 
-| Suite                   | Command                                        | Tests                    | Passing                                                 | Coverage       |
-|-------------------------|------------------------------------------------|--------------------------|---------------------------------------------------------|----------------|
-| Go unit and integration | `go test -tags phpx ./...`                     | 4,455 test cases         | 4,434 pass, 20 skip, one timing-based case passes alone | 68.7%          |
-| Go suite, untagged      | `go test ./...`                                | 4,276 test cases         | 4,259 pass, 17 skip, 0 fail                             | n/a            |
-| Upstream fixtures       | `phpscript test --matrix ./tests/...`          | 319 fixtures, 957 runs   | 319 fixtures pass on all three runtimes                 | 58.0% combined |
-| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 292 fixtures, 876 runs   | 292 fixtures pass on all three runtimes                 | 58.0% combined |
-| PHPUnit compatibility   | `phpx/testdata/phpunit/compare.sh`             | 60 tests, 173 assertions | 9 of 9 files print what php prints                      | n/a            |
-| Lifecycle               | `scripts/test-lifecycle.sh`                    | 9 checks                 | 9 pass                                                  | n/a            |
-| Script fixtures         | `atkins -f atkins.phpx.yml test:phpscript:run` | 4 commands               | 3 clean, `test-database.php` reaches sqlite alone here  | n/a            |
-| Demo suites             | `atkins -f atkins.phpx.yml test:demos`         | none                     | `demos/` is absent from this checkout                   | n/a            |
+| Suite                   | Command                                        | Tests                    | Passing                                     | Coverage       |
+|-------------------------|------------------------------------------------|--------------------------|---------------------------------------------|----------------|
+| Go unit and integration | `go test -tags phpx ./...`                     | 4,609 test cases         | 4,590 pass, 19 skip, 0 fail                 | 68.9%          |
+| Go suite, untagged      | `go test ./...`                                | 4,430 test cases         | 4,413 pass, 17 skip, 0 fail                 | n/a            |
+| Upstream fixtures       | `phpscript test --matrix ./tests/...`          | 319 fixtures, 957 runs   | 319 fixtures pass on all three runtimes     | 58.4% combined |
+| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 283 fixtures, 849 runs   | 283 fixtures pass on all three runtimes     | 58.4% combined |
+| PHPUnit compatibility   | `phpx/testdata/phpunit/compare.sh`             | 60 tests, 173 assertions | 9 of 9 files print what php prints          | n/a            |
+| Vendored PHPUnit        | `phpx run ./vendor/phpunit/phpunit/phpunit`    | 60 tests, 173 assertions | `phpx test .` finds and runs it             | n/a            |
+| Lifecycle               | `scripts/test-lifecycle.sh`                    | 9 checks                 | 9 pass                                      | n/a            |
+| Script fixtures         | `atkins -f atkins.phpx.yml test:phpscript:run` | 4 commands               | 3 clean, `test-database.php` reaches sqlite alone here | n/a  |
+| Demo suites             | `atkins -f atkins.phpx.yml test:demos`         | none                     | `demos/` is absent from this checkout       | n/a            |
 
-The Go suite instruments every package with `-coverpkg=./...` and covers 68.7% of statements. The fixture binary, `cover:phpx-test`, writes a second profile and covers 58.0%. A fixture ships on three runtimes: flatstack, the interpreter and `php`. A `SKIP` is a runtime that declines the program, not a failure. Two trees carry no runnable fixture: [phpx/testdata/frameworks](phpx/testdata/frameworks) holds a composer tree per framework and reports its wall in [phpx/testdata/report.md](phpx/testdata/report.md), and [tests/fixtures/github](tests/fixtures/github) holds issue reproductions as `.yml`.
+The Go suite instruments every package with `-coverpkg=./...` and covers 68.9% of statements. The fixture binary, `cover:phpx-test`, writes a second profile and covers 58.4%. A fixture ships on three runtimes: flatstack, the interpreter and `php`. A `SKIP` is a runtime that declines the program, not a failure. Two trees carry no runnable fixture: [phpx/testdata/frameworks](phpx/testdata/frameworks) holds a composer tree per framework and reports its wall in [phpx/testdata/report.md](phpx/testdata/report.md), and [tests/fixtures/github](tests/fixtures/github) holds issue reproductions as `.yml`.
 
 | Area        | Tests | Statements | Coverage |
 |-------------|-------|------------|----------|
-| stdlib      | 1,122 | 19,613     | 56.3%    |
-| runner      | 759   | 11,540     | 71.2%    |
+| stdlib      | 1,206 | 19,754     | 56.6%    |
+| runner      | 770   | 11,851     | 71.4%    |
 | parser      | 137   | 3,526      | 84.9%    |
-| internal    | 378   | 2,131      | 92.9%    |
-| flatstack   | 20    | 1,931      | 81.9%    |
-| toolchain   | 110   | 1,818      | 77.3%    |
-| formatter   | 82    | 1,162      | 88.0%    |
-| cmd         | 138   | 1,068      | 75.8%    |
-| tests       | 1,199 | 978        | 83.7%    |
-| lint        | 58    | 556        | 79.3%    |
+| internal    | 426   | 2,157      | 93.9%    |
+| flatstack   | 33    | 1,987      | 81.9%    |
+| toolchain   | 120   | 1,866      | 77.7%    |
+| formatter   | 82    | 1,164      | 87.9%    |
+| cmd         | 148   | 1,068      | 76.0%    |
+| tests       | 1,200 | 986        | 83.8%    |
+| lint        | 63    | 556        | 79.3%    |
 | modelutil   | 72    | 554        | 89.7%    |
 | model       | 85    | 503        | 86.3%    |
 | list        | 22    | 452        | 75.2%    |
-| annotations | 74    | 422        | 87.4%    |
+| annotations | 75    | 422        | 87.4%    |
 | scripts     | 2     | 239        | 5.4%     |
-| config      | 134   | 233        | 89.3%    |
-| root        | 6     | 116        | 3.4%     |
+| config      | 138   | 219        | 95.0%    |
+| root        | 2     | 125        | 0.0%     |
 | telemetry   | 28    | 60         | 96.7%    |
 
 ## The components
