@@ -7,7 +7,7 @@
 // Go's fs.FS only reads and writes (fopen/fwrite/mkdir) use the os package
 // against the same root; the runner's include resolution still uses the fs.FS
 // abstraction passed to runner.New.
-package files
+package ps
 
 import (
 	"fmt"
@@ -19,19 +19,15 @@ import (
 )
 
 // init contributes the filesystem bindings rooted at the process working directory.
-func init() {
-	runner.RegisterArea(`Runtime\PS\Files`, Register)
+
+// RegisterFiles installs the filesystem shims rooted at the working directory.
+func RegisterFiles(rt *runner.Runtime) {
+	RegisterFilesRoot(rt, ".")
 }
 
-// Register installs the filesystem shims rooted at the working directory.
-func Register(rt *runner.Runtime) {
-	RegisterRoot(rt, ".")
-}
-
-// RegisterRoot installs the filesystem shims rooted at dir, replacing whatever
-// root stands before it; docs/security.md argues the boundary.
-func RegisterRoot(rt *runner.Runtime, dir string) {
-	r := root{rt: rt, dir: dir}
+// RegisterFilesRoot installs the filesystem shims rooted at dir, replacing whatever root stands before it.
+func RegisterFilesRoot(rt *runner.Runtime, dir string) {
+	r := filesRoot{rt: rt, dir: dir}
 	r.writable = WritableRoots(dir, rt.WritablePaths())
 
 	registerPaths(rt)
@@ -47,7 +43,7 @@ func RegisterRoot(rt *runner.Runtime, dir string) {
 }
 
 // root is the bound directory and the runtime the shims read through.
-type root struct {
+type filesRoot struct {
 	rt  *runner.Runtime
 	dir string
 
@@ -56,8 +52,7 @@ type root struct {
 	writable []string
 }
 
-// resolve maps a script path onto a host path inside the root, and answers nothing for an empty path.
-func (r root) resolve(p string) string {
+func (r filesRoot) resolve(p string) string {
 	rel, ok := r.fsPath(p)
 	if !ok {
 		return ""
@@ -65,16 +60,14 @@ func (r root) resolve(p string) string {
 	return filepath.Join(r.dir, filepath.FromSlash(rel))
 }
 
-// fsPath names the same file resolve does as a slash path, false only for an empty path.
-func (r root) fsPath(p string) (string, bool) {
+func (r filesRoot) fsPath(p string) (string, bool) {
 	if p == "" {
 		return "", false
 	}
 	return r.rt.ResolvePath(p), true
 }
 
-// uploadPath reports a host path this request's upload registry issued, refusing any other.
-func (r root) uploadPath(p string) (string, bool) {
+func (r filesRoot) uploadPath(p string) (string, bool) {
 	if !filepath.IsAbs(p) {
 		return "", false
 	}
@@ -85,8 +78,7 @@ func (r root) uploadPath(p string) (string, bool) {
 	return path.Clean(filepath.ToSlash(p)), true
 }
 
-// unresolve undoes resolve over host paths, naming them from the source root.
-func (r root) unresolve(names []string) []string {
+func (r filesRoot) unresolve(names []string) []string {
 	if len(names) == 0 {
 		return nil
 	}
@@ -98,8 +90,7 @@ func (r root) unresolve(names []string) []string {
 	return out
 }
 
-// globSpelling rewrites matches into the pattern's own shape, root-absolute or working-directory-relative.
-func (r root) globSpelling(pattern string, matches []string) []string {
+func (r filesRoot) globSpelling(pattern string, matches []string) []string {
 	if len(matches) == 0 {
 		return nil
 	}
@@ -120,8 +111,7 @@ func (r root) globSpelling(pattern string, matches []string) []string {
 	return out
 }
 
-// resolveWrite refuses a write path outside writable_paths.
-func (r root) resolveWrite(fn, p string) (string, error) {
+func (r filesRoot) resolveWrite(fn, p string) (string, error) {
 	name := r.resolve(p)
 	if r.writableAllows(name) {
 		return name, nil
@@ -129,8 +119,7 @@ func (r root) resolveWrite(fn, p string) (string, error) {
 	return name, fmt.Errorf("%s(%s): writable_paths allows %s", fn, p, strings.Join(r.writable, ", "))
 }
 
-// writableAllows reports a path inside a writable root, an empty list permitting all.
-func (r root) writableAllows(name string) bool {
+func (r filesRoot) writableAllows(name string) bool {
 	if len(r.writable) == 0 {
 		return true
 	}
@@ -142,8 +131,7 @@ func (r root) writableAllows(name string) bool {
 	return false
 }
 
-// Within reports whether name is dir or something beneath. The separator
-// keeps a sibling out: /srv/site/uploads-old is not under /srv/site/upload.
+// Within reports whether name is dir or something beneath.
 func Within(name, dir string) bool {
 	if name == dir {
 		return true
@@ -152,7 +140,6 @@ func Within(name, dir string) bool {
 }
 
 // HostPath maps a path a script supplied onto the host filesystem beneath dir.
-// An empty path names nothing and answers empty.
 func HostPath(rt *runner.Runtime, dir, p string) string {
 	if p == "" {
 		return ""
@@ -160,12 +147,7 @@ func HostPath(rt *runner.Runtime, dir, p string) string {
 	return filepath.Join(dir, filepath.FromSlash(rt.ResolvePath(p)))
 }
 
-// WritableRoots resolves the configured writable_paths against the shims' root
-// directory. An entry is a path inside the project, uploads naming the
-// project's uploads directory.
-//
-// An absolute entry survives verbatim and then matches no file: resolve clamps
-// the comparison into dir. No entry grants a write outside the root.
+// WritableRoots resolves the configured writable_paths against the shims' root.
 func WritableRoots(dir string, paths []string) []string {
 	if len(paths) == 0 {
 		return nil

@@ -34,26 +34,22 @@
 // backreferences or lookaround. regex.go compiles each pattern with the
 // engine that can express it. Both `\1` backreferences and linear-time
 // matching are available where they apply.
-package compat
+package ps
 
 import (
 	"github.com/titpetric/phpx/runner"
 )
 
 // init registers the compatibility area with the runtime's area table.
-func init() {
-	runner.RegisterArea(`Runtime\PS\Compat`, Register)
-}
 
-// Register installs symbols into the runtime.
-func Register(rt *runner.Runtime) {
+// RegisterCompat installs symbols into the runtime.
+func RegisterCompat(rt *runner.Runtime) {
 	registerRegex(rt)
 	registerDatetime(rt)
 	RegisterBuffers(rt)
 }
 
-// RegisterBuffers installs the ob_* output buffering functions. Each runtime
-// gets a separate buffer stack, and concurrent requests capture their own output.
+// RegisterBuffers installs the ob_* output buffering functions.
 func RegisterBuffers(rt *runner.Runtime) {
 	buffers := newBuffers(rt)
 	// A reset between programs drops the levels with the redirections they

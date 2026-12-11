@@ -1,4 +1,4 @@
-package files_test
+package ps_test
 
 import (
 	"os"
@@ -8,9 +8,6 @@ import (
 	"github.com/titpetric/phpx/tests"
 )
 
-// TestFPutCSVOutputStream pins the php://output handle: it writes through the
-// runtime's output seam. A buffer ob_start() pushes captures it even when the
-// handle opens first, and fclose() leaves the stream usable.
 func TestFPutCSVOutputStream(t *testing.T) {
 	t.Parallel()
 	out := runFS(t, t.TempDir(), nil, `<?php
@@ -29,9 +26,6 @@ echo "after-close";`)
 	}
 }
 
-// TestFGetCSVKeepsThePosition pins the property the byteReader buys: a record
-// read consumes exactly the record and the rest of the file is still there for
-// whatever reads next.
 func TestFGetCSVKeepsThePosition(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -53,8 +47,6 @@ fclose($h);`)
 	}
 }
 
-// TestFGetCSVLoopEndsFalse covers the read loop every import script writes:
-// each call returns one record, and end of file answers false.
 func TestFGetCSVLoopEndsFalse(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -75,9 +67,6 @@ echo "done";`)
 	}
 }
 
-// TestCSVRefusesAForeignEnclosure pins the honest edge of the binding: it
-// throws on the enclosure encoding/csv cannot vary, and produces no misquoted
-// output.
 func TestCSVRefusesAForeignEnclosure(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -107,9 +96,6 @@ fclose($r);`)
 	}
 }
 
-// TestFOpenUnimplementedWrapper pins that a php:// name is a stream or false,
-// not a file: no php:/nowrapper appears on disk. php://input opens outside a
-// request too, answering empty without a body or cli stdin.
 func TestFOpenUnimplementedWrapper(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()

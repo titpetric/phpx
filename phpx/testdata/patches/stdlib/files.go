@@ -2,11 +2,7 @@ package stdlib
 
 import (
 	"github.com/titpetric/phpx/runner"
-	"github.com/titpetric/phpx/stdlib/ps/auth"
-	"github.com/titpetric/phpx/stdlib/ps/files"
-	"github.com/titpetric/phpx/stdlib/ps/gd"
-	"github.com/titpetric/phpx/stdlib/ps/pexec"
-	"github.com/titpetric/phpx/stdlib/ps/session"
+	"github.com/titpetric/phpx/stdlib/ps"
 )
 
 // RegisterFS reroots the filesystem bindings Register installed at dir, which
@@ -31,11 +27,11 @@ var fsRoots = []struct {
 	exec     bool
 	register func(*runner.Runtime, string)
 }{
-	{`Runtime\PS\Files`, false, files.RegisterRoot},
-	{`Runtime\PS\GD`, false, gd.RegisterRoot},
-	{`Runtime\PS\Auth`, false, auth.RegisterRoot},
-	{`Runtime\PS\Session`, false, session.RegisterRoot},
-	{`Runtime\PS\Exec`, true, pexec.RegisterRoot},
+	{`Runtime\PS\Files`, false, ps.RegisterFilesRoot},
+	{`Runtime\PS\GD`, false, ps.RegisterGDRoot},
+	{`Runtime\PS\Auth`, false, ps.RegisterAuthRoot},
+	{`Runtime\PS\Session`, false, ps.RegisterSessionRoot},
+	{`Runtime\PS\Exec`, true, ps.RegisterPExecRoot},
 }
 
 // selected reports whether the runtime's areas include the named one: a runtime

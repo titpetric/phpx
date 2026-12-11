@@ -1,4 +1,4 @@
-package files
+package ps
 
 import (
 	"bytes"
@@ -11,8 +11,7 @@ import (
 	"github.com/titpetric/phpx/runner"
 )
 
-// registerStreams installs the file-handle functions over *os.File handles.
-func registerStreams(rt *runner.Runtime, r root) {
+func registerStreams(rt *runner.Runtime, r filesRoot) {
 	// fopen opens $filename in $mode and returns a handle, or false on
 	// failure. php://output is the script's output stream. php://input is the
 	// raw request body, stdin in the cli SAPI. php://memory and php://temp are
@@ -149,7 +148,6 @@ type inputStream struct {
 	io.Reader
 }
 
-// inputSource answers php://input from a staged body, else stdin.
 func inputSource(rt *runner.Runtime) io.Reader {
 	if c, ok := runner.RequestContext(rt.Context()); ok && len(c.RawBody()) > 0 {
 		return bytes.NewReader(c.RawBody())
@@ -162,7 +160,6 @@ func inputSource(rt *runner.Runtime) io.Reader {
 	return bytes.NewReader(nil)
 }
 
-// openMode maps a PHP fopen mode onto os.OpenFile flags.
 func openMode(name, mode string) (*os.File, error) {
 	switch strings.TrimSuffix(mode, "b") {
 	case "r":
@@ -178,7 +175,6 @@ func openMode(name, mode string) (*os.File, error) {
 	}
 }
 
-// writes reports whether an fopen mode can change the file; only "r" cannot.
 func writes(mode string) bool {
 	return strings.TrimSuffix(mode, "b") != "r"
 }

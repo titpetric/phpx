@@ -33,7 +33,7 @@
 //
 // See docs/reference/extensions/regexp.md for the user-facing account.
 
-package compat
+package ps
 
 import (
 	"errors"
@@ -44,7 +44,6 @@ import (
 	"github.com/titpetric/phpx/runner"
 )
 
-// registerRegex installs the preg_* shims, with a compiled-pattern cache per runtime.
 func registerRegex(rt *runner.Runtime) {
 	cache := newRegexpCache()
 	registerRegexConstants(rt)
@@ -97,7 +96,6 @@ const (
 	pregSplitOffsetCapture = 4
 )
 
-// registerRegexConstants defines the PREG_* constants, whose two families share the low bits.
 func registerRegexConstants(rt *runner.Runtime) {
 	rt.SetConst("PREG_PATTERN_ORDER", int64(pregPatternOrder))
 	rt.SetConst("PREG_SET_ORDER", int64(pregSetOrder))
@@ -112,7 +110,6 @@ func registerRegexConstants(rt *runner.Runtime) {
 // backtrackTimeout bounds one backtracking match at one second; one hung request is worse.
 const backtrackTimeout = time.Second
 
-// phpPregMatchAll returns the count, or false for a pattern that does not compile.
 func (c *regexpCache) phpPregMatchAll(pattern, subject string, matches func(any), flags any, offset any) any {
 	if c.phpxBadUTF8(pattern, subject) {
 		return false
@@ -147,7 +144,6 @@ func (c *regexpCache) phpPregMatchAll(pattern, subject string, matches func(any)
 	return int64(len(all))
 }
 
-// phpPregMatch returns 1 or 0, or false for a bad pattern or offset.
 func (c *regexpCache) phpPregMatch(pattern, subject string, matches func(any), flags any, offset any) any {
 	if c.phpxBadUTF8(pattern, subject) {
 		return false
@@ -174,7 +170,6 @@ func (c *regexpCache) phpPregMatch(pattern, subject string, matches func(any), f
 	return int64(1)
 }
 
-// phpPregReplace implements preg_replace, converting \1 and $1 backreferences to ${1}.
 func (c *regexpCache) phpPregReplace(pattern, replacement, subject string) string {
 	re, err := c.compilePCRE(pattern)
 	if err != nil {
@@ -183,7 +178,6 @@ func (c *regexpCache) phpPregReplace(pattern, replacement, subject string) strin
 	return re.replaceAll(subject, pcreReplacement(replacement))
 }
 
-// phpPregReplaceCallback implements preg_replace_callback, returning null plus a zero count for a bad pattern.
 func (c *regexpCache) phpPregReplaceCallback(pattern string, callback func(...any) (any, error), subject string, limit any, count func(any), flags any) (any, error) {
 	replaced := int64(0)
 	if c.phpxBadUTF8(pattern, subject) {
@@ -228,7 +222,6 @@ func (c *regexpCache) phpPregReplaceCallback(pattern string, callback func(...an
 	return b.String(), nil
 }
 
-// phpPregSplit implements preg_split, counting only pieces that reach the result against $limit.
 func (c *regexpCache) phpPregSplit(pattern, subject string, limit any, flags any) any {
 	if c.phpxBadUTF8(pattern, subject) {
 		return false
@@ -265,7 +258,6 @@ func (c *regexpCache) phpPregSplit(pattern, subject string, limit any, flags any
 	return pieces.result()
 }
 
-// phpPregQuote escapes PCRE-special characters and the optional delimiter for splicing.
 func phpPregQuote(subject string, delimiter ...string) string {
 	special := ".\\+*?[^]$(){}=!<>|:-#"
 	if len(delimiter) > 0 && delimiter[0] != "" {

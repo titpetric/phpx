@@ -1,4 +1,4 @@
-package internals_test
+package ps_test
 
 import (
 	"strings"
@@ -8,7 +8,7 @@ import (
 	"github.com/titpetric/phpx/parser"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/stdlib"
-	"github.com/titpetric/phpx/stdlib/ps/internals"
+	internals "github.com/titpetric/phpx/stdlib/ps"
 )
 
 // TestRegister covers the two names this package installs and the signature
@@ -24,7 +24,7 @@ func TestRegister(t *testing.T) {
 		}
 	}
 
-	internals.Register(rt)
+	internals.RegisterInternals(rt)
 	for _, name := range []string{"memory_get_usage", "memory_get_peak_usage"} {
 		if !rt.FunctionExists(name) {
 			t.Errorf("%s does not resolve after Register", name)
@@ -44,7 +44,7 @@ echo ($peak >= $real) ? "[peak>=real]" : "[peak<real]";
 	}
 	var out strings.Builder
 	rt = testutil.Runtime(t, &out, runner.Options{})
-	internals.Register(rt)
+	internals.RegisterInternals(rt)
 	if err := rt.Run(program); err != nil {
 		t.Fatalf("run: %v", err)
 	}
@@ -53,7 +53,7 @@ echo ($peak >= $real) ? "[peak>=real]" : "[peak<real]";
 	}
 }
 
-func runScript(t *testing.T, src string, opts runner.Options) (string, error) {
+func runInternalsScript(t *testing.T, src string, opts runner.Options) (string, error) {
 	t.Helper()
 	prog, err := parser.Parse(src)
 	if err != nil {
@@ -80,7 +80,7 @@ if ($m1 > $m0 && $m2 < $m1) {
     echo "fail: m0=" . $m0 . " m1=" . $m1 . " m2=" . $m2;
 }
 `
-	out, err := runScript(t, src, runner.Options{})
+	out, err := runInternalsScript(t, src, runner.Options{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -106,7 +106,7 @@ try {
 }
 `
 	limit, _ := runner.ParseSize("1M")
-	out, err := runScript(t, src, runner.Options{MemoryLimit: limit})
+	out, err := runInternalsScript(t, src, runner.Options{MemoryLimit: limit})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -129,7 +129,7 @@ try {
 }
 `
 	limit, _ := runner.ParseSize("1M")
-	out, err := runScript(t, src, runner.Options{MemoryLimit: limit})
+	out, err := runInternalsScript(t, src, runner.Options{MemoryLimit: limit})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -150,7 +150,7 @@ for ($i = 0; $i < 100000; $i++) {
 echo "unreachable";
 `
 	limit, _ := runner.ParseSize("1M")
-	out, err := runScript(t, src, runner.Options{MemoryLimit: limit})
+	out, err := runInternalsScript(t, src, runner.Options{MemoryLimit: limit})
 	if err == nil {
 		t.Fatalf("expected a memory limit error, got output %q", out)
 	}
@@ -175,7 +175,7 @@ for ($i = 0; $i < 100; $i++) {
 $m1 = memory_get_usage();
 echo ($m1 - $m0 < 10000) ? "ok" : "leaked: " . ($m1 - $m0);
 `
-	out, err := runScript(t, src, runner.Options{})
+	out, err := runInternalsScript(t, src, runner.Options{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -195,7 +195,7 @@ $peak = memory_get_peak_usage();
 $now = memory_get_usage();
 echo ($peak >= $u && $now < $u) ? "ok" : "peak=$peak u=$u now=$now";
 `
-	out, err := runScript(t, src, runner.Options{})
+	out, err := runInternalsScript(t, src, runner.Options{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -213,7 +213,7 @@ try {
     echo "caught_multi: " . $e->getMessage() . " class: " . get_class($e);
 }
 `
-	out, err := runScript(t, src, runner.Options{})
+	out, err := runInternalsScript(t, src, runner.Options{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

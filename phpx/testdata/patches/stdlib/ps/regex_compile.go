@@ -1,4 +1,4 @@
-package compat
+package ps
 
 import (
 	"errors"

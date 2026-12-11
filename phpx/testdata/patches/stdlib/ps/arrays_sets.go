@@ -1,4 +1,4 @@
-package core
+package ps
 
 import (
 	"errors"
@@ -10,11 +10,7 @@ import (
 )
 
 // init contributes the set-shaped array functions to stdlib.Register.
-func init() {
-	runner.RegisterArea(`Runtime\PS\Core\Arrays\Sets`, registerArraySets)
-}
 
-// registerArraySets installs the array functions that build a new array from one or two given ones.
 func registerArraySets(rt *runner.Runtime) {
 	// array_fill returns an array of $count copies of $value, keyed from
 	// $start_index upwards. A $count below zero clamps to the empty array, as a
@@ -148,7 +144,6 @@ func registerArraySets(rt *runner.Runtime) {
 	})
 }
 
-// valueList reads an array's values in order, pairing two by offset.
 func valueList(array any) []any {
 	n, _ := modelutil.LenValues(array)
 	out := make([]any, 0, n)
@@ -159,7 +154,6 @@ func valueList(array any) []any {
 	return out
 }
 
-// filterByValue serves array_diff and array_intersect, comparing each value as a string.
 func filterByValue(array any, others []any, keep bool) *model.Array {
 	seen := make(map[string]int, len(others))
 	for _, other := range others {
@@ -186,7 +180,6 @@ func filterByValue(array any, others []any, keep bool) *model.Array {
 	return out
 }
 
-// wanted reports whether a count of holding arrays passes intersect or diff.
 func wanted(count, others int, keep bool) bool {
 	if keep {
 		return count == others
@@ -194,7 +187,6 @@ func wanted(count, others int, keep bool) bool {
 	return count == 0
 }
 
-// filterByKey serves array_diff_key and array_intersect_key through phpval.Key.
 func filterByKey(array any, others []any, keep bool) *model.Array {
 	seen := make(map[any]int, len(others))
 	for _, other := range others {
@@ -218,7 +210,6 @@ func filterByKey(array any, others []any, keep bool) *model.Array {
 	return out
 }
 
-// edgeKey answers the first or last key without moving an internal array pointer.
 func edgeKey(array any, first bool) any {
 	var found any
 	has := false

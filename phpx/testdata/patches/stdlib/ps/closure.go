@@ -1,4 +1,4 @@
-package core
+package ps
 
 import (
 	"fmt"
@@ -7,9 +7,6 @@ import (
 )
 
 // init contributes the Closure statics to stdlib.Register.
-func init() {
-	runner.RegisterArea(`Runtime\PS\Core\Closure`, registerClosure)
-}
 
 func registerClosure(rt *runner.Runtime) {
 	// Closure::bind rebinds a closure's scope. phpscript enforces no property

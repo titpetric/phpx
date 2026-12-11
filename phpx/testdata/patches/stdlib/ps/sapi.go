@@ -1,4 +1,4 @@
-package http
+package ps
 
 import (
 	nethttp "net/http"
@@ -13,9 +13,6 @@ import (
 )
 
 // init contributes the request-aware functions to stdlib.Register.
-func init() {
-	runner.RegisterArea(`Runtime\PS\HTTP\SAPI`, RegisterRequest)
-}
 
 // RegisterRequest installs the request-aware functions, resolving the request at call time, inert when no request exists.
 func RegisterRequest(rt *runner.Runtime) {
@@ -91,7 +88,6 @@ func RegisterRequest(rt *runner.Runtime) {
 	})
 }
 
-// stageCookie stages the Set-Cookie header both spellings build, in net/http's text form.
 func stageCookie(rt *runner.Runtime, name string, opts []any, encode bool) bool {
 	request, ok := runner.RequestContext(rt.Context())
 	if !ok {
@@ -124,7 +120,6 @@ func stageCookie(rt *runner.Runtime, name string, opts []any, encode bool) bool 
 	return true
 }
 
-// applyCookiePositional reads $expires, $path, $domain, $secure and $httponly. samesite has no positional form.
 func applyCookiePositional(cookie *nethttp.Cookie, args []any) {
 	for i, arg := range args {
 		switch i {
@@ -142,7 +137,6 @@ func applyCookiePositional(cookie *nethttp.Cookie, args []any) {
 	}
 }
 
-// applyCookieOptions reads the array form, folding keys and leaving unnamed options zero.
 func applyCookieOptions(cookie *nethttp.Cookie, options any) {
 	modelutil.RangeValues(options, func(key, value any) bool {
 		switch strings.ToLower(phpval.String(key)) {
@@ -163,7 +157,6 @@ func applyCookieOptions(cookie *nethttp.Cookie, options any) {
 	})
 }
 
-// setCookieExpires sets a unix expiry, leaving the cookie a session cookie on zero.
 func setCookieExpires(cookie *nethttp.Cookie, expires int64) {
 	if expires == 0 {
 		return
@@ -171,7 +164,6 @@ func setCookieExpires(cookie *nethttp.Cookie, expires int64) {
 	cookie.Expires = time.Unix(expires, 0).UTC()
 }
 
-// sameSite maps a PHP attribute string, an unrecognised value staging no attribute.
 func sameSite(value string) nethttp.SameSite {
 	switch value {
 	case "Lax", "lax":

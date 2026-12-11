@@ -1,13 +1,10 @@
-package core
+package ps
 
 import (
 	"github.com/titpetric/phpx/runner"
 )
 
 // init contributes the string comparisons to stdlib.Register.
-func init() {
-	runner.RegisterArea(`Runtime\PS\Core\Strings\Compare`, registerStringCompare)
-}
 
 func registerStringCompare(rt *runner.Runtime) {
 	// strcmp compares $string1 and $string2 byte by byte, answering a
@@ -40,7 +37,6 @@ func registerStringCompare(rt *runner.Runtime) {
 // wholeString is the limit the unbounded comparisons pass, letting length break a tie.
 const wholeString = -1
 
-// clampLength reads a negative strncmp length as zero, capped at int width.
 func clampLength(length int64) int {
 	if length < 0 {
 		return 0
@@ -53,7 +49,6 @@ func clampLength(length int64) int {
 	return int(length)
 }
 
-// compareBytes answers the unsigned byte difference, normalising only a tie broken by length.
 func compareBytes(string1, string2 string, limit int, fold bool) int64 {
 	n := len(string1)
 	if len(string2) < n {
@@ -96,7 +91,6 @@ func compareBytes(string1, string2 string, limit int, fold bool) int64 {
 	return 0
 }
 
-// lowerASCII folds one A-Z byte and leaves all other bytes alone.
 func lowerASCII(c byte) byte {
 	if c >= 'A' && c <= 'Z' {
 		return c + ('a' - 'A')

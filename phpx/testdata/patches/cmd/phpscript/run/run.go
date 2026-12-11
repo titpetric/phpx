@@ -20,7 +20,7 @@ import (
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/runner/coverage"
 	"github.com/titpetric/phpx/stdlib"
-	"github.com/titpetric/phpx/stdlib/ps/mail"
+	mail "github.com/titpetric/phpx/stdlib/ps"
 )
 
 // Name is the command title.
@@ -43,9 +43,7 @@ func NewCommand(cfg *config.Config, globals *flags.Options) *cli.Command {
 	}
 }
 
-// Run runs the script once, and again for every SIGHUP: a reload cancels the
-// generation running so a served script runs its shutdown callbacks and stops
-// listening, then re-reads the file. SIGINT and SIGTERM end it for good.
+// Run runs the script once, and again for every SIGHUP.
 func Run(ctx context.Context, args []string, config config.Config, globals *flags.Options) error {
 	if len(args) == 0 {
 		// php with no script reads the program from standard input, which is
@@ -86,7 +84,6 @@ func Run(ctx context.Context, args []string, config config.Config, globals *flag
 	}
 }
 
-// reloadScope returns a generation context and the reload test a SIGHUP sets.
 func reloadScope(ctx context.Context) (context.Context, func() bool, func()) {
 	generation, cancel := context.WithCancel(ctx)
 
@@ -190,7 +187,6 @@ func runOnce(ctx context.Context, script, source, root string, argv []string, co
 	return runErr
 }
 
-// writeCoverage writes the profile and --cover report to stderr, outside the script's control.
 func writeCoverage(collector *coverage.Collector, globals *flags.Options, root string) error {
 	if collector == nil {
 		return nil
@@ -220,7 +216,6 @@ func writeCoverage(collector *coverage.Collector, globals *flags.Options, root s
 	return nil
 }
 
-// resolveEntrypoint returns the script path and root, the dir outside the workdir.
 func resolveEntrypoint(arg string) (script, root string, err error) {
 	absolute, err := filepath.Abs(arg)
 	if err != nil {

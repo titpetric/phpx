@@ -1,4 +1,4 @@
-package core
+package ps
 
 import (
 	"context"
@@ -12,11 +12,7 @@ import (
 )
 
 // init contributes the array shims to stdlib.Register.
-func init() {
-	runner.RegisterArea(`Runtime\PS\Core\Arrays`, registerArrays)
-}
 
-// registerArrays installs the array shims, taking any collection and returning []any.
 func registerArrays(rt *runner.Runtime) {
 	rt.RegisterFunc("compact", phpCompact)
 	// count returns the number of elements in $array; non-array values count as 0.
@@ -191,7 +187,6 @@ const (
 	arrayFilterUseKey  = int64(2)
 )
 
-// arrayHasKey looks up a normalised key in any collection, walking unknown maps.
 func arrayHasKey(array any, key any) (any, bool) {
 	want := phpval.Key(key)
 	switch a := array.(type) {
@@ -218,13 +213,11 @@ func arrayHasKey(array any, key any) (any, bool) {
 	return found, ok
 }
 
-// phpArrayKeyExists is isset() without the null check, which is the difference.
 func phpArrayKeyExists(key, array any) bool {
 	_, ok := arrayHasKey(array, key)
 	return ok
 }
 
-// phpArrayFilter keeps elements fn accepts, a nil fn keeping truthy ones.
 func phpArrayFilter(array any, fn func(...any) (any, error), mode int64) (*model.Array, error) {
 	n, _ := modelutil.LenValues(array)
 	out := model.NewArraySize(n)
@@ -263,7 +256,6 @@ func phpArrayFilter(array any, fn func(...any) (any, error), mode int64) (*model
 	return out, nil
 }
 
-// phpArrayReduce folds the values left to right, passing no keys.
 func phpArrayReduce(fn func(...any) (any, error), array any, carry any) (any, error) {
 	var reduceErr error
 	modelutil.RangeValues(array, func(_, v any) bool {
@@ -281,7 +273,6 @@ func phpArrayReduce(fn func(...any) (any, error), array any, carry any) (any, er
 	return carry, nil
 }
 
-// phpArrayFlip exchanges keys and values, normalising each new key through phpval.Key.
 func phpArrayFlip(array any) *model.Array {
 	n, _ := modelutil.LenValues(array)
 	out := model.NewArraySize(n)
@@ -297,7 +288,6 @@ func phpArrayFlip(array any) *model.Array {
 	return out
 }
 
-// phpArrayReverse reverses the order, returning []any only when string keys cannot appear.
 func phpArrayReverse(array any, preserveKeys ...any) any {
 	preserve := len(preserveKeys) > 0 && phpval.Truthy(preserveKeys[0])
 
@@ -334,7 +324,6 @@ func phpArrayReverse(array any, preserveKeys ...any) any {
 	return out
 }
 
-// phpArraySum adds the values, returning int64 until a float or an overflow.
 func phpArraySum(array any) any {
 	var (
 		sum     int64
@@ -364,7 +353,6 @@ func phpArraySum(array any) any {
 	return sum
 }
 
-// phpCompact builds a map from the calling scope, omitting missing names.
 func phpCompact(ctx context.Context, names ...string) map[string]any {
 	out := make(map[string]any, len(names))
 	scope, ok := runner.ScopeFromContext(ctx)

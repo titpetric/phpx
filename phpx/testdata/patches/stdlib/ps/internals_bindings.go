@@ -1,17 +1,12 @@
 // Package internals holds PHP's internal memory and runtime introspection bindings.
-package internals
+package ps
 
 import (
 	"github.com/titpetric/phpx/runner"
 )
 
-// init contributes the internals bindings to stdlib.Register.
-func init() {
-	runner.RegisterArea(`Runtime\PS\Internals`, Register)
-}
-
-// Register installs internals symbols into the runtime.
-func Register(rt *runner.Runtime) {
+// RegisterInternals installs the internals symbols into the runtime.
+func RegisterInternals(rt *runner.Runtime) {
 	// memory_get_usage reports the live memory estimate of the running script
 	// in bytes. With $real_usage it reports the bytes the Go heap has taken
 	// from the system, and without it the estimate a walk of the live values

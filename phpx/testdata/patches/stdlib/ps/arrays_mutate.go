@@ -1,4 +1,4 @@
-package core
+package ps
 
 import (
 	"fmt"
@@ -8,7 +8,6 @@ import (
 	"github.com/titpetric/phpx/modelutil"
 )
 
-// phpArrayMerge implements array_merge, renumbering integer keys and letting later string keys win.
 func phpArrayMerge(arrs ...any) any {
 	size := 0
 	for _, a := range arrs {
@@ -30,7 +29,6 @@ func phpArrayMerge(arrs ...any) any {
 	return out
 }
 
-// phpArraySplice removes a run of elements, refusing anything but a *model.Array.
 func phpArraySplice(array any, offset int64, optional ...any) ([]any, error) {
 	a, ok := array.(*model.Array)
 	if !ok || a == nil {
@@ -117,7 +115,6 @@ type arrayEntry struct {
 	val any
 }
 
-// arrayTarget is the mutators' shared guard, refusing a native Go slice.
 func arrayTarget(name string, array any) (*model.Array, error) {
 	a, ok := array.(*model.Array)
 	if !ok || a == nil {
@@ -126,7 +123,6 @@ func arrayTarget(name string, array any) (*model.Array, error) {
 	return a, nil
 }
 
-// arrayEntries snapshots the array in insertion order.
 func arrayEntries(a *model.Array) []arrayEntry {
 	out := make([]arrayEntry, 0, a.Len())
 	a.Range(func(k, v any) bool {
@@ -136,7 +132,6 @@ func arrayEntries(a *model.Array) []arrayEntry {
 	return out
 }
 
-// arrayReplay repopulates a cleared array, renumbering integer keys from zero on request.
 func arrayReplay(a *model.Array, entries []arrayEntry, renumber bool) {
 	for _, e := range entries {
 		if _, isInt := e.key.(int64); isInt && renumber {
@@ -147,7 +142,6 @@ func arrayReplay(a *model.Array, entries []arrayEntry, renumber bool) {
 	}
 }
 
-// phpArrayShift removes the first element and renumbers the rest.
 func phpArrayShift(array any) (any, error) {
 	a, err := arrayTarget("array_shift", array)
 	if err != nil {
@@ -162,7 +156,6 @@ func phpArrayShift(array any) (any, error) {
 	return entries[0].val, nil
 }
 
-// phpArrayUnshift prepends values and renumbers, returning the new count.
 func phpArrayUnshift(array any, values ...any) (int64, error) {
 	a, err := arrayTarget("array_unshift", array)
 	if err != nil {
@@ -179,7 +172,6 @@ func phpArrayUnshift(array any, values ...any) (int64, error) {
 	return int64(a.Len()), nil
 }
 
-// phpArrayPop removes the last element and keeps surviving keys, unlike shift.
 func phpArrayPop(array any) (any, error) {
 	a, err := arrayTarget("array_pop", array)
 	if err != nil {
@@ -192,7 +184,6 @@ func phpArrayPop(array any) (any, error) {
 	return value, nil
 }
 
-// phpArrayPush appends values at the next integer keys and returns the new count.
 func phpArrayPush(array any, values ...any) (int64, error) {
 	a, err := arrayTarget("array_push", array)
 	if err != nil {

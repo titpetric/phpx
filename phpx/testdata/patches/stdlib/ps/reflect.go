@@ -1,4 +1,4 @@
-package core
+package ps
 
 import (
 	"fmt"
@@ -116,7 +116,6 @@ func registerReflection(rt *runner.Runtime) {
 	})
 }
 
-// classNameOf reports a value's PHP class name, or its Go type name for a host value.
 func classNameOf(value any) string {
 	if object, ok := value.(*model.Object); ok && object.Class != nil {
 		return object.Class.Name
@@ -149,7 +148,6 @@ func classNameOf(value any) string {
 	return t.Name()
 }
 
-// objectIdentity returns a stable numeric identity for an object value.
 func objectIdentity(value any) uintptr {
 	rv := reflect.ValueOf(value)
 	if !rv.IsValid() {

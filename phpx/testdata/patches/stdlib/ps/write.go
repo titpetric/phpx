@@ -1,4 +1,4 @@
-package files
+package ps
 
 import (
 	"fmt"
@@ -16,7 +16,7 @@ const (
 	lockEx     = 2 // LOCK_EX
 )
 
-func registerWrites(rt *runner.Runtime, r root) {
+func registerWrites(rt *runner.Runtime, r filesRoot) {
 	rt.SetConst("FILE_APPEND", int64(fileAppend))
 	rt.SetConst("LOCK_EX", int64(lockEx))
 
@@ -198,7 +198,6 @@ func registerWrites(rt *runner.Runtime, r root) {
 	})
 }
 
-// moveFile renames src to dst, copying across filesystems where rename fails.
 func moveFile(src, dst string) error {
 	if err := os.Rename(src, dst); err == nil {
 		return nil
@@ -209,7 +208,6 @@ func moveFile(src, dst string) error {
 	return os.Remove(src)
 }
 
-// copyFile writes the contents of src to dst, leaving src in place.
 func copyFile(src, dst string) error {
 	in, err := os.Open(src)
 	if err != nil {

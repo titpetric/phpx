@@ -1,4 +1,4 @@
-package core_test
+package ps_test
 
 import (
 	"bytes"
@@ -10,7 +10,7 @@ import (
 	"github.com/titpetric/phpx/parser"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/stdlib"
-	"github.com/titpetric/phpx/stdlib/ps/core"
+	core "github.com/titpetric/phpx/stdlib/ps"
 	fork "github.com/titpetric/phpx/tests"
 )
 

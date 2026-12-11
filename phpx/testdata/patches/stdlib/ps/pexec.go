@@ -7,7 +7,7 @@
 // does not reach that process. A host that runs untrusted scripts mounts
 // without this package, stdlib.Mount(rt, stdlib.Secure). The runtime says where
 // a command starts: the working directory chdir() moved, resolved onto the host.
-package pexec
+package ps
 
 import (
 	"os"
@@ -15,20 +15,14 @@ import (
 	"github.com/titpetric/phpx/runner"
 )
 
-// init registers the process bindings in the Exec profile area.
-func init() {
-	runner.RegisterProfileArea(`Runtime\PS\Exec`, runner.ProfileExec, Register)
+// RegisterPExec registers the process bindings in the Exec profile area.
+func RegisterPExec(rt *runner.Runtime) {
+	RegisterPExecRoot(rt, "")
 }
 
-// Register installs the process bindings rooted at the working directory.
-func Register(rt *runner.Runtime) {
-	RegisterRoot(rt, "")
-}
-
-// RegisterRoot installs the process bindings rooted at dir, replacing any
-// earlier root. An empty dir is the process working directory.
-func RegisterRoot(rt *runner.Runtime, dir string) {
-	r := root{rt: rt, dir: dir}
+// RegisterPExecRoot installs the process bindings rooted at dir.
+func RegisterPExecRoot(rt *runner.Runtime, dir string) {
+	r := pExecRoot{rt: rt, dir: dir}
 
 	registerExec(rt, r)
 	registerEscape(rt)
@@ -37,12 +31,11 @@ func RegisterRoot(rt *runner.Runtime, dir string) {
 }
 
 // root is the directory a command starts in, read fresh each call because chdir moves it.
-type root struct {
+type pExecRoot struct {
 	rt  *runner.Runtime
 	dir string
 }
 
-// registerProcess installs the functions that name the running process.
 func registerProcess(rt *runner.Runtime) {
 	pid := func() int64 { return int64(os.Getpid()) }
 

@@ -1,4 +1,4 @@
-package files
+package ps
 
 import (
 	iofs "io/fs"
@@ -12,8 +12,7 @@ import (
 	"github.com/titpetric/phpx/runner"
 )
 
-// registerStat installs the path questions, resolving each through the read resolver.
-func registerStat(rt *runner.Runtime, r root) {
+func registerStat(rt *runner.Runtime, r filesRoot) {
 	// is_file reports whether $filename names an ordinary file, in the source
 	// filesystem or on the host. A directory does not qualify. Nor does a
 	// missing path.
@@ -177,8 +176,7 @@ func registerStat(rt *runner.Runtime, r root) {
 	})
 }
 
-// stat answers about a path through upload, source filesystem, then host.
-func (r root) stat(p string) (iofs.FileInfo, bool) {
+func (r filesRoot) stat(p string) (iofs.FileInfo, bool) {
 	if name, ok := r.uploadPath(p); ok {
 		info, err := os.Stat(name)
 		return info, err == nil
@@ -190,8 +188,7 @@ func (r root) stat(p string) (iofs.FileInfo, bool) {
 	return info, err == nil
 }
 
-// readDir lists a directory through the same order, false when not a directory.
-func (r root) readDir(p string) ([]string, bool) {
+func (r filesRoot) readDir(p string) ([]string, bool) {
 	if source := r.sourceFS(); source != nil {
 		if name, ok := r.fsPath(p); ok {
 			if entries, err := iofs.ReadDir(source, strings.TrimPrefix(name, "/")); err == nil {
@@ -211,7 +208,6 @@ func (r root) readDir(p string) ([]string, bool) {
 	return names, true
 }
 
-// entryNames is the same reduction for the source filesystem's entry type.
 func entryNames(entries []iofs.DirEntry) []string {
 	names := make([]string, 0, len(entries))
 	for _, entry := range entries {

@@ -1,4 +1,4 @@
-package files
+package ps
 
 import (
 	"io"
@@ -10,8 +10,7 @@ import (
 	"github.com/titpetric/phpx/runner"
 )
 
-// registerReads installs the read functions, which check the source filesystem before the host.
-func registerReads(rt *runner.Runtime, r root) {
+func registerReads(rt *runner.Runtime, r filesRoot) {
 	// glob returns the paths matching $pattern, searched in the source
 	// filesystem when the runtime has one, otherwise on the host; a pattern
 	// naming anything outside the root matches nothing, and a malformed one
@@ -145,13 +144,11 @@ func registerReads(rt *runner.Runtime, r root) {
 	})
 }
 
-// sourceFS returns the runtime's source filesystem, nil for a script run off disk.
-func (r root) sourceFS() iofs.FS {
+func (r filesRoot) sourceFS() iofs.FS {
 	return r.rt.FS()
 }
 
-// statSource stats p in the source filesystem, reporting any miss as ErrNotExist.
-func (r root) statSource(p string) (iofs.FileInfo, error) {
+func (r filesRoot) statSource(p string) (iofs.FileInfo, error) {
 	source := r.sourceFS()
 	if source == nil {
 		return nil, iofs.ErrNotExist

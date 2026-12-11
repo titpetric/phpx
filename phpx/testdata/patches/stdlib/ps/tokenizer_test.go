@@ -1,4 +1,4 @@
-package core_test
+package ps_test
 
 import (
 	"io"
@@ -10,14 +10,6 @@ import (
 	"github.com/titpetric/phpx/stdlib"
 )
 
-// TestTokenizerConstants covers the T_* ids token_get_all() reports arriving as
-// constants, without exception.
-//
-// A script branches on a token by name. A name that is not a constant reads as
-// null. Comparing a token against null is a branch that does not run. The
-// binding registers every id the tokenizer can emit, more than any caller
-// needs. They are constants, not globals. They resolve inside a
-// function or a method too.
 func TestTokenizerConstants(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
@@ -40,9 +32,6 @@ func TestTokenizerConstants(t *testing.T) {
 	}
 }
 
-// TestTokenName covers reading an id back as its registered name. A
-// token_get_all() result prints as that name, a name a reader recognises. An id
-// the tokenizer never emits answers "UNKNOWN", php's own wording for one.
 func TestTokenName(t *testing.T) {
 	t.Parallel()
 	rt := testutil.Runtime(t, io.Discard, runner.Options{})
