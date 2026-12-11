@@ -18,6 +18,12 @@ func (dc *directCompiler) phpxAssignExpr(e model.Expr) (closure, bool, error) {
 	if _, plain := modelutil.UnwrapParenthesized(n.Target).(*model.Var); plain && (n.Op == "=" || n.Op == "") {
 		return nil, false, nil
 	}
+	// `$a[$k] ??= v` carries a coalesce marked Assign as its value. Compiling
+	// that value reads the target, and a second write would read it again; php
+	// evaluates the base and key once. The runtime's assignment owns the form.
+	if co, ok := n.Value.(*model.Coalesce); ok && co.Assign {
+		return dc.markCall(n), true, nil
+	}
 	val, err := dc.compile(n.Value)
 	if err != nil {
 		return nil, true, err
