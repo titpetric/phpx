@@ -12,7 +12,7 @@ Five consumer applications and twenty-one library snippets are the current measu
 | [`andrewdwallo/erpsaas`](https://github.com/andrewdwallo/erpsaas)                     | Laravel 12, Filament 3           | 8,246 of 8,246   | 399 of 399     | yes  | php's 302                | 0 of 48                                            | intl, before the first assertion                    |
 | [`devaslanphp/project-management`](https://github.com/devaslanphp/project-management) | Laravel 9, Filament 2            | 4,298 of 4,298   | 151 of 151     | yes  | php's 302                | prints php's totals                                | nothing on this suite                               |
 | [`realodix/urlhub`](https://github.com/realodix/urlhub)                               | Laravel 13, Fortify              | 6,182 of 6,182   | 51 of 51       | yes  | php's 500, same wall     | 351 of 357; union 526 of 538 (97.8%)               | intl, a GD-rendered page, a unit helper php fails too |
-| [`akaunting/akaunting`](https://github.com/akaunting/akaunting)                       | Laravel 10, modules              | 6,588 of 6,588   | 1,085 of 1,085 | yes  | php's 302                | `ItemsTest` 8 of 10, `SourcesTest` php's totals, `CompaniesTest` 6 of 8 | fileinfo, then the 211 MB per case the wider `Common` keeps |
+| [`akaunting/akaunting`](https://github.com/akaunting/akaunting)                       | Laravel 10, modules              | 6,588 of 6,588   | 1,085 of 1,085 | yes  | php's 302                | `ItemsTest` 8 of 10, `SourcesTest` php's totals, `CompaniesTest` 6 of 8 | fileinfo, then the ~30 MB per case the wider `Common` keeps |
 
 How each number is measured, what a pass means, and where each wall sits: [phpx/docs/TESTING.md](phpx/docs/TESTING.md).
 
@@ -67,6 +67,28 @@ The tables above measure applications and small library shims. The suites below 
 | **Total** | 19,891 | 19,713 | 16,084 | | | |
 
 A row reports the tests each stack ran and the wall of that run, and phpx pays for the interpreter. The test count is the conformance measure. A suite that prints php's totals under phpx is a suite phpx runs.
+
+### The 15 library suites
+
+The manifest [phpx/testdata/upstream/libraries.txt](phpx/testdata/upstream/libraries.txt) runs each library's own suite under its `phpunit`, php first and phpx second; `batch.sh` regenerates the totals. A row that prints php's totals is a suite phpx runs.
+
+| Library | php | phpx | What stops the rest |
+|---------|-----|------|---------------------|
+| [pimple](https://github.com/silexphp/Pimple) | 68 tests, 135 assertions | the same | none |
+| [doctrine/inflector](https://github.com/doctrine/inflector) | 1,215 tests, 1,238 assertions | the same | none |
+| [ramsey/collection](https://github.com/ramsey/collection) | 336 tests, 601 assertions | blocked | `PHPStan\Testing\TypeInferenceTestCase` loads from a Phar |
+| [brick/math](https://github.com/brick/math) | 24,803 tests, 95,635 assertions, 7 errors | no report in 10 min | the suite does not finish in the bound |
+| [egulias/email-validator](https://github.com/egulias/EmailValidator) | 358 tests, 477 assertions | 358 tests, 472 assertions, 5 errors | 5 errors |
+| [vlucas/phpdotenv](https://github.com/vlucas/phpdotenv) | 285 tests, 587 assertions | the same | none |
+| [mustache/mustache](https://github.com/bobthecow/mustache.php) | 511 tests, 839 assertions, 9 errors, 2 failures | the same | php reports the same |
+| [nikic/fast-route](https://github.com/nikic/FastRoute) | 359 tests, 1,681 assertions | the same | none |
+| [sebastian/diff](https://github.com/sebastianbergmann/diff) | 5,836 tests, 23,442 assertions, 1,888 failures | no report in 10 min | php fails 1,888 too; phpx does not finish in the bound |
+| [nikic/php-parser](https://github.com/nikic/PHP-Parser) | 1,042 tests, 2,000 assertions, 8 errors | 133 tests, 173 assertions, 20 errors, 4 failures | a heredoc opening `<<<` with a `b`/`B` prefix |
+| [league/csv](https://github.com/thephpleague/csv) | 1,555 tests, 3,579 assertions, 3 skipped | no report | `AbstractCsvTest::testOutputSize` prints past `ob_start()` and the process shuts down mid-test |
+| [symfony/yaml](https://github.com/symfony/yaml) | 1,576 tests, 2,205 assertions, 153 skipped | 1,576 tests, 2,008 assertions, 48 errors, 151 failures, 152 skipped | inline tabs in a double-quoted string; 48 errors and 151 failures |
+| [symfony/string](https://github.com/symfony/string) | 3,084 tests, 3,775 assertions, 1 error, 7 skipped | 3,016 tests, 3,583 assertions, 3 errors, 320 failures, 17 skipped | a grapheme's display width; 3 errors and 320 failures |
+| [ramsey/uuid](https://github.com/ramsey/uuid) | 2,299 tests, 153,023 assertions, 7 skipped | 2,299 tests, 136,080 assertions, 201 errors, 4 failures, 7 skipped | PHPUnit's `@runInSeparateProcess` child does not find the test class (201 errors); `unserialize` of the `C:` format answers false (2 of the 4) |
+| [twig/twig](https://github.com/twigphp/Twig) | 3,034 tests, 7,277 assertions, 2 failures, 5 skipped, 13 risky | 3,005 tests, 6,779 assertions, 156 errors, 122 failures, 20 skipped, 13 risky | 142 of the 156 errors are `SandboxTest`: `ReflectionParameter` has no `__toString`; `ReflectionClass::newLazyGhost` is unbound; a compiled `block('x', 'y.twig')` calls `load` on nil |
 
 ### Roundcube
 
@@ -139,14 +161,14 @@ Agent notes:
 
 ## Test suites
 
-The tables below measure every suite at upstream `704ddb75`, on 2026-12-08. The test counts and the 68.7% coverage are this run's. A benchmark stays out of the run, and the fixture legs run one after another. Every enabled check passes.
+The tables below measure every suite at the tip, on 2026-12-11. The test counts and the 68.7% coverage are this run's; the fixture coverage stands from the 2026-12-08 pipeline run. A benchmark stays out of the run, and the fixture legs run one after another. Every enabled check passes.
 
 | Suite                   | Command                                        | Tests                    | Passing                                                 | Coverage       |
 |-------------------------|------------------------------------------------|--------------------------|---------------------------------------------------------|----------------|
-| Go unit and integration | `go test -tags phpx ./...`                     | 4,439 test cases         | 4,419 pass, 20 skip, one timing-based case passes alone | 68.7%          |
-| Go suite, untagged      | `go test ./...`                                | 4,264 test cases         | 4,247 pass, 17 skip, 0 fail                             | n/a            |
-| Upstream fixtures       | `phpscript test --matrix ./tests/...`          | 320 fixtures, 960 runs   | 320 fixtures pass on all three runtimes                 | 58.0% combined |
-| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 274 fixtures, 822 runs   | 274 fixtures pass on all three runtimes                 | 58.0% combined |
+| Go unit and integration | `go test -tags phpx ./...`                     | 4,455 test cases         | 4,434 pass, 20 skip, one timing-based case passes alone | 68.7%          |
+| Go suite, untagged      | `go test ./...`                                | 4,276 test cases         | 4,259 pass, 17 skip, 0 fail                             | n/a            |
+| Upstream fixtures       | `phpscript test --matrix ./tests/...`          | 319 fixtures, 957 runs   | 319 fixtures pass on all three runtimes                 | 58.0% combined |
+| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 292 fixtures, 876 runs   | 292 fixtures pass on all three runtimes                 | 58.0% combined |
 | PHPUnit compatibility   | `phpx/testdata/phpunit/compare.sh`             | 60 tests, 173 assertions | 9 of 9 files print what php prints                      | n/a            |
 | Lifecycle               | `scripts/test-lifecycle.sh`                    | 9 checks                 | 9 pass                                                  | n/a            |
 | Script fixtures         | `atkins -f atkins.phpx.yml test:phpscript:run` | 4 commands               | 3 clean, `test-database.php` reaches sqlite alone here  | n/a            |
@@ -261,7 +283,7 @@ The scope of the fork is the OOP baseline: the five reversals and the class synt
 Agent notes:
 
 - **Strict scope check.** Before a snippet, a package or a framework counts as a blocker, name the wall. A wall is in scope when it is OOP (a class, an interface, a trait, visibility, `static::`, `readonly`, `__toString`, promotion), or a syntax form the OOP code is written in (`??`, `fn`, `?->`, `match`, `enum`, `<=>`). A wall that is an extension is out of scope: report it in [phpx/testdata/report.md](phpx/testdata/report.md) and do not build it. A criterion that passes only with an extension enabled settles nothing about the fork.
-- **Extensions that stay off the table:** xmlreader, SimpleXML, intl, curl, sockets, pcntl, posix, gd, session, iconv, fileinfo, Phar. `extension_loaded()` answers false for each and stays that way. `libxml`, `xmlwriter`, `tokenizer` and `xml` answer true because each is bound in Go for phpunit's entry gate (`libxml_get_errors()`, `XMLWriter`, `token_get_all()` and `token_name()`, `utf8_encode()`; xml's expat parser stays unbound), and the host's extension stays off.
+- **Extensions that stay off the table:** xmlreader, SimpleXML, intl, sockets, pcntl, posix, gd, session, fileinfo, Phar. `extension_loaded()` answers false for each. `xml`, `libxml`, `xmlwriter` and `tokenizer` answer true because each is bound in Go for phpunit's entry gate (`libxml_get_errors()`, `XMLWriter`, `token_get_all()` and `token_name()`, `utf8_encode()`; xml's expat parser stays unbound), and `curl`, `iconv`, `mbstring`, `filter`, `json`, `pcre`, `ctype`, `dom`, `date`, `hash`, `Reflection`, `SPL` and `standard` answer true because each is bound in Go.
 - **What may land.** PDO, `openssl` and a DOM subset, when a measured wall needs one and the surface is small, and more standard library surface (`standard`, `SPL`, `ctype`, `json`, `pcre`, `date`, `random`, and the small `mbstring` and `filter` helpers a package guards with `function_exists`). A binding follows the rule in [phpx/testdata/packages/README.md](phpx/testdata/packages/README.md). The three are bound in Go, not enabled from the host: `extension_loaded()` answers true for each because the marker is present, and a criterion that passes through them is fork work. `openssl` is the AES-CBC/GCM encrypter Laravel's `Encrypter` calls ([stdlib/px/phpx/openssl.go](stdlib/px/phpx/openssl.go)); the DOM subset is the parse, traversal and serialisation phpunit's XML configuration and Laravel's console renderer read ([stdlib/px/phpx/dom.go](stdlib/px/phpx/dom.go)). The reassessment on 2026-11-26: three of the five apps stopped on `openssl_cipher_iv_length()` and phpunit's configuration loader stopped on `DOMDocument`, and both are walls no OOP fix moves.
 - **phpunit runs, with its XML configuration.** The entry script's extension gate answers for the names it needs, so `phpx run vendor/bin/phpunit` starts. `DOMDocument::loadXML`, `DOMXPath` and the writable `preserveWhiteSpace` are bound (2026-11-27), so `phpunit.xml` loads: `cd phpx/testdata/phpunit && ./compare.sh phpx --config` prints what php prints. urlhub's `tests/Feature` tree runs to a report; the tests that still fail stop on the walls [phpx/docs/TESTING.md](phpx/docs/TESTING.md) ranks, not on the request. project-management's PHPUnit 9.5 suite runs since 2026-12-04 and prints php's totals, on the bound `getopt()` and a null default read as a nullable parameter. erpsaas's Pest suite runs and its tests stop at intl. relaticle's runner stops on the app's `php_user_filter` base and akaunting's on a recursion.
 - PDO is bound. `stdlib/px/phpx/pdo.go` and its three neighbours carry `PDO`, `PDOStatement` and `PDOException` over `database/sql`: sqlite through a private modernc driver, mysql and pgsql through the keyword DSN each speaks. `phpx/testdata/pdo/` settles the connection, both bind styles, the fetch modes, transactions, the error modes and `sqliteCreateFunction` against php, and the binding moved urlhub and project-management from the bootstrap to a response (2026-11-18). It answers what the apps call, and `fetchAll()` answers php's whole mode list: `FETCH_GROUP`, `FETCH_UNIQUE`, `FETCH_FUNC`, `FETCH_NAMED` and `FETCH_KEY_PAIR` beside the flat modes, `FETCH_CLASS` runs the class's constructor after it fills the row's properties, and `FETCH_INTO` fills the object `setFetchMode` was given ([phpx/testdata/pdo/fetchmodes_test.php](phpx/testdata/pdo/fetchmodes_test.php)). [phpx/docs/TESTING.md](phpx/docs/TESTING.md) names the limits: eager rows, no `bindColumn`, `bindParam` keeps the value it was given, and `getColumnMeta` answers name and type. An in-memory sqlite database is named in shared-cache mode and held open by a keeper connection, so `sqliteCreateFunction` reaches it after the first statement, as php's one connection does (`phpx/testdata/pdo/udf_memory_test.php`).

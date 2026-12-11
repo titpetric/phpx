@@ -1,9 +1,12 @@
 # report
 
 The blockers the framework snippets met, one entry per framework, and the
-standard library each reached for. A framework that cannot run yet ticks no box
-in [ACCEPTANCE.md](../../ACCEPTANCE.md), and this file names the first wall it
-met and the walls behind it.
+standard library each reached for. **Current state (2026-12-11): all 21 shims
+pass under php and under phpx, 69 of 69 tests**, from
+[frameworks/summary.sh](frameworks/summary.sh). The walls below are the ones
+each met on the way; a cleared wall names the fixture that settles it. An
+entry's wall that is an extension is out of scope by the
+[scope rule](../../README.phpx.md#scope).
 
 The standing prompt settles each gap: work inside the five reversals is the
 fork's, and anything else waits for an issue. Every entry below states that
@@ -29,17 +32,23 @@ These sit under more than one framework.
   `call to undefined function f()`. The same guard wraps the helpers in
   `symfony/polyfill-*` and `ralouphie/getallheaders`. Outside the OOP
   reversals.
-- **`??` and `??=` are a parse error.** The operator reference lists both as
-  not implemented. Outside the OOP reversals.
-- **`fn($x) => ...` is a parse error.** phpscript treats `fn` as an alias for
-  a block-bodied `function`, recorded as a documented PHP incompatibility in
-  [the extensions reference](../../docs/reference/extensions/README.md).
-  Outside the OOP reversals.
-- **`extension_loaded()` answers false for every name.** phpunit 11's entry script requires dom, filter, json, libxml, mbstring, tokenizer and xmlwriter and stops before it loads a test. Past that check, `??` (39 of 1481 files in a phpunit and sebastian install), `fn()` (49), `match` (13) and `enum` (13) are the parse walls. Outside the OOP reversals.
-- **`PHP_VERSION` reads `8.4.0`.** A vendor tree whose `require.php` names a
-  later patch, `>=8.4.1` among them, fails composer's generated
-  `platform_check.php` before any package file loads. Outside the OOP
-  reversals.
+- **(Cleared by the fork.) `??` and `??=` are a parse error.** The fork parses
+  both; [null_coalescing.phpt](../../tests/fixtures/syntax/null_coalescing.phpt)
+  and [coalesce_assign_copy.phpt](syntax/coalesce_assign_copy.phpt) settle them
+  against php.
+- **(Cleared by the fork.) `fn($x) => ...` is a parse error.** The arrow
+  function parses and captures by value;
+  [arrow_function_test.php](functions/arrow_function_test.php) settles it.
+- **(Cleared by the fork.) `match` and `enum` are parse errors.**
+  [match_throw_test.php](syntax/match_throw_test.php) and
+  [enum_test.php](classes/enum_test.php) settle both.
+- **`extension_loaded()` answers true for the names the fork binds, false for
+  the rest.** True: `xml`, `libxml`, `xmlwriter`, `tokenizer`, `mbstring`,
+  `curl`, `iconv`, `filter`, `json`, `pcre`, `ctype`, `dom`, `date`, `hash`,
+  `Reflection`, `SPL` and `standard`. False: `intl`, `fileinfo`, `gd`,
+  `sockets`, `pcntl`, `posix`, `session`, `random`, `xmlreader`, `SimpleXML`
+  and `Phar`. `PHP_VERSION` answers `8.4.27` and `PHP_VERSION_ID` `80427`, so
+  a `>=8.4.1` platform check passes; the host php answers `8.4.28`.
 
 ## Slim router
 
@@ -127,14 +136,16 @@ the name (`use` lines included), so read it as weight and not as call count.
 | fileinfo   | 0         | 0        | 0  | 2 calls   | 0  | 0   |
 | Phar       | 4 uses    | 0        | 0  | 0         | 0  | 0   |
 
-The only extension on the list the fork may bind is PDO, and only the two
-frameworks that ship an ORM touch it. It is bound as of 2026-11-18
-([../docs/TESTING.md](../docs/TESTING.md)): `stdlib/px/phpx/pdo.go` answers the
-connection, the statements, the fetch modes, the transactions and the error
-modes the two apps call, and [pdo/](pdo/) settles it against php. Everything
-else is a wall the fork leaves standing. `mbstring` and `filter` are the two that are small enough for a
-binding of the standard library kind, and the polyfills already ship an
-`mb_*` fallback.
+The fork binds `pdo`, `openssl`, a DOM subset, `curl`, `iconv`, `mbstring`,
+`filter`, `json`, `pcre`, `ctype`, `dom`, `date`, `hash`, `Reflection`, `SPL`
+and `standard` in Go; `extension_loaded()` answers true for each, and the
+host's extension stays off. `pdo` is the ORM surface the two frameworks that
+ship one call ([../docs/TESTING.md](../docs/TESTING.md)): `stdlib/px/phpx/pdo.go`
+answers the connection, the statements, the fetch modes, the transactions and
+the error modes the two apps call, and [pdo/](pdo/) settles it against php.
+The rest of the list — `intl`, `fileinfo`, `gd`, `sockets`, `pcntl`, `posix`,
+`session`, `xmlreader`, `SimpleXML`, `Phar` — is a wall the fork leaves
+standing.
 
 ## Biggest blockers by project, aside from OOP
 

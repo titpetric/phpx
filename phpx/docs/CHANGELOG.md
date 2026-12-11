@@ -5,6 +5,79 @@ migration steps are in the root [CHANGELOG.md](../../CHANGELOG.md); the measure
 each entry cites is in [TESTING.md](TESTING.md), and the areas and sprints are in
 [AREAS.md](AREAS.md).
 
+## 2026-12-11 - sprint 44
+
+- **A host value is freed with its object.** `phpxHosts` was a package-level
+  `sync.Map` from `*model.Object` to the Go value behind a script object that
+  extends a host class, and nothing removed an entry. Every `DateTime`, Carbon
+  date and PDO handle a program created kept its object, and the property
+  graph the object reached, until the process ended: akaunting's
+  `CompaniesTest` left 138,124 entries after one case. `model.Object` carries
+  the value in `PhpxHost` now, so it is freed with the object and the lookup
+  is a field read. One case holds 280 MB live after `runtime.GC()` where it
+  held 472 MB, and the growth per extra case falls from 211 MB to about
+  30 MB. The overlay of `model/object.go` carries the field.
+- **`preg_match` reports a `(*MARK)` verb.** PCRE's `(*MARK:name)` and
+  `(*:name)` record a name a successful match reports under
+  `$matches['MARK']`; the backtracking engine has no verb, so every pattern
+  that named one answered false. FastRoute builds every variable-route regex
+  with a MARK per route and failed 30 tests. `phpxGroupMap` rewrites the verb
+  to an empty group and reads the branch that matched back as MARK, and the
+  branch reset numbering php exposes is unchanged. FastRoute's 359 tests and
+  1,681 assertions now match php's totals, and
+  [preg_mark_test.php](../testdata/functions/preg_mark_test.php) settles the
+  verb against php.
+- **A label may be named `self` or `parent`.** php accepts both as goto
+  labels; phpx's label reader excluded them with `default`, `else`, `case`
+  and `static`, so theleague/csv's `CallbackStreamFilterTest` did not parse.
+  `static:` stays refused, as php refuses it.
+  [label_keyword_test.php](../testdata/syntax/label_keyword_test.php) settles
+  the two against php. `libraries.txt` points csv at `src`, where the library
+  keeps its tests now; the old `tests` path made the suite report nothing.
+- **`gettimeofday` answers php's clock array.** ramsey/uuid's
+  `SystemTimeProvider` reads the time through it, and phpscript did not bind
+  the function, so every uuid1 test errored. The fork area registers it beside
+  `date_parse`: `sec`, `usec`, `minuteswest` and `dsttime` with php's sign,
+  and the seconds as a float for the `$as_float` form.
+  [gettimeofday_test.php](../testdata/functions/gettimeofday_test.php) settles
+  both forms against php, and the uuid suite's failures fall from 44 to 4.
+- **`ArrayObject` carries php's flag constants.** Twig's `constant()` fixture
+  reads `ArrayObject::ARRAY_AS_PROPS` through `ReflectionClass`, and the
+  prelude class declared neither flag. It now declares `STD_PROP_LIST` and
+  `ARRAY_AS_PROPS`, takes php's constructor arguments and maps property access
+  onto the storage under `ARRAY_AS_PROPS`.
+  [spl_structures_test.php](../testdata/classes/spl_structures_test.php)
+  settles the constants and the mapping against php.
+- **`SplFileObject::eof` answers the stream position.** `eof()` reported
+  only a line a `fgets` read, so a loop over `fread()` never ended once the
+  stream was drained. league/csv's `download()` reads the document 8192 bytes
+  at a time and spun on the empty chunk, which is why its suite reported
+  nothing. `eof()` reads `feof()` too, and still answers false while a
+  `READ_AHEAD` line is buffered, as php does.
+  [spl_file_object.phpt](../testdata/classes/spl_file_object.phpt) settles the
+  loop and the buffered-line case against php.
+- **The integration tables were re-measured at the tip.** The 21 framework
+  shims pass 69 of 69 under php and phpx, the nine phpunit files print what
+  php prints, the upstream fixture matrix passes 319 fixtures and the fork's
+  292 on all three runtimes, and the boot and first request re-ran on all five
+  apps with the same stage and status as 2026-12-10. The 15 library suites
+  re-ran: pimple, inflector, dotenv, mustache and FastRoute match php;
+  email-validator reports 5 errors; ramsey/collection is blocked at PHPStan's
+  `TypeInferenceTestCase`; php-parser stops at 133 of 1,042 tests on a heredoc
+  opening `<<<` with a `b`/`B` prefix; yaml reports 48 errors and 151
+  failures and string 3 errors and 320; sebastian/diff and brick/math do not
+  finish in 10 minutes under phpx. The three suites new to the manifest read
+  as: uuid runs all 2,299 tests, its failures down from 44 to 4 after
+  `gettimeofday`, with 201 errors in PHPUnit's `@runInSeparateProcess` child;
+  twig runs 3,005 of php's 3,034, 142 of its 156 errors in `SandboxTest`;
+  csv runs php's 1,555 tests under php but stops at
+  `AbstractCsvTest::testOutputSize`, where output escapes `ob_start()` and
+  the process shuts down mid-test.
+- **Dependencies moved.** `go get -u ./...` took `modernc.org/libc` to
+  v1.83.1 and `github.com/ncruces/go-strftime` to v1.2.1.
+- Verified: `go test -tags phpx ./...` and `go test ./...` pass, the fork's
+  matrix passes 292 fixtures, and the FastRoute and akaunting measures above.
+
 ## 2026-12-10 - sprint 43
 
 - **The suite measure gains a union profile.** `cover.sh <phpx> <app> tests`
@@ -308,11 +381,18 @@ commit and push, group commits by area, update dependencies with
 
 ## Next
 
-Sprint 44 names the state that keeps one application graph alive per
-`CompaniesTest` case. The destructor list and the test's own fixtures are
-ruled out; the next measure is a heap walk from the test framework's retained
-`TestSuite` and `TestResult`, and a `tearDown` that drops every callback and
-handler before it. Until then a large suite runs a file at a time.
+Sprint 45 re-runs akaunting's whole `Common` tree now that a host value frees
+with its object: 53 cases at about 30 MB each fit the box's memory, and the
+remaining wall is the time a case takes and the file's test-order failure. The
+FastRoute pass moved a core router to php's totals; the next library suites to
+read are `brick/math`, whose 24,803 tests do not finish in 10 minutes, and
+`symfony/yaml`, whose 48 errors and 151 failures are the next language gap.
+Twig's 142 `SandboxTest` errors are one missing method: Twig's signature
+builder casts a `ReflectionParameter` to string, and the prelude class has no
+`__toString`. The implementation was tried this run and reverted: with it,
+PHPUnit's `getSandboxedForCoreTagsTests` provider recurses until the Go stack
+overflows after the file's first 63 tests, so the generator and closure state
+that the cast unlocks needs its own investigation before the method ships.
 urlhub's remaining six tests are intl, GD and the app's own key generator;
 erpsaas, relaticle and akaunting's export tests stop on intl, sockets and
 fileinfo, each out of scope.
