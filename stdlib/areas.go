@@ -3,6 +3,7 @@ package stdlib
 import (
 	"io"
 	"os"
+	"strings"
 
 	"github.com/titpetric/phpx/runner"
 )
@@ -32,7 +33,6 @@ func areaMembers() map[string][]string {
 	return members
 }
 
-// areaClasses names the classes each default area installs.
 func areaClasses() map[string][]string {
 	classes := map[string][]string{}
 	for _, info := range Areas(All) {
@@ -76,7 +76,14 @@ func Areas(profile Profile, namespaces ...string) []AreaInfo {
 		})
 	}
 
+	seen := map[string]bool{}
+	for _, info := range infos {
+		seen[strings.ToLower(info.Name)] = true
+	}
 	for _, name := range runner.Namespaces() {
+		if seen[strings.ToLower(name)] {
+			continue
+		}
 		installer, _ := runner.NamespaceInstaller(name)
 		fresh, _ := runner.New(io.Discard, runner.Options{SkipClassMap: true})
 		infos = append(infos, AreaInfo{Name: name, OptIn: true, Profile: Secure, Delta: fresh.Track(installer)})

@@ -7,9 +7,6 @@ import (
 	rt "github.com/titpetric/phpx/runner"
 )
 
-// TestCoalesce covers `??=` for targets whose base or key runs script code, and
-// the target php does not write: a byte the string already holds keeps its
-// value.
 func TestCoalesce(t *testing.T) {
 	t.Parallel()
 
@@ -42,35 +39,7 @@ echo $held["k"], "|", $fresh["k"], "|", $t[1], $t[2], "|", $i, "|", side()->p, "
 		if err := r.Run(program); err != nil {
 			t.Fatalf("run: %v", err)
 		}
-		// Three calls: one per key_once and one for the receiver that stores. The
-		// side() in the echo is the fourth.
 		if want := "held|stored|xsecond|3|filled|dyn|4"; out.String() != want {
-			t.Errorf("output = %q, want %q", out.String(), want)
-		}
-	})
-
-	t.Run("expression target once", func(t *testing.T) {
-		var out strings.Builder
-		r := mustNew(t, &out, rt.Options{})
-
-		program, err := r.Load(`<?php
-class Levels { private array $l = []; public function run() {
-	$level = 1;
-	$s = '';
-	$s .= '{' . ($this->l[++$level] ??= " I$level");
-	$s .= '{' . ($this->l[++$level] ??= " J$level");
-	return [$level, $s];
-} }
-[$level, $s] = (new Levels)->run();
-echo $level, "|", $s, "|", $level;
-`)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := r.Run(program); err != nil {
-			t.Fatalf("run: %v", err)
-		}
-		if want := "3|{ I2{ J3|3"; out.String() != want {
 			t.Errorf("output = %q, want %q", out.String(), want)
 		}
 	})

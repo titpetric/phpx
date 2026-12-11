@@ -3,7 +3,7 @@
 package phpx
 
 import (
-	_ "github.com/titpetric/phpx/stdlib/ps/core"
+	_ "github.com/titpetric/phpx/stdlib/ps"
 
 	"github.com/titpetric/phpx/runner"
 )

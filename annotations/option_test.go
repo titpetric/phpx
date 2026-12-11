@@ -79,9 +79,6 @@ func TestModuleSuffixEmpty(t *testing.T) {
 	}
 }
 
-// TestWithIncludeCache covers the cache supplied by a host that precompiled
-// its tree: the endpoint reads its entrypoint from the cache. The program that
-// ran is the stored one.
 func TestWithIncludeCache(t *testing.T) {
 	t.Parallel()
 	cache := runner.NewIncludeCache()
@@ -98,5 +95,13 @@ func TestWithIncludeCache(t *testing.T) {
 
 	if _, ok := cache.Get("index.php"); !ok {
 		t.Fatal("the endpoint did not read through the supplied include cache")
+	}
+}
+
+func TestOption(t *testing.T) {
+	t.Parallel()
+	var option annotations.Option = annotations.WithRootDir("public")
+	if option == nil {
+		t.Fatal("WithRootDir returned no option")
 	}
 }

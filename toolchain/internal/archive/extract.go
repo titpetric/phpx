@@ -16,7 +16,7 @@ func Extract(body []byte, dst string) error {
 	return unpack(body, dst, true)
 }
 
-// ExtractFlat unpacks an archive into dst with every path unchanged.
+// ExtractFlat unpacks an archive into dst, every path unchanged.
 func ExtractFlat(body []byte, dst string) error {
 	return unpack(body, dst, false)
 }
@@ -104,7 +104,6 @@ func safeName(name string) (string, error) {
 	return strings.TrimPrefix(clean, "./"), nil
 }
 
-// commonPrefix returns the single top directory every entry shares.
 func commonPrefix(entries []tarEntry) string {
 	prefix := ""
 	for _, entry := range entries {

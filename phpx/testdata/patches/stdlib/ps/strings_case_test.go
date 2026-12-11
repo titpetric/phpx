@@ -1,4 +1,4 @@
-package ps_test
+package ps
 
 import (
 	"testing"

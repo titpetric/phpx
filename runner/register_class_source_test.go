@@ -7,8 +7,6 @@ import (
 	rt "github.com/titpetric/phpx/runner"
 )
 
-// TestRegisterClassSource covers a host contributing a source file whose
-// declarations become classes in the runtime.
 func TestRegisterClassSource(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder

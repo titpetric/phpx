@@ -1,6 +1,8 @@
 package phpval
 
-import "github.com/titpetric/phpx/model"
+import (
+	"github.com/titpetric/phpx/model"
+)
 
 // hostComparer is a Go value that orders itself against another value of its kind.
 type hostComparer interface {

@@ -7,9 +7,9 @@ import (
 
 // RouteParam holds one {...} segment of an @route path.
 //
-// modelutil.ParseRoutePath accepts three spellings: {name} for one segment,
+// modelutil.ParseRoutePath accepts three spellings: {name} for a single segment,
 // {name...} for the rest joined, {name:regex} for a regex match. Neither router
-// takes all three as written; RenderRoutePath translates per router. An author
+// takes them as written. RenderRoutePath translates per router. An author
 // writes against this grammar.
 type RouteParam struct {
 	Name string
@@ -22,10 +22,7 @@ type RouteParam struct {
 	Pattern string
 }
 
-// Valid reports the name both routers accept and $_REQUEST can key. An error
-// names the offending parameter.
-//
-// A caller holding the path the parameter came from wraps the error with it.
+// Valid reports the name both routers accept and $_REQUEST can key. An error names the offending parameter.
 func (p RouteParam) Valid() error {
 	if p.Name == "" {
 		return errors.New("empty route parameter name")

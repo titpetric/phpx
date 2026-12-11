@@ -8,7 +8,7 @@ import (
 
 	"github.com/titpetric/phpx/internal/phpval"
 	"github.com/titpetric/phpx/runner"
-	"github.com/titpetric/phpx/stdlib/ps/files"
+	"github.com/titpetric/phpx/stdlib/ps"
 )
 
 func init() {
@@ -16,7 +16,7 @@ func init() {
 }
 
 // registerTmpfile installs tmpfile() and umask(). The file stays on disk while
-// the handle is open, as php's does, and files.RememberTempFile removes it when
+// the handle is open, as php's does, and ps.RememberTempFile removes it when
 // the handle closes or the run ends.
 func registerTmpfile(rt *runner.Runtime) {
 	rt.RegisterFunc("tmpfile", func() any {
@@ -24,7 +24,7 @@ func registerTmpfile(rt *runner.Runtime) {
 		if err != nil {
 			return false
 		}
-		return files.RememberTempFile(rt, f)
+		return ps.RememberTempFile(rt, f)
 	})
 	rt.RegisterFunc("umask", func(mask ...any) int64 {
 		old := syscall.Umask(0)

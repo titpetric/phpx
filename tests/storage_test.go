@@ -7,9 +7,19 @@ import (
 	harness "github.com/titpetric/phpx/tests"
 )
 
-// TestRecord covers the struct a Get answers with. Record exports both fields,
-// and runner.helperGet reads `$rec->key` by reflection on those fields; an
-// unexported field would be invisible to a script.
+func TestNewFailStorage(t *testing.T) {
+	storage, err := harness.NewFailStorage(t.Context())
+	if err == nil {
+		t.Fatal("NewFailStorage returned no error")
+	}
+	if storage != nil {
+		t.Errorf("NewFailStorage returned %v, want nil", storage)
+	}
+	if got, want := err.Error(), "boom"; got != want {
+		t.Errorf("error = %q, want %q", got, want)
+	}
+}
+
 func TestRecord(t *testing.T) {
 	record := harness.Record{Key: "color", Value: "blue"}
 	if record.Key != "color" || record.Value != "blue" {

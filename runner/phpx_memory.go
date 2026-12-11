@@ -67,5 +67,5 @@ func (rt *Runtime) clearWalkVisited() {
 
 // walkVMValue counts one live value a running flat VM reported.
 func (rt *Runtime) walkVMValue(v any) {
-	rt.memVMTotal += DeepSize(v, rt.memVisit)
+	rt.memVMTotal += deepSize(v, rt.memVisit)
 }

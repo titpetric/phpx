@@ -350,7 +350,6 @@ function array_values(mixed $array): array
 ```
 
 ```php
-// compact builds a map from the calling scope, omitting missing names.
 function compact(string ...$names): array
 ```
 
@@ -1215,7 +1214,6 @@ function extension_loaded(string $extension): bool
 ```
 
 ```php
-// filter_var implements the supported filter_var validators, passing an unknown filter through.
 function filter_var(mixed $value, mixed ...$args): mixed
 ```
 
@@ -1289,7 +1287,6 @@ function strrpos(string $haystack, string $needle, int ...$offset): mixed
 ```
 
 ```php
-// strtr replaces bytes given from and to, or substrings, longest match first.
 function strtr(string $subject, mixed ...$args): string
 ```
 
@@ -1520,7 +1517,6 @@ function str_repeat(string $str, int $times): string
 ```
 
 ```php
-// str_replace backs str_replace with a string or collection search and replacement.
 function str_replace(mixed $search, mixed $replace, mixed $subject): string
 ```
 
@@ -2693,7 +2689,7 @@ function start_span(string $name, mixed ...$kind): mixed
 
 ```php
 // DateTime::date constructs an instant in the default location.
-DateTime::date(int $year, mixed $month, int $day, int $hour, int $min, int $sec, int $nsec): Time
+DateTime::date(string $format, int ...$timestamp): Time
 ```
 
 ```php
@@ -3272,6 +3268,10 @@ DateTime::createFromInterface(mixed $value): mixed
 ```
 
 ```php
+DateTime::createFromTimestamp(int $ts): DateTime
+```
+
+```php
 DateTime::getLastErrors(): mixed
 ```
 
@@ -3285,6 +3285,10 @@ DateTimeImmutable::createFromInterface(mixed $value): mixed
 
 ```php
 DateTimeImmutable::createFromMutable(mixed $value): mixed
+```
+
+```php
+DateTimeImmutable::createFromTimestamp(int $num): DateTimeImmutable
 ```
 
 ```php
@@ -3345,6 +3349,15 @@ function date_timestamp_get(mixed $d): int
 
 ```php
 function date_timezone_get(mixed $d): mixed
+```
+
+```php
+/**
+ * gettimeofday answers php's four-key clock array, or the seconds as a
+ * float when $as_float is true. minuteswest is the local offset west of
+ * Greenwich in minutes, which is php's sign, the reverse of Go's.
+ */
+function gettimeofday(bool ...$as_float): mixed
 ```
 
 ```php
@@ -4715,7 +4728,7 @@ WeakReference::create(mixed $obj): WeakReference
 
 ### `Auth\Storage\PasswordFile`
 
-Registered from `stdlib/ps/auth`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\Auth`.
 
@@ -4731,30 +4744,13 @@ class Auth\Storage\PasswordFile
 {
     public function __construct(string ...$paths) {}
 
-    /**
-     * authenticate reports the user $key names when $secret is theirs.
-     * 
-     * A missing user gets the same answer as a wrong password, separable by time
-     * alone: a key the file does not hold costs no derivation. Rate limiting bounds
-     * the value of that; see docs/reference/extensions/hashing.md.
-     */
+    // authenticate reports the user $key names when $secret is theirs.
     public function authenticate(string $key, string $secret): mixed {}
 
-    /**
-     * exists reports whether a user database exists: the password file is present,
-     * with at least one account among its lines. A file of comments and blank lines
-     * alone answers false. A login page then says there are no accounts; a
-     * form refusing every password names no cause.
-     */
+    // exists reports whether a user database exists.
     public function exists(): bool {}
 
-    /**
-     * users returns all records in the file, ordered by username.
-     * 
-     * It holds no hash; a script may keep it. The code above sees a table of two
-     * columns, and the third column stays in this package. A caller writes the rows
-     * into its table and rebuilds that table when the file changes.
-     */
+    // users returns all records in the file, ordered by username.
     public function users(): array {}
 }
 ```
@@ -4964,7 +4960,7 @@ class DOMXPath
 
 ### `Database`
 
-Registered from `stdlib/ps/database`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\Database`.
 
@@ -4978,10 +4974,7 @@ class Database
 {
     public function __construct(string $name) {}
 
-    /**
-     * begin starts a transaction and opens the span measuring the transaction. The span stays
-     * open until Commit or Rollback ends it.
-     */
+    // begin starts a transaction and opens the span measuring the transaction.
     public function begin(): mixed {}
 
     // close releases an exclusive connection back to the pool.
@@ -4993,13 +4986,7 @@ class Database
     // connect reserves an exclusive connection from the pool.
     public function connect(): mixed {}
 
-    /**
-     * get returns the first result row, or false when the query matches no rows.
-     * 
-     * A row is a native map: foreach walks the row, a column name indexes it.
-     * unset() takes a column out. A map holds no column order; a script
-     * that needs one names its columns in the SELECT and indexes them.
-     */
+    // get returns the first result row, or false when the query matches no rows.
     public function get(string $query, mixed ...$args): mixed {}
 
     // get_all returns all result rows. See Get for the row representation.
@@ -5030,7 +5017,7 @@ class Database
 
 ### `Database\Migrate`
 
-Registered from `stdlib/ps/database`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\Database`.
 
@@ -5062,17 +5049,10 @@ class Database\Migrate
 {
     public function __construct(string ...$names) {}
 
-    /**
-     * load names the migrations to run, as a glob against the runtime source
-     * filesystem with the work directory joined in. It opens no file; Run does.
-     */
+    // load names the migrations to run.
     public function load(string $pattern): void {}
 
-    /**
-     * run applies the loaded migrations. It opens a single span, never one for each
-     * file: migrations run at startup, where the useful facts are the schema's
-     * duration and whether it failed. No row per statement.
-     */
+    // run applies the loaded migrations and opens one span.
     public function run(): void {}
 }
 ```
@@ -5280,7 +5260,7 @@ Also registered with this constructor: `ArgumentCountError`, `ArithmeticError`, 
 
 ### `HTTP\Client`
 
-Registered from `stdlib/ps/http`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\HTTP`.
 
@@ -5297,33 +5277,20 @@ class HTTP\Client
     // get sends a GET request to $url and returns the response.
     public function get(string $url): mixed {}
 
-    /**
-     * parallel sends every request in $requests at once and returns the responses
-     * keyed the same way. The call takes as long as the slowest request.
-     * $requests is an array of HTTP\Request keyed by a name the script chooses,
-     * each bounded by the client's timeout.
-     * 
-     * One request failing does not fail the others and does not throw. That
-     * response reports $response->ok() as false and $response->err() as the
-     * reason. A script sees every outcome. A throw means the argument is no
-     * array of requests.
-     */
+    // parallel sends every request in $requests at once and returns the responses.
     public function parallel(mixed $requests): array {}
 
     // post sends a POST request to $url with $body and returns the response.
     public function post(string $url, string ...$body): mixed {}
 
-    /**
-     * send sends $request and returns the response. A transport failure or a
-     * timeout throws. An HTTP error status does not; check $response->status().
-     */
+    // send sends $request and returns the response.
     public function send(mixed $request): mixed {}
 }
 ```
 
 ### `HTTP\FileServer`
 
-Registered from `stdlib/ps/http`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\HTTP\Files`.
 
@@ -5337,7 +5304,7 @@ class HTTP\FileServer
 
 ### `HTTP\Mux`
 
-Registered from `stdlib/ps/http`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\HTTP`.
 
@@ -5352,24 +5319,10 @@ class HTTP\Mux
 {
     public function __construct() {}
 
-    /**
-     * group calls $fn with a mux that shares this one's routes and starts with its
-     * middleware. What $fn passes to Use stays inside the group, keeping a module's
-     * routes clear of the rest of the router.
-     */
+    // group calls $fn with a mux that shares this one's routes.
     public function group(callable $fn): void {}
 
-    /**
-     * handle registers $handler for $pattern, which is ServeMux.HandleFunc's
-     * pattern, with {name} segments the handler reads through $r->path_value($name).
-     * 
-     * $handler is a callable: a closure, a method read from its receiver, spelled
-     * `$this->fnName`, or the name of a declared function. The mux calls it with the
-     * response writer and the request. Its echo reaches the response. A throw
-     * becomes a 500. A Go handler another binding returned, HTTP\FileServer's among
-     * them, registers unchanged and answers no PHP at all.
-     * docs/use-cases/http-server.md is the contract.
-     */
+    // handle registers $handler for $pattern.
     public function handle(string $pattern, mixed $handler): void {}
 
     // serve_http answers one request, the script listening on nothing.
@@ -5385,7 +5338,7 @@ class HTTP\Mux
 
 ### `HTTP\Request`
 
-Registered from `stdlib/ps/http`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\HTTP`.
 
@@ -5448,7 +5401,7 @@ class HTTP\Request
 
 ### `HTTP\Server`
 
-Registered from `stdlib/ps/http`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\HTTP`.
 
@@ -5484,17 +5437,12 @@ class HTTP\Server
 
 ### `JSON\Decoder`
 
-Registered from `stdlib/ps/core`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\Core\JSON`.
 
 ```php
-/**
- * JSON\Decoder returns a decoder reading from $stream.
- * 
- * UseNumber is on, as in json_decode(): a whole number comes back an int;
- * only a fractional number becomes a float, the way php answers.
- */
+// JSON\Decoder returns a decoder reading from $stream.
 class JSON\Decoder
 {
     public function __construct(resource $stream) {}
@@ -5509,7 +5457,7 @@ class JSON\Decoder
 
 ### `JSON\Encoder`
 
-Registered from `stdlib/ps/core`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\Core\JSON`.
 
@@ -5528,26 +5476,17 @@ class JSON\Encoder
 {
     public function __construct(resource $stream) {}
 
-    /**
-     * encode writes $value to the stream as JSON, followed by a newline.
-     * 
-     * The newline is Go's, not php's: an Encoder writes a stream of values; the
-     * newline separates one from the next. A single value followed by a
-     * newline is still valid JSON to any reader.
-     */
+    // encode writes $value to the stream as JSON, followed by a newline.
     public function encode(mixed $value): void {}
 
-    /**
-     * set_indent is json.Encoder.SetIndent: $indent per level under $prefix. Two
-     * empty strings go back to a single line per value.
-     */
+    // set_indent is json.Encoder.SetIndent: $indent per level under $prefix.
     public function set_indent(string $prefix, string $indent): void {}
 }
 ```
 
 ### `Mail`
 
-Registered from `stdlib/ps/mail`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\Mail`.
 
@@ -5568,11 +5507,7 @@ class Mail
 {
     public function __construct(mixed ...$names) {}
 
-    /**
-     * send sends an email via the server this client names:
-     * `$mail->send($to, $subject, $body, $html, $reply_to)`, with the last two
-     * optional. It throws, sending nothing, when $reply_to is not a single address.
-     */
+    // send sends an email via the server this client names.
     public function send(string $recipient, string $subject, string $body, string $html, string $reply_to): void {}
 }
 ```
@@ -5640,7 +5575,7 @@ class PDO
 
 ### `Regexp\Compile`
 
-Registered from `stdlib/ps/regexp`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\Regexp`.
 
@@ -5736,7 +5671,7 @@ class Regexp\Compile
 
 ### `Regexp\CompilePOSIX`
 
-Registered from `stdlib/ps/regexp`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\Regexp`.
 
@@ -5847,7 +5782,7 @@ class SensitiveParameterValue
 
 ### `Session\Manager`
 
-Registered from `stdlib/ps/session`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\Session`.
 
@@ -5866,33 +5801,16 @@ class Session\Manager
 {
     public function __construct(mixed $storage, mixed $users) {}
 
-    /**
-     * delete_by_user signs one user out of every client, answering how many sessions
-     * it took. It clears this manager's own session when the sweep took that one.
-     */
+    // delete_by_user signs one user out of every client.
     public function delete_by_user(string $user_id): int {}
 
-    /**
-     * destroy ends the current session: it drops the data behind the cookie and
-     * expires the cookie on the way out.
-     * 
-     * A missing session is no error. Logging out twice, and logging out of a
-     * session a prune already took, are the same request to the client. Both end
-     * without a session or cookie.
-     */
+    // destroy ends the current session.
     public function destroy(): void {}
 
     // get returns the user ID stored for the current session cookie.
     public function get(): string {}
 
-    /**
-     * login authenticates $key and $secret against the user database and starts a
-     * session for the user it names. It reports whether the credential held; a
-     * wrong password answers false, plus no error.
-     * 
-     * The session holds the user's primary key. The username stays in the user
-     * database; a caller that needs it reads the value there.
-     */
+    // login authenticates $key and $secret against the user database.
     public function login(string $key, string $secret): bool {}
 
     // set_auth replaces the user database login() authenticates against.
@@ -5904,17 +5822,14 @@ class Session\Manager
     // start creates a new session, stores userID, and stages its HTTP-only cookie.
     public function start(mixed $user_id): void {}
 
-    /**
-     * valid reports whether the request has a well-formed cookie whose session is
-     * present in storage. Missing and malformed cookies are invalid, not errors.
-     */
+    // valid reports whether the request has a well-formed cookie.
     public function valid(): bool {}
 }
 ```
 
 ### `Session\Storage\Disk`
 
-Registered from `stdlib/ps/session`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\Session`.
 
@@ -5932,11 +5847,7 @@ class Session\Storage\Disk
     // delete removes a session from disk.
     public function delete(string $id): void {}
 
-    /**
-     * delete_by_user removes every session file holding userID and counts the files.
-     * The walk reads each session: the payload is the only place the user appears.
-     * A file's name holds only the session id.
-     */
+    // delete_by_user removes every session file holding userID and counts the // The walk reads each session: the payload is the only place the user appears.
     public function delete_by_user(string $user_id): int {}
 
     // load retrieves a session from disk.
@@ -5952,7 +5863,7 @@ class Session\Storage\Disk
 
 ### `Session\Storage\Memory`
 
-Registered from `stdlib/ps/session`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\Session`.
 
@@ -5984,16 +5895,12 @@ class Session\Storage\Memory
 
 ### `SharedMemory`
 
-Registered from `stdlib/ps/core`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\Core\SharedMemory`.
 
 ```php
-/**
- * SharedMemory returns the store the host bound into the runtime
- * context, or a fresh one. No command in this tree calls SharedMemoryContext,
- * and `new SharedMemory` then holds no value across requests.
- */
+// SharedMemory returns the store the host bound into the runtime.
 class SharedMemory
 {
     public function __construct() {}
@@ -6019,18 +5926,14 @@ class SharedMemory
     // set stores a string value.
     public function set(string $key, string $value): void {}
 
-    /**
-     * usage reports the entry count, the counter count, and the bytes of the keys
-     * and values behind them: the strings alone, not the map overhead, on the same
-     * basis memory_get_usage() reports.
-     */
+    // usage reports the entry count, the counter count, and the bytes of the keys.
     public function usage(): int {}
 }
 ```
 
 ### `Time`
 
-Registered from `stdlib/ps/time`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\Time`.
 
@@ -6124,7 +6027,7 @@ class Time
 
 ### `Time\Duration`
 
-Registered from `stdlib/ps/time`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\Time`.
 
@@ -6159,7 +6062,7 @@ class Time\Duration
 
 ### `Time\Location`
 
-Registered from `stdlib/ps/time`.
+Registered from `stdlib/ps`.
 
 Area `Runtime\PS\Time`.
 

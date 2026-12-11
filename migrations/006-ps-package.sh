@@ -42,7 +42,13 @@ for area in compat core crypto files pexec; do
 		mkdir -p "$(dirname "${dest}")" || exit 1
 		git mv -f "${src}" "${dest}" 2>/dev/null || mv "${src}" "${dest}" || exit 1
 		# The area named the package before the move; the single package is ps.
-		sed -i -E 's/^package .*/package ps/' "${dest}"
+		# A test file that named the area's external package keeps its external
+		# half, because an external test may not reach the package's own names.
+		if grep -qE "^package ${area}_test$" "${dest}"; then
+			sed -i -E 's/^package .*/package ps_test/' "${dest}"
+		else
+			sed -i -E 's/^package .*/package ps/' "${dest}"
+		fi
 		moved=$((moved + 1))
 	done
 	# An external test file reaches mustNew through the package under test,

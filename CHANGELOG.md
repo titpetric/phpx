@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-11 - upstream e427524f
+
+- follow `e427524f`, 165 commits after `f24b263c`
+- `migrations/run.sh` wrote the generated tree again, 232 files dropped
+- **Upstream collapsed the ps areas into one package.** `a2af1f5d` moved
+  `stdlib/ps/<area>/` into `stdlib/ps/` and deleted the directories. The
+  overlay's whole-file copies were rebased onto the new names, and
+  `migrations/006-ps-package.sh` moves the fork's own `phpx_*.go` files into
+  the one package, keeping `phpx_xxh3` a subpackage and rewriting the package
+  clauses and the `px` area's imports.
+- **Two fork edits had been made inside upstream files and were lost.** Sprint
+  45 wrote `newFileStream` into `stdlib/ps/files/handle.go` and made the output
+  stream a pointer in `wrapper.go` without an overlay, so the follow dropped
+  both. They are overlays now, `files_handle.go` and `wrapper.go`, and the
+  tmpfile fixtures pass again.
+- **`deepSize` is unexported.** `02eb44e2` moved the walker into
+  `runner/memory.go` under the package-private name. The overlays of
+  `runner/context.go` and `runner/runtime_memory.go`, and the fork's
+  `runner/phpx_memory.go`, call it by the new name.
+- **`root` is `pExecRoot`.** The pexec area's bound type was renamed; the
+  fork's `phpx_proc.go` and its stub follow the name.
+- **Upstream's `pool_test` declares `function next()`**, which php refuses as a
+  redeclare of the array builtin. phpx answers php's fatal, so the overlay uses
+  a userland name and the test measures session freshness alone.
+
 ## 2026-12-08 - upstream f24b263c
 
 - follow `f24b263c`, two commits after `704ddb75`

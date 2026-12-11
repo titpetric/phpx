@@ -363,7 +363,7 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | function | `apache_request_headers` | `apache_request_headers(): array`       |
 | function | `get_all_headers`        | `get_all_headers(): array`              |
 | function | `getallheaders`          | `getallheaders(): array`                |
-| function | `header`                 | `header(string, mixed ...)`             |
+| function | `header`                 | `header(mixed, mixed ...): mixed`       |
 | function | `http_response_code`     | `http_response_code(mixed ...): mixed`  |
 | function | `setcookie`              | `setcookie(string, mixed ...): bool`    |
 | function | `setrawcookie`           | `setrawcookie(string, mixed ...): bool` |

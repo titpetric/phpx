@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/titpetric/phpx/model"
-	"github.com/titpetric/phpx/stdlib/ps/database"
+	database "github.com/titpetric/phpx/stdlib/ps"
 )
 
 // TestMain seeds the database connections before any test runs: registration reads one.

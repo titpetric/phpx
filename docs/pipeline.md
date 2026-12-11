@@ -49,7 +49,7 @@ The shared release skill builds through docker and names one tag. `release:notes
 
 ## The supply chain
 
-`sca:vuln` runs `govulncheck` over the module and fails on a vulnerability the binary reaches. `ci:daily` runs it ahead of `deploy`. A nightly image then does not publish a reachable advisory. The command names the tool version. The job runs it through `go run`, which leaves the module's own requirements alone.
+`sca:vuln` runs `govulncheck` over the module and fails on a vulnerability the binary reaches. `ci:daily` runs it ahead of `deploy`. A nightly image then does not publish a reachable advisory. The command names the tool version. The job runs it with `go run`, which leaves the module's own requirements alone.
 
 An SBOM describes one artifact. This repository publishes two, a static binary and a container image, and each takes its document from the build that produced it.
 
@@ -74,7 +74,7 @@ Three generated files are in git. `test:introspection` rewrites them in the defa
 | `docs/reference/extensions/implemented-apis.md` | `scripts/list-apis`       |
 | `docs/reference/extensions/go-imports.md`       | `scripts/docs-go-imports` |
 
-The two listings read the runtime the build binds. `scripts/docs-go-imports` renders the rows `phpscript list --runtime=go --bindings --json` prints, with the prose around them in `go-imports.md.tpl`, next to the page.
+The two listings read the runtime the build binds. `scripts/docs-go-imports` renders the rows `phpscript list --runtime=go --bindings --json` prints, with the prose around them in `go-imports.md.tpl`, near the page.
 
 The index comes first, the markdown second. The index is a Go file the next build embeds: a shipped binary holds no source tree, and `phpscript list --classes` answers out of the index. `scripts/list-apis --index` writes that file and takes no redirection, which would truncate the bytes the compiler is about to embed. The job ends with `splint fix --markdown ./...`. Each generator emits an unpadded table, and the formatter repads it, leaving a generated file dirty after every run.
 
@@ -86,7 +86,7 @@ The index comes first, the markdown second. The index is a Go file the next buil
 | `docs/coverage/phpscript.md`        | `atkins cover`        | `cover/pkg.cov`           |
 | `docs/coverage/phpscript-detail.md` | `atkins cover`        | `cover/pkg.cov`           |
 
-`atkins gen` writes all three, `atkins release:docs` attaches them, and `atkins publish` runs both halves. Do not commit one.
+`atkins gen` writes each, `atkins release:docs` attaches them, and `atkins publish` runs both halves. Do not commit one.
 
 `gen:fixtures` is the matrix run again with `-o`, a second execution of the suite. The gate runs on every pipeline invocation and this job does not. Paying for the report on demand is the cheaper half. The command names no `--profile`, `--count` or `--time`: a timing that differs by a millisecond per run would dirty every commit.
 
@@ -107,6 +107,8 @@ Each release asset keeps its basename. `docs/coverage/phpscript.md` links `phpsc
 vale keeps its gate: its exit status reads a rule's level alone. Three write-good rules at `level: warning` printed 4,606 findings and passed. [`scripts/vale-gate.sh`](../scripts/vale-gate.sh) states the reasoning. Its baseline holds no rule at all.
 
 `ruleslint` reads `.ruleslint.conf`: every file under `stdlib/go/bindings` binds one import path from `init()`, with the names inside the installer closure `runner.RegisterNamespace` takes. A file declares no package-level `const`, `var` or `type`: the init body spells the area and nothing outlives the call. The principle is the tree's: the tree avoids package state, and a table belongs to the function that reads it.
+
+`docpaths-gate` fails a document that names a source file in an inline code span or a relative link. Files move and packages reorganize, and no prose linter reads the tree. A document links the generated reference instead. [`scripts/docpaths-gate.sh`](../scripts/docpaths-gate.sh) holds the rule.
 
 `bindlint` is the house rule splint cannot see. A binding that points at `*model.Array` or `*model.Object` answers for the values the interpreter built and refuses the Go slice, map or struct another binding returned. [Allocation and performance](allocation-performance.md) states the rules it reads.
 

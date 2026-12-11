@@ -2,8 +2,8 @@ package stdlib
 
 import (
 	"github.com/titpetric/phpx/runner"
-	"github.com/titpetric/phpx/stdlib/ps/compat"
-	pshttp "github.com/titpetric/phpx/stdlib/ps/http"
+	compat "github.com/titpetric/phpx/stdlib/ps"
+	pshttp "github.com/titpetric/phpx/stdlib/ps"
 )
 
 // Mount installs the binding areas the profile names and the caller's extra bindings.

@@ -16,7 +16,7 @@ import (
 type LifecycleModule = platform.Module
 
 // ZeroModule is platform.UnimplementedModule, which answers every hook a
-// module leaves alone. A module writes its one or two hooks.
+// module leaves alone. A module writes one or two hooks.
 type ZeroModule = platform.UnimplementedModule
 
 // Router is platform.Router, the mux a module mounts handlers on.
@@ -32,7 +32,6 @@ type Logger = platform.Logger
 // builds from the options, and the recorder the interpreter observes onto.
 type TelemetryModule = platform.TelemetryModule
 
-// newZeroModule returns a zero module under name, the value Options.Modules filters on.
 func newZeroModule(name string) *ZeroModule {
 	return platform.NewUnimplementedModule(name)
 }
@@ -41,7 +40,6 @@ func newZeroModule(name string) *ZeroModule {
 // Service a setup hook configures, serves, and reloads on a signal.
 type Manager = platform.Manager
 
-// newPlatformManager returns the manager a server runs under.
 func newPlatformManager(options *config.PlatformOptions) *Manager {
 	return platform.NewManager(options)
 }

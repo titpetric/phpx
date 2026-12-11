@@ -119,7 +119,7 @@ func Start(ctx context.Context, name string, kind ...Kind) (context.Context, *Sp
 	return ctx, withSource(ctx, span)
 }
 
-// StartSpan records a leaf span, deriving no context for one to nest under.
+// StartSpan records a leaf span, deriving no context for another to nest under.
 func StartSpan(ctx context.Context, name string, kind ...Kind) *Span {
 	return withSource(ctx, oida.StartSpan(ctx, name, kind...))
 }
@@ -149,8 +149,7 @@ func TraceID(ctx context.Context) string {
 	return oida.TraceID(ctx)
 }
 
-// TraceHost returns the host a trace belongs to, and BackgroundHost for a
-// trace that arrived over no network.
+// TraceHost returns the host a trace belongs to, and BackgroundHost for a trace that arrived over no network.
 func TraceHost(trace Trace) string {
 	if trace.HTTP == nil || trace.HTTP.Host == "" {
 		return BackgroundHost

@@ -37,7 +37,7 @@ func Paths(paths []string) ([]Row, error) {
 	return rows, nil
 }
 
-// File returns inventory rows for one PHP source file.
+// File returns inventory rows for a PHP source file.
 func File(path string) ([]Row, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -215,7 +215,6 @@ func Markdown(rows []Row) string {
 	return markdownTable([]string{"Route", "Filename", "Classes"}, cells)
 }
 
-// markdownTable renders rows padded to each column's widest cell.
 func markdownTable(headings []string, rows [][]string) string {
 	widths := make([]int, len(headings))
 	for i, heading := range headings {
