@@ -382,6 +382,8 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
     - [Runtime\PX\Generators](extensions/implemented-apis.md#runtimepxgenerators)
     - [Runtime\PX\Getopt](extensions/implemented-apis.md#runtimepxgetopt)
     - [Runtime\PX\HTMLEntities](extensions/implemented-apis.md#runtimepxhtmlentities)
+    - [Runtime\PX\HTTP](extensions/implemented-apis.md#runtimepxhttp)
+      - [Runtime\PX\HTTP\Headers](extensions/implemented-apis.md#runtimepxhttpheaders)
     - [Runtime\PX\JSON](extensions/implemented-apis.md#runtimepxjson)
     - [Runtime\PX\Late](extensions/implemented-apis.md#runtimepxlate)
     - [Runtime\PX\Logical](extensions/implemented-apis.md#runtimepxlogical)

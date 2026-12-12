@@ -3538,6 +3538,18 @@ function htmlentities(string $s, mixed ...$rest): string
 function htmlspecialchars_decode(string $s, mixed ...$rest): string
 ```
 
+### Runtime\PX\HTTP
+
+#### Runtime\PX\HTTP\Headers
+
+```php
+function http_clear_last_response_headers(): mixed
+```
+
+```php
+function http_get_last_response_headers(): mixed
+```
+
 ### Runtime\PX\JSON
 
 ```php
