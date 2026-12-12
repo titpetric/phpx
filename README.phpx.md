@@ -12,7 +12,7 @@ Five consumer applications and twenty-one library snippets are the current measu
 | [`andrewdwallo/erpsaas`](https://github.com/andrewdwallo/erpsaas)                     | Laravel 12, Filament 3           | 8,246 of 8,246   | 399 of 399     | yes  | php's 302                | 0 of 48                                                                 | intl, before the first assertion                            |
 | [`devaslanphp/project-management`](https://github.com/devaslanphp/project-management) | Laravel 9, Filament 2            | 4,298 of 4,298   | 151 of 151     | yes  | php's 302                | prints php's totals                                                     | nothing on this suite                                       |
 | [`realodix/urlhub`](https://github.com/realodix/urlhub)                               | Laravel 13, Fortify              | 6,182 of 6,182   | 51 of 51       | yes  | php's 500, same wall     | 351 of 357; union 526 of 538 (97.8%)                                    | intl, a GD-rendered page, a unit helper php fails too       |
-| [`akaunting/akaunting`](https://github.com/akaunting/akaunting)                       | Laravel 10, modules              | 6,588 of 6,588   | 1,085 of 1,085 | yes  | php's 302                | whole `Common` 43 of 53; union 3,906 of 21,245 (18.4%)                  | fileinfo, intl, and Dompdf's `stream_context_create`        |
+| [`akaunting/akaunting`](https://github.com/akaunting/akaunting)                       | Laravel 10, modules              | 6,588 of 6,588   | 1,085 of 1,085 | yes  | php's 302                | whole `Common` 43 of 53; union 3,906 of 21,245 (18.4%)                  | fileinfo, intl, and Dompdf's `DOMImplementation`            |
 
 How each number is measured, what a pass means, and where each wall sits: [phpx/docs/TESTING.md](phpx/docs/TESTING.md).
 
@@ -51,6 +51,8 @@ Each row is a phpunit shim under [phpx/testdata/frameworks/](phpx/testdata/frame
 | PDO               | the sqlite driver                                                                       | [phpx/testdata/pdo/](phpx/testdata/pdo/)                                                             |
 | DOM and XML       | `loadHTML`, `removeChild`, the XML writer phpunit gates on                              | [phpx/testdata/dom/](phpx/testdata/dom/)                                                             |
 | JSON              | `stdClass` at any depth, the array shape, a round trip                                  | [phpx/testdata/stdclass/](phpx/testdata/stdclass/)                                                   |
+| Stream contexts   | `stream_context_create()` and its get/set pair; the PHP 8.4 response-header pair        | [stream_context.phpt](phpx/testdata/functions/stream_context.phpt), [http_headers.phpt](phpx/testdata/functions/http_headers.phpt) |
+| Resources         | `var_dump`, `print_r`, `var_export`, `json_encode` and `get_debug_type` over a handle   | [resource_dump.phpt](phpx/testdata/functions/resource_dump.phpt)                                      |
 
 ## The suites of php's own libraries
 
