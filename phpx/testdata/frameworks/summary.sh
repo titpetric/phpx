@@ -2,8 +2,9 @@
 # Runs each framework's phpunit shim under php and under phpx and prints the
 # tests that pass in each and the first wall phpx meets.
 # Usage: summary.sh [phpx binary]    after `composer install` in each folder
-cd "$(dirname "$0")" || exit 1
 PHPX=${1:-phpx}
+if [ -e "$PHPX" ]; then PHPX=$(realpath "$PHPX"); fi
+cd "$(dirname "$0")" || exit 1
 echo "| Framework | Tests | php passes | phpx passes | first phpx wall |"
 echo "|---|--:|--:|--:|---|"
 for d in slim latte laravel filament twig commonmark yaml carbon phpparser mustache uuid csv brickmath symfonystring emailvalidator dotenv collection eventdispatcher routing faker pimple; do
