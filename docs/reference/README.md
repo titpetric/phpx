@@ -377,6 +377,8 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
     - [Runtime\PX\Enums](extensions/implemented-apis.md#runtimepxenums)
     - [Runtime\PX\Environment](extensions/implemented-apis.md#runtimepxenvironment)
     - [Runtime\PX\Errors](extensions/implemented-apis.md#runtimepxerrors)
+    - [Runtime\PX\Files](extensions/implemented-apis.md#runtimepxfiles)
+      - [Runtime\PX\Files\StreamContext](extensions/implemented-apis.md#runtimepxfilesstreamcontext)
     - [Runtime\PX\Generators](extensions/implemented-apis.md#runtimepxgenerators)
     - [Runtime\PX\Getopt](extensions/implemented-apis.md#runtimepxgetopt)
     - [Runtime\PX\HTMLEntities](extensions/implemented-apis.md#runtimepxhtmlentities)

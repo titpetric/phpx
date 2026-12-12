@@ -3440,6 +3440,57 @@ function trigger_error(string $string, int ...$args): bool
 function user_error(string $string, int ...$args): bool
 ```
 
+### Runtime\PX\Files
+
+#### Runtime\PX\Files\StreamContext
+
+```php
+/**
+ * stream_context_create returns a context holding copies of $options and
+ * $params, so a write to the script's arrays after the call leaves it
+ * unchanged, as php does.
+ */
+function stream_context_create(mixed ...$rest): mixed
+```
+
+```php
+/**
+ * stream_context_get_default answers the one default context, writing the
+ * options a script passes into it first.
+ */
+function stream_context_get_default(mixed ...$rest): mixed
+```
+
+```php
+// stream_context_get_options answers a copy of the context's options.
+function stream_context_get_options(mixed $value): mixed
+```
+
+```php
+/**
+ * stream_context_get_params answers php's two keys: the notification
+ * callback a script set, and the options.
+ */
+function stream_context_get_params(mixed $value): mixed
+```
+
+```php
+function stream_context_set_default(mixed ...$rest): mixed
+```
+
+```php
+/**
+ * stream_context_set_option takes the four-argument form (wrapper, option,
+ * value) or the two-argument form over an options array, and answers
+ * whether the write happened.
+ */
+function stream_context_set_option(mixed $value, mixed $wrapper, mixed ...$rest): mixed
+```
+
+```php
+function stream_context_set_params(mixed $value, mixed $params): mixed
+```
+
 ### Runtime\PX\Generators
 
 ```php
