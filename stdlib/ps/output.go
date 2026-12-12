@@ -97,6 +97,10 @@ func (w *valueWriter) leave(value any) {
 }
 
 func (w *valueWriter) export(value any, indent int) {
+	if _, _, ok := phpxResourceDump(value); ok {
+		w.b.WriteString("NULL")
+		return
+	}
 	switch {
 	case modelutil.IsCollection(value):
 		w.pad(indent)
@@ -149,6 +153,10 @@ func (w *valueWriter) exportEntry(key string, value any, keyIndent, valIndent in
 
 func (w *valueWriter) dump(value any, indent int) {
 	w.pad(indent)
+	if id, kind, ok := phpxResourceDump(value); ok {
+		w.b.WriteString("resource(" + strconv.FormatInt(id, 10) + ") of type (" + kind + ")\n")
+		return
+	}
 	switch x := value.(type) {
 	case nil:
 		w.b.WriteString("NULL\n")
@@ -217,6 +225,10 @@ func (w *valueWriter) dump(value any, indent int) {
 }
 
 func (w *valueWriter) printR(value any, depth int) {
+	if id, _, ok := phpxResourceDump(value); ok {
+		w.b.WriteString("Resource id #" + strconv.FormatInt(id, 10))
+		return
+	}
 	header := ""
 	switch {
 	case modelutil.IsCollection(value):

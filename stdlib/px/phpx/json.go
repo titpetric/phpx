@@ -169,6 +169,11 @@ func (st *jsonState) encode(b *strings.Builder, v any, depth int) error {
 		if modelutil.IsCollection(v) {
 			return st.array(b, v, depth)
 		}
+		// php refuses a resource with error 8, the unsupported type, and
+		// writes null only under JSON_PARTIAL_OUTPUT_ON_ERROR.
+		if runner.PhpxIsResource(v) {
+			return st.note(&jsonFailure{8}, b, "null")
+		}
 		if st.prev != nil {
 			out, err := st.prev(v)
 			if err != nil {

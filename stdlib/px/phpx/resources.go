@@ -45,7 +45,11 @@ func registerResources(rt *runner.Runtime) {
 		case runner.PhpxIsResource(v) && runner.PhpxResourceClosed(v):
 			return "resource (closed)", nil
 		case runner.PhpxIsResource(v):
-			return "resource (stream)", nil
+			kind := "stream"
+			if named, ok := v.(interface{ PhpxResourceType() string }); ok {
+				kind = named.PhpxResourceType()
+			}
+			return "resource (" + kind + ")", nil
 		}
 		return prior["get_debug_type"](v)
 	})
@@ -60,6 +64,9 @@ func registerResources(rt *runner.Runtime) {
 	rt.RegisterFunc("get_resource_type", func(v any) string {
 		if runner.PhpxResourceClosed(v) {
 			return "Unknown"
+		}
+		if named, ok := v.(interface{ PhpxResourceType() string }); ok {
+			return named.PhpxResourceType()
 		}
 		return "stream"
 	})
