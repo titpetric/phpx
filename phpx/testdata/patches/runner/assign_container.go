@@ -23,7 +23,7 @@ func (rt *Runtime) container(base model.Expr, scope *Scope) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if value != nil || !assignable(base) {
+	if !phpEmptyContainer(value) || !assignable(base) {
 		return value, nil
 	}
 	created := model.NewArray()
@@ -31,6 +31,15 @@ func (rt *Runtime) container(base model.Expr, scope *Scope) (any, error) {
 		return nil, err
 	}
 	return created, nil
+}
+
+// phpEmptyContainer reports the null and false values php converts to an array on a write.
+func phpEmptyContainer(value any) bool {
+	if value == nil {
+		return true
+	}
+	b, ok := value.(bool)
+	return ok && !b
 }
 
 func (rt *Runtime) indexContainer(node *model.Index, scope *Scope) (any, error) {
@@ -48,7 +57,7 @@ func (rt *Runtime) indexContainer(node *model.Index, scope *Scope) (any, error) 
 	if err != nil {
 		return nil, err
 	}
-	if value := helperIndex(parent, key); value != nil {
+	if value := helperIndex(parent, key); !phpEmptyContainer(value) {
 		return value, nil
 	}
 	// `$this->app['config']['k'] = $v` reads the element of an ArrayAccess
@@ -60,7 +69,7 @@ func (rt *Runtime) indexContainer(node *model.Index, scope *Scope) (any, error) 
 		if err != nil {
 			return nil, err
 		}
-		if value == nil {
+		if phpEmptyContainer(value) {
 			return model.NewArray(), nil
 		}
 		if arr, ok := value.(*model.Array); ok {
@@ -84,7 +93,7 @@ func (rt *Runtime) propContainer(node *model.PropAccess, scope *Scope) (any, err
 	if err != nil {
 		return nil, err
 	}
-	if value := rt.helperGet(&scopeRef{scope: scope})(receiver, name); value != nil {
+	if value := rt.helperGet(&scopeRef{scope: scope})(receiver, name); !phpEmptyContainer(value) {
 		// The property is written through, so a shared array behind it splits
 		// here; the object keeps the handle, now over storage of its own.
 		if arr, ok := value.(*model.Array); ok {

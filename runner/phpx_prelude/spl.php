@@ -81,9 +81,15 @@ class SplObjectStorage implements Countable, Iterator, ArrayAccess {
 }
 
 class SplDoublyLinkedList implements Iterator, Countable, ArrayAccess {
+    const IT_MODE_LIFO = 2;
+    const IT_MODE_FIFO = 0;
+    const IT_MODE_DELETE = 1;
+    const IT_MODE_KEEP = 0;
     protected $items = [];
     protected $pos = 0;
-    protected $lifo = false;
+    protected $mode = self::IT_MODE_FIFO | self::IT_MODE_KEEP;
+    public function setIteratorMode($mode) { $this->mode = $mode; }
+    public function getIteratorMode() { return $this->mode; }
     public function push($v) { $this->items[] = $v; }
     public function pop() {
         if (!$this->items) { throw new RuntimeException("Can't pop from an empty datastructure"); }
@@ -112,18 +118,20 @@ class SplDoublyLinkedList implements Iterator, Countable, ArrayAccess {
     }
     public function offsetSet($o, $v): void { if ($o === null) { $this->items[] = $v; } else { $this->items[$o] = $v; } }
     public function offsetUnset($o): void { unset($this->items[$o]); $this->items = array_values($this->items); }
-    public function rewind(): void { $this->pos = $this->lifo ? count($this->items) - 1 : 0; }
+    public function rewind(): void { $this->pos = ($this->mode & self::IT_MODE_LIFO) ? count($this->items) - 1 : 0; }
     public function valid(): bool { return $this->pos >= 0 && $this->pos < count($this->items); }
     public function current(): mixed { return $this->items[$this->pos] ?? null; }
     public function key(): mixed { return $this->pos; }
-    public function next(): void { if ($this->lifo) { $this->pos--; } else { $this->pos++; } }
+    public function next(): void { $this->pos += ($this->mode & self::IT_MODE_LIFO) ? -1 : 1; }
+    public function prev(): void { $this->pos += ($this->mode & self::IT_MODE_LIFO) ? 1 : -1; }
 }
 class SplQueue extends SplDoublyLinkedList {
+    protected $mode = 4;
     public function enqueue($v) { $this->push($v); }
     public function dequeue() { return $this->shift(); }
 }
 class SplStack extends SplDoublyLinkedList {
-    protected $lifo = true;
+    protected $mode = 6;
 }
 
 class SplFixedArray implements Iterator, Countable, ArrayAccess {

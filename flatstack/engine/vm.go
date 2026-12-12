@@ -1586,6 +1586,11 @@ func lookupUserFunc(program *Program, key string) (userFuncDef, bool) {
 	return userFuncDef{}, false
 }
 
+// phpEmptyContainer reports the null and false values php converts to an array on a write.
 func phpEmptyContainer(value any) bool {
-	return value == nil
+	if value == nil {
+		return true
+	}
+	b, ok := value.(bool)
+	return ok && !b
 }

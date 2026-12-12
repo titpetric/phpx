@@ -646,10 +646,14 @@ func (rt *Runtime) phpxHintAccepts(scope *Scope, hint string, v any) bool {
 	// A name the script does not declare belongs to a host binding (DOMNode,
 	// DateTimeImmutable, or a throwable php defines): the host built the value
 	// and only it knows the hierarchy, so the value is accepted.
-	if _, ok := rt.lookupClass(name); !ok {
-		if _, ok := rt.lookupInterface(name); !ok {
-			return true
-		}
+	if c, ok := rt.lookupClass(name); ok {
+		// class_alias registered the alias under its own name with the
+		// original class's declaration, so the check runs against that class:
+		// hoa/compiler names a typed parameter with the alias its library
+		// declares.
+		name = c.Name
+	} else if _, ok := rt.lookupInterface(name); !ok {
+		return true
 	}
 	return phpInstanceOf(v, name)
 }
