@@ -103,6 +103,13 @@ func (rt *Runtime) phpxTrackInstance(obj *model.Object) {
 	state.live[obj] = struct{}{}
 	state.index[obj] = len(state.order)
 	state.order = append(state.order, obj)
+	// A walk inside the constructor ran before this instance was live, and
+	// cached the object as holding no tracked instance under it. The key is
+	// the object's version, which the constructor's last write set and no
+	// later write changes, so the entry would answer the next walk with an
+	// empty set and the instance would be destroyed while a root still holds
+	// it. Drop the entry: the next walk records the instance it reaches.
+	delete(state.markObj, obj)
 	state.phpxEpochNext()
 }
 
