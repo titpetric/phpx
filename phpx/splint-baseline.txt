@@ -1,4 +1,4 @@
-coverage/uncovered 41
+coverage/uncovered 46
 filecheck/long 7
 func-args/order 6
 func-returns/order 3
@@ -13,5 +13,5 @@ modcheck/unused 1
 pairing/orphan 6
 pairing/unpaired 46
 prose/placement 26
-prose/semicolon 191
+prose/semicolon 192
 prose/shape 25

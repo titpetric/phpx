@@ -2139,6 +2139,97 @@
         }
       }
     },
+    "github.com/titpetric/phpx/stdlib/px/phpx.ZipArchive": {
+      "fields": {
+        "Name": [
+          "Name and NumFiles are php's public properties, read by reflection on",
+          "the host value."
+        ]
+      },
+      "methods": {
+        "Close": {
+          "comment": [
+            "close releases the archive and clears the properties it set."
+          ]
+        },
+        "Count": {
+          "comment": [
+            "count answers Countable's count, php's numFiles."
+          ]
+        },
+        "GetArchiveComment": {
+          "comment": [
+            "get_archive_comment answers the archive comment, which this binding never reads."
+          ],
+          "params": [
+            "unused"
+          ]
+        },
+        "GetFromIndex": {
+          "comment": [
+            "get_from_index answers the bytes of the entry at index, or false."
+          ],
+          "params": [
+            "index",
+            "unused"
+          ]
+        },
+        "GetFromName": {
+          "comment": [
+            "get_from_name answers the bytes of the named entry, or false."
+          ],
+          "params": [
+            "name",
+            "unused"
+          ]
+        },
+        "GetNameIndex": {
+          "comment": [
+            "get_name_index answers the name at index, or false."
+          ],
+          "params": [
+            "index",
+            "unused"
+          ]
+        },
+        "LocateName": {
+          "comment": [
+            "locate_name answers the index of the named entry, or false."
+          ],
+          "params": [
+            "name",
+            "unused"
+          ]
+        },
+        "Open": {
+          "comment": [
+            "open reads the archive at filename and answers true, or php's error code."
+          ],
+          "params": [
+            "filename",
+            "unused"
+          ]
+        },
+        "StatIndex": {
+          "comment": [
+            "stat_index answers php's stat array for the entry at index, or false."
+          ],
+          "params": [
+            "index",
+            "unused"
+          ]
+        },
+        "StatName": {
+          "comment": [
+            "stat_name answers php's stat array for the named entry, or false."
+          ],
+          "params": [
+            "name",
+            "unused"
+          ]
+        }
+      }
+    },
     "github.com/titpetric/phpx/stdlib/px/phpx.phpxWeakReference": {
       "methods": {
         "Get": {
