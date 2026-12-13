@@ -95,8 +95,8 @@ func (rt *Runtime) phpxCellOf(e model.Expr, scope *Scope) (*model.Cell, error) {
 		}
 	case *model.StaticProp:
 		// The class keeps its statics in a Go map, so the slot is a cell the
-		// map holds, kept current by Mirror: `$d =& self::$prop` aliases the
-		// property, which is what dompdf's CSS defaults build on.
+		// map holds: `$d =& self::$prop` aliases the property, which is what
+		// dompdf's CSS defaults build on. Every read path unwraps a cell.
 		name, err := rt.phpxStaticName(x, scope)
 		if err != nil {
 			return nil, err
@@ -108,7 +108,7 @@ func (rt *Runtime) phpxCellOf(e model.Expr, scope *Scope) (*model.Cell, error) {
 		if cell, ok := bag[name].(*model.Cell); ok {
 			return cell, nil
 		}
-		cell := &model.Cell{V: bag[name], Mirror: func(v any) { bag[name] = v }}
+		cell := &model.Cell{V: bag[name]}
 		bag[name] = cell
 		return cell, nil
 	}
