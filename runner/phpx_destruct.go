@@ -134,6 +134,9 @@ func (rt *Runtime) phpxNoteDropped(v any) {
 		// store again for each one.
 		return
 	}
+	if len(rt.phpxDtors.live) == 0 {
+		return
+	}
 	switch x := v.(type) {
 	case nil, bool, int, int64, float64, string:
 		// A php scalar reaches nothing, and it is the value most locals hold.
@@ -263,6 +266,9 @@ func phpxUnhold(scope *Scope, name string) {
 // kept reaches it.
 func (rt *Runtime) phpxFramePopped(scope *Scope) {
 	if rt.phpxDtors == nil || scope == nil {
+		return
+	}
+	if len(rt.phpxDtors.live) == 0 {
 		return
 	}
 	// Only a local can lose its last reference when the frame pops: the
