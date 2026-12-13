@@ -61,7 +61,8 @@ The runner decides whether a suite starts at all. PHPUnit 13.4 suites run (urlhu
 runs (akaunting since 2026-12-06: `tests/Feature/Common/ItemsTest` executes all ten tests and eight pass, and
 `tests/Feature/Common/SourcesTest` prints php's totals), and a Pest 3.8 suite runs too since 2026-11-27:
 erpsaas's 48 tests execute and each stops at the app's `NumberFormatter`, which needs intl. akaunting's whole
-`tests/Feature/Common` directory (53 tests; php runs it in 1:31) runs in one phpx process in 38:06 at 2.56 GB,
-43 tests passing; the host value frees with its object, so one case holds about 280 MB live and each extra case
-adds about 30 MB. The per-project verdicts are in
+`tests/Feature/Common` directory (53 tests; php runs it in 1:31) runs in one phpx process in 40:23 at 2.55 GB,
+43 tests passing, 5 error and 5 fail; the host value frees with its object, so one case holds about 280 MB live and
+each extra case adds about 30 MB. The PDF render runs to the serializer; the spreadsheet export stops at
+`ZipStream`'s `deflate_init()`, which the export route answers with a 302. The per-project verdicts are in
 [../../docs/TESTING.md](../../docs/TESTING.md#the-apps-own-suites).
