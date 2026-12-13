@@ -28,6 +28,8 @@ func registerPhpxDOM(rt *runner.Runtime) {
 		"XML_ELEMENT_NODE": 1, "XML_TEXT_NODE": 3, "XML_COMMENT_NODE": 8,
 		"XML_DOCUMENT_NODE": 9, "XML_HTML_DOCUMENT_NODE": 13,
 		"XML_ATTRIBUTE_NODE": 2, "XML_CDATA_SECTION_NODE": 4, "XML_PI_NODE": 7,
+		"XML_ENTITY_REF_NODE": 5, "XML_ENTITY_NODE": 6, "XML_DOCUMENT_TYPE_NODE": 10,
+		"XML_DOCUMENT_FRAG_NODE": 11, "XML_NOTATION_NODE": 12, "XML_DTD_NODE": 14,
 		"LIBXML_NONET": 2048, "LIBXML_NOCDATA": 16384, "LIBXML_NOENT": 2,
 		"LIBXML_NOWARNING": 64, "LIBXML_NOEMPTYTAG": 4,
 	} {
@@ -42,10 +44,60 @@ func registerPhpxDOM(rt *runner.Runtime) {
 	})
 	rt.RegisterConstructor("DOMText", func(value string) *DOMText { return newDOMText(value) })
 	rt.RegisterConstructor("DOMComment", func(value string) *DOMComment { return newDOMComment(value) })
+	// The HTML5 parser builds the document it parses into through this
+	// factory: `new DOMImplementation`, a doctype, then the document.
+	rt.RegisterConstructor("DOMImplementation", func() *DOMImplementation { return &DOMImplementation{} })
 	// The class queries the document the caller parsed.
 	rt.RegisterConstructor("DOMXPath", func(document *DOMDocument) *DOMXPath {
 		return &DOMXPath{Document: document}
 	})
+}
+
+// DOMImplementation is `new DOMImplementation`, the factory a caller builds a
+// document with when it holds no DOMDocument yet: the HTML5 parser Dompdf
+// calls does exactly that.
+type DOMImplementation struct{}
+
+// CreateDocumentType builds the doctype node the document carries. php keeps
+// the public and system ids; the parse and serialisation here read the name.
+func (*DOMImplementation) CreateDocumentType(name string, _ ...string) *DOMDocumentType {
+	d := &DOMDocumentType{}
+	d.NodeName = name
+	d.Name = name
+	d.NodeType = 10
+	d.self = d
+	return d
+}
+
+// CreateDocument builds a document holding the doctype and, when a qualified
+// name is given, the document element. php answers a document with no root
+// element for an empty name, which is what the HTML5 parser passes.
+func (*DOMImplementation) CreateDocument(_ any, qualifiedName string, doctype any) *DOMDocument {
+	d := newDOMDocument()
+	d.root = &domNode{NodeName: "#document", NodeType: 9}
+	d.root.self = d
+	if dt, ok := doctype.(*DOMDocumentType); ok && dt != nil {
+		dt.OwnerDocument = d
+		dt.parent = d.root
+		d.root.ChildNodes = append(d.root.ChildNodes, dt)
+		d.docType = "<!DOCTYPE " + dt.Name + ">"
+		d.htmlDoc = true
+	}
+	if qualifiedName != "" {
+		el := d.CreateElement(qualifiedName)
+		d.AppendChild(el)
+	}
+	d.syncChildren()
+	return d
+}
+
+// DOMDocumentType is the doctype node `createDocumentType` answers.
+type DOMDocumentType struct {
+	domNode
+	Name           string
+	PublicID       string
+	SystemID       string
+	InternalSubset string
 }
 
 // DOMDocument is `new DOMDocument` and the tree the parse builds.
@@ -63,7 +115,13 @@ type DOMDocument struct {
 	// DocumentURI is writable, as php's DOMDocument property is; phpunit's
 	// XML loader names the file it parses this way. It reads NULL until set.
 	DocumentURI any
-	root        *domNode
+	// Encoding is writable as php's property is; the HTML5 parser Dompdf
+	// calls sets it on the document it built.
+	Encoding any
+	// ChildNodes is the document's children, the list php's serialiser walks;
+	// root is the same tree in the shape the XPath walk and the parse use.
+	ChildNodes []any
+	root       *domNode
 	// htmlDoc marks a document LoadHTML built, which SaveHTML serialises with
 	// the doctype and the html element php's parse gives it. docType is the
 	// doctype line the serialisation writes, "" when the parse read none and
@@ -84,20 +142,34 @@ type DOMComment struct{ domNode }
 // DOMProcessingInstruction is the `<?xml ...>` a caller writes ahead of the
 // markup. php's HTML parse ends it at `>`, so the data keeps a `?` the source
 // spelled and the serialisation writes it back unchanged.
-type DOMProcessingInstruction struct{ domNode }
+type DOMProcessingInstruction struct {
+	domNode
+	Target string
+}
+
+// DOMDocumentFragment is what createDocumentFragment answers: a container of
+// nodes with no element of its own.
+type DOMDocumentFragment struct{ domNode }
+
+// DOMCDataSection is a CDATA node; php's HTML5 parser emits one for the text
+// of a script or style element.
+type DOMCDataSection struct{ domNode }
 
 // DOMAttr is one attribute, as attributes->item answers it: a reader walks
 // the list and compares name against the one it wants.
 type DOMAttr struct {
-	Name      string
-	NodeName  string
-	Value     string
-	NodeValue string
-	NodeType  int64
+	Name         string
+	LocalName    string
+	NodeName     string
+	NamespaceURI any
+	OwnerElement any
+	Value        string
+	NodeValue    string
+	NodeType     int64
 }
 
 func newDOMAttr(name, value string) *DOMAttr {
-	return &DOMAttr{Name: name, NodeName: name, Value: value, NodeValue: value, NodeType: 2}
+	return &DOMAttr{Name: name, LocalName: name, NodeName: name, Value: value, NodeValue: value, NodeType: 2}
 }
 
 // setAttr writes an attribute, keeping the order the document spelled the
@@ -110,6 +182,9 @@ func (n *domNode) setAttr(name, value string) {
 		n.attrOrder = append(n.attrOrder, name)
 	}
 	n.Attrs[name] = value
+	// The attribute list is a property a serializer reads right after a
+	// setAttribute, so it is rebuilt with the map.
+	n.syncAttributes()
 }
 
 // attrNames answers the element's attribute names in document order: the
@@ -170,9 +245,16 @@ func (l *DOMNodeList) Item(i int64) any {
 // domNode carries the fields every node class shares. The exported names are
 // the php properties, matched case-insensitively by the runtime's reader.
 type domNode struct {
-	NodeName        string
-	NodeType        int64
-	NodeValue       string
+	NodeName  string
+	NodeType  int64
+	NodeValue string
+	// Data is the character data of a text, comment, CDATA or processing
+	// instruction node, the name php exposes for it beside nodeValue.
+	Data string
+	// LocalName and NamespaceURI are php's properties on an element. An
+	// HTML element parsed with no namespace answers NULL for the namespace.
+	LocalName       string
+	NamespaceURI    any
 	ChildNodes      []any
 	ParentNode      any
 	PreviousSibling any
@@ -185,6 +267,10 @@ type domNode struct {
 	Attrs           map[string]string
 	// attrOrder is the order the document spelled the attribute names in.
 	attrOrder []string
+	// piSelfClose marks a processing instruction the HTML parse read, whose
+	// data keeps the `?` the source spelled; the serialisation then writes a
+	// bare `>`. A `createProcessingInstruction` node writes `?>` as php does.
+	piSelfClose bool
 	// Attributes is the map php exposes on a node: its length and the
 	// DOMAttr at each position.
 	Attributes *DOMNodeList
@@ -199,6 +285,7 @@ func newDOMDocument() *DOMDocument {
 func newDOMElement(name, value string) *DOMElement {
 	e := &DOMElement{}
 	e.NodeName = strings.ToLower(name)
+	e.LocalName = e.NodeName
 	e.TagName = e.NodeName
 	e.NodeType = 1
 	e.NodeValue = value
@@ -213,6 +300,7 @@ func newDOMElement(name, value string) *DOMElement {
 func newXMLElement(name string) *DOMElement {
 	e := &DOMElement{}
 	e.NodeName = name
+	e.LocalName = name
 	e.TagName = name
 	e.NodeType = 1
 	e.Attrs = map[string]string{}
@@ -225,6 +313,7 @@ func newDOMText(value string) *DOMText {
 	t.NodeName = "#text"
 	t.NodeType = 3
 	t.NodeValue = value
+	t.Data = value
 	t.TextContent = value
 	t.self = t
 	return t
@@ -235,6 +324,7 @@ func newDOMComment(value string) *DOMComment {
 	c.NodeName = "#comment"
 	c.NodeType = 8
 	c.NodeValue = value
+	c.Data = value
 	c.TextContent = value
 	c.self = c
 	return c
@@ -247,10 +337,24 @@ func newDOMProcessingInstruction(content string) *DOMProcessingInstruction {
 		p.NodeName = content[:cut]
 		p.NodeValue = strings.TrimLeft(content[cut:], " \t\r\n\f")
 	}
+	p.Target = p.NodeName
+	p.Data = p.NodeValue
 	p.NodeType = 7
 	p.TextContent = p.NodeValue
+	p.piSelfClose = true
 	p.self = p
 	return p
+}
+
+func newDOMCDataSection(value string) *DOMCDataSection {
+	c := &DOMCDataSection{}
+	c.NodeName = "#cdata-section"
+	c.NodeType = 4
+	c.NodeValue = value
+	c.Data = value
+	c.TextContent = value
+	c.self = c
+	return c
 }
 
 // LoadHTML parses html into the document, replacing the tree it held, in the
@@ -262,6 +366,7 @@ func (d *DOMDocument) LoadHTML(html string, flags ...int64) bool {
 	d.root = parseHTMLDocument(html, d, domFlagBits(flags))
 	d.htmlDoc = true
 	d.DocumentElement = nil
+	d.syncChildren()
 	for _, child := range d.root.ChildNodes {
 		if n := nodeOf(child); n != nil && n.NodeType == 1 && n.NodeName == "html" {
 			if e, ok := n.self.(*DOMElement); ok {
@@ -305,6 +410,11 @@ func (d *DOMDocument) SaveHTML(node ...any) string {
 		b.WriteString("\n")
 	}
 	for _, child := range d.root.ChildNodes {
+		// The doctype line is written above; the node the factory attached
+		// carries the same name and is skipped here.
+		if n := nodeOf(child); n != nil && n.NodeType == 10 {
+			continue
+		}
 		b.WriteString(saveHTMLNode(nodeOf(child)))
 	}
 	b.WriteString("\n")
@@ -327,10 +437,21 @@ func (d *DOMDocument) AppendChild(child any) any {
 	c.parent = d.root
 	d.root.ChildNodes = append(d.root.ChildNodes, child)
 	d.root.reflow()
+	d.syncChildren()
 	if e, ok := child.(*DOMElement); ok && d.DocumentElement == nil {
 		d.DocumentElement = e
 	}
 	return child
+}
+
+// syncChildren mirrors the document's tree into the childNodes property a
+// serialiser walks. root and ChildNodes share the slice the appends built.
+func (d *DOMDocument) syncChildren() {
+	if d.root == nil {
+		d.ChildNodes = nil
+		return
+	}
+	d.ChildNodes = d.root.ChildNodes
 }
 
 // RemoveChild detaches a node from the document and answers it. php's
@@ -341,6 +462,7 @@ func (d *DOMDocument) RemoveChild(child any) any {
 		return nil
 	}
 	out := d.root.RemoveChild(child)
+	d.syncChildren()
 	if e, ok := child.(*DOMElement); ok && d.DocumentElement == e && out != nil {
 		d.DocumentElement = nil
 	}
@@ -352,6 +474,57 @@ func (d *DOMDocument) CreateElement(name string, value ...string) *DOMElement {
 	e := newDOMElement(name, firstString(value))
 	e.OwnerDocument = d
 	return e
+}
+
+// CreateElementNS builds an element under a namespace; the name is the
+// qualified one and the namespace is what the serializer checks for a local
+// element.
+func (d *DOMDocument) CreateElementNS(namespace any, name string) *DOMElement {
+	e := newDOMElement(name, "")
+	e.NamespaceURI = namespace
+	e.OwnerDocument = d
+	return e
+}
+
+// CreateDocumentFragment builds a container the parser fills before it
+// inserts the nodes into a document.
+func (d *DOMDocument) CreateDocumentFragment() *DOMDocumentFragment {
+	f := &DOMDocumentFragment{}
+	f.NodeName = "#document-fragment"
+	f.NodeType = 11
+	f.OwnerDocument = d
+	f.self = f
+	return f
+}
+
+// CreateCDATASection builds a CDATA node owned by the document.
+func (d *DOMDocument) CreateCDATASection(value string) *DOMCDataSection {
+	c := newDOMCDataSection(value)
+	c.OwnerDocument = d
+	return c
+}
+
+// CreateProcessingInstruction builds a `<?target data?>` node owned by the
+// document.
+func (d *DOMDocument) CreateProcessingInstruction(target, data string) *DOMProcessingInstruction {
+	p := newDOMProcessingInstruction(target)
+	p.NodeValue = data
+	p.Data = data
+	p.TextContent = data
+	p.piSelfClose = false
+	p.OwnerDocument = d
+	return p
+}
+
+// ImportNode copies a node into the document; the HTML5 parser asks for it
+// when it inserts content it parsed into a second document.
+func (d *DOMDocument) ImportNode(node any, _ ...bool) any {
+	n := nodeOf(node)
+	if n == nil {
+		return nil
+	}
+	n.OwnerDocument = d
+	return n.self
 }
 
 // CreateTextNode builds a text node owned by the document.
@@ -466,6 +639,20 @@ func (n *domNode) SetAttribute(name, value string) any {
 	return nil
 }
 
+// SetAttributeNS writes a namespaced attribute. This binding matches
+// attributes by name, so the namespace is accepted and dropped.
+func (n *domNode) SetAttributeNS(_, name, value string) any {
+	n.setAttr(name, value)
+	return nil
+}
+
+// SetIDAttribute marks an attribute as the element's id. Nothing here reads
+// the mark, so the call is accepted and answers nothing.
+func (n *domNode) SetIDAttribute(_ string, _ bool) {}
+
+// HasAttributes reports whether the element carries an attribute.
+func (n *domNode) HasAttributes() bool { return n != nil && len(n.Attrs) > 0 }
+
 // HasChildNodes reports whether the node holds a child, as php's node does.
 func (n *domNode) HasChildNodes() bool { return n != nil && len(n.ChildNodes) > 0 }
 
@@ -560,6 +747,12 @@ func nodeOf(v any) *domNode {
 	case *DOMComment:
 		return &t.domNode
 	case *DOMProcessingInstruction:
+		return &t.domNode
+	case *DOMDocumentFragment:
+		return &t.domNode
+	case *DOMCDataSection:
+		return &t.domNode
+	case *DOMDocumentType:
 		return &t.domNode
 	}
 	return nil

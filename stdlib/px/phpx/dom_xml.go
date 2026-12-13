@@ -223,6 +223,7 @@ func (d *DOMDocument) LoadXML(xml string, _ ...int64) bool {
 	}
 	d.root = parseXMLDOM(xml, d)
 	d.DocumentElement = nil
+	d.syncChildren()
 	for _, child := range d.root.ChildNodes {
 		if n := nodeOf(child); n != nil && n.NodeType == 1 {
 			if e, ok := n.self.(*DOMElement); ok {

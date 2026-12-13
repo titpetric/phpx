@@ -402,13 +402,21 @@ func saveDOMNode(n *domNode) string {
 	switch n.NodeType {
 	case 3:
 		return escapeDOMText(n.NodeValue)
+	case 4:
+		return "<![CDATA[" + n.NodeValue + "]]>"
 	case 7:
-		if n.NodeValue == "" {
-			return "<?" + n.NodeName + ">"
+		close := "?>"
+		if n.piSelfClose {
+			close = ">"
 		}
-		return "<?" + n.NodeName + " " + n.NodeValue + ">"
+		if n.NodeValue == "" {
+			return "<?" + n.NodeName + close
+		}
+		return "<?" + n.NodeName + " " + n.NodeValue + close
 	case 8:
 		return "<!--" + n.NodeValue + "-->"
+	case 10:
+		return "<!DOCTYPE " + n.NodeName + ">"
 	}
 	var b strings.Builder
 	b.WriteString("<")

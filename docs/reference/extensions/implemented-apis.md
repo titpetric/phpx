@@ -4839,11 +4839,17 @@ class DOMComment
 
     public function has_attribute(string $string): bool {}
 
+    public function has_attributes(): bool {}
+
     public function has_child_nodes(): bool {}
 
     public function remove_child(mixed $value2): mixed {}
 
     public function set_attribute(string $string1, string $string2): mixed {}
+
+    public function set_attribute_ns(string $string1, string $string2, string $string3): mixed {}
+
+    public function set_id_attribute(string $string, bool $flag): void {}
 }
 ```
 
@@ -4870,11 +4876,33 @@ class DOMDocument
      */
     public function append_child(mixed $child): mixed {}
 
+    // create_cdata_section builds a CDATA node owned by the document.
+    public function create_cdata_section(string $value): mixed {}
+
     // create_comment builds a comment node owned by the document.
     public function create_comment(string $value): DOMComment {}
 
+    /**
+     * create_document_fragment builds a container the parser fills before it
+     * inserts the nodes into a document.
+     */
+    public function create_document_fragment(): mixed {}
+
     // create_element builds an element node owned by the document.
     public function create_element(string $name, string ...$value): DOMElement {}
+
+    /**
+     * create_element_ns builds an element under a namespace; the name is the
+     * qualified one and the namespace is what the serializer checks for a local
+     * element.
+     */
+    public function create_element_ns(mixed $namespace, string $name): DOMElement {}
+
+    /**
+     * create_processing_instruction builds a `<?target data?>` node owned by the
+     * document.
+     */
+    public function create_processing_instruction(string $target, string $data): mixed {}
 
     // create_text_node builds a text node owned by the document.
     public function create_text_node(string $value): DOMText {}
@@ -4887,6 +4915,12 @@ class DOMDocument
 
     // has_child_nodes reports whether the document holds a child node.
     public function has_child_nodes(): bool {}
+
+    /**
+     * import_node copies a node into the document; the HTML5 parser asks for it
+     * when it inserts content it parsed into a second document.
+     */
+    public function import_node(mixed $node, bool ...$unused): mixed {}
 
     // load reads and parses the XML file php names.
     public function load(string $filename, int ...$unused): bool {}
@@ -4957,11 +4991,47 @@ class DOMElement
 
     public function has_attribute(string $string): bool {}
 
+    public function has_attributes(): bool {}
+
     public function has_child_nodes(): bool {}
 
     public function remove_child(mixed $value2): mixed {}
 
     public function set_attribute(string $string1, string $string2): mixed {}
+
+    public function set_attribute_ns(string $string1, string $string2, string $string3): mixed {}
+
+    public function set_id_attribute(string $string, bool $flag): void {}
+}
+```
+
+### `DOMImplementation`
+
+Registered from `stdlib/px/phpx`.
+
+Area `Runtime\PX\DOM`.
+
+```php
+/**
+ * The HTML5 parser builds the document it parses into through this
+ * factory: `new DOMImplementation`, a doctype, then the document.
+ */
+class DOMImplementation
+{
+    public function __construct() {}
+
+    /**
+     * create_document builds a document holding the doctype and, when a qualified
+     * name is given, the document element. php answers a document with no root
+     * element for an empty name, which is what the HTML5 parser passes.
+     */
+    public function create_document(mixed $unused, string $qualified_name, mixed $doctype): DOMDocument {}
+
+    /**
+     * create_document_type builds the doctype node the document carries. php keeps
+     * the public and system ids; the parse and serialisation here read the name.
+     */
+    public function create_document_type(string $name, string ...$unused): mixed {}
 }
 ```
 
@@ -4986,11 +5056,17 @@ class DOMText
 
     public function has_attribute(string $string): bool {}
 
+    public function has_attributes(): bool {}
+
     public function has_child_nodes(): bool {}
 
     public function remove_child(mixed $value2): mixed {}
 
     public function set_attribute(string $string1, string $string2): mixed {}
+
+    public function set_attribute_ns(string $string1, string $string2, string $string3): mixed {}
+
+    public function set_id_attribute(string $string, bool $flag): void {}
 }
 ```
 

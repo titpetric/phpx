@@ -100,6 +100,12 @@
         "value"
       ]
     },
+    "DOMImplementation": {
+      "comment": [
+        "The HTML5 parser builds the document it parses into through this",
+        "factory: `new DOMImplementation`, a doctype, then the document."
+      ]
+    },
     "DOMText": {
       "params": [
         "value"
@@ -1139,14 +1145,35 @@
             "string1",
             "string2"
           ]
+        },
+        "SetAttributeNS": {
+          "params": [
+            "string1",
+            "string2",
+            "string3"
+          ]
+        },
+        "SetIDAttribute": {
+          "params": [
+            "string",
+            "flag"
+          ]
         }
       }
     },
     "github.com/titpetric/phpx/stdlib/px/phpx.DOMDocument": {
       "fields": {
+        "ChildNodes": [
+          "ChildNodes is the document's children, the list php's serialiser walks;",
+          "root is the same tree in the shape the XPath walk and the parse use."
+        ],
         "DocumentURI": [
           "DocumentURI is writable, as php's DOMDocument property is; phpunit's",
           "XML loader names the file it parses this way. It reads NULL until set."
+        ],
+        "Encoding": [
+          "Encoding is writable as php's property is; the HTML5 parser Dompdf",
+          "calls sets it on the document it built."
         ],
         "PreserveWhiteSpace": [
           "The flags a caller writes before or after a parse. The binding keeps",
@@ -1166,12 +1193,26 @@
             "child"
           ]
         },
+        "CreateCDATASection": {
+          "comment": [
+            "create_cdata_section builds a CDATA node owned by the document."
+          ],
+          "params": [
+            "value"
+          ]
+        },
         "CreateComment": {
           "comment": [
             "create_comment builds a comment node owned by the document."
           ],
           "params": [
             "value"
+          ]
+        },
+        "CreateDocumentFragment": {
+          "comment": [
+            "create_document_fragment builds a container the parser fills before it",
+            "inserts the nodes into a document."
           ]
         },
         "CreateElement": {
@@ -1181,6 +1222,27 @@
           "params": [
             "name",
             "value"
+          ]
+        },
+        "CreateElementNS": {
+          "comment": [
+            "create_element_ns builds an element under a namespace; the name is the",
+            "qualified one and the namespace is what the serializer checks for a local",
+            "element."
+          ],
+          "params": [
+            "namespace",
+            "name"
+          ]
+        },
+        "CreateProcessingInstruction": {
+          "comment": [
+            "create_processing_instruction builds a `\u003c?target data?\u003e` node owned by the",
+            "document."
+          ],
+          "params": [
+            "target",
+            "data"
           ]
         },
         "CreateTextNode": {
@@ -1210,6 +1272,16 @@
         "HasChildNodes": {
           "comment": [
             "has_child_nodes reports whether the document holds a child node."
+          ]
+        },
+        "ImportNode": {
+          "comment": [
+            "import_node copies a node into the document; the HTML5 parser asks for it",
+            "when it inserts content it parsed into a second document."
+          ],
+          "params": [
+            "node",
+            "unused"
           ]
         },
         "Load": {
@@ -1343,6 +1415,45 @@
             "string1",
             "string2"
           ]
+        },
+        "SetAttributeNS": {
+          "params": [
+            "string1",
+            "string2",
+            "string3"
+          ]
+        },
+        "SetIDAttribute": {
+          "params": [
+            "string",
+            "flag"
+          ]
+        }
+      }
+    },
+    "github.com/titpetric/phpx/stdlib/px/phpx.DOMImplementation": {
+      "methods": {
+        "CreateDocument": {
+          "comment": [
+            "create_document builds a document holding the doctype and, when a qualified",
+            "name is given, the document element. php answers a document with no root",
+            "element for an empty name, which is what the HTML5 parser passes."
+          ],
+          "params": [
+            "unused",
+            "qualified_name",
+            "doctype"
+          ]
+        },
+        "CreateDocumentType": {
+          "comment": [
+            "create_document_type builds the doctype node the document carries. php keeps",
+            "the public and system ids; the parse and serialisation here read the name."
+          ],
+          "params": [
+            "name",
+            "unused"
+          ]
         }
       }
     },
@@ -1383,6 +1494,19 @@
           "params": [
             "string1",
             "string2"
+          ]
+        },
+        "SetAttributeNS": {
+          "params": [
+            "string1",
+            "string2",
+            "string3"
+          ]
+        },
+        "SetIDAttribute": {
+          "params": [
+            "string",
+            "flag"
           ]
         }
       }
