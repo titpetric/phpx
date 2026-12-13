@@ -3,6 +3,7 @@
 package runner
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/titpetric/phpx/model"
@@ -30,6 +31,10 @@ func TestPhpxIdenticalCollections(t *testing.T) {
 	otherKeyedArray := model.NewArray()
 	otherKeyedArray.Set("a", int64(2))
 
+	// Two empty Go streams are deeply equal, and php calls them two resources
+	// that are not identical.
+	streamA, streamB := &bytes.Buffer{}, &bytes.Buffer{}
+
 	for _, tc := range []struct {
 		name string
 		a, b any
@@ -43,6 +48,9 @@ func TestPhpxIdenticalCollections(t *testing.T) {
 		{"a go map against another model array", keyed, otherKeyedArray, false},
 		{"a []byte stays a string", []byte("LEXICAL_ONLY"), "LEXICAL_ONLY", true},
 		{"a go slice is no string", slice, "LEXICAL_ONLY", false},
+		{"two empty streams are distinct", streamA, streamB, false},
+		{"a stream against itself", streamA, streamA, true},
+		{"a stream is no string", streamA, "LEXICAL_ONLY", false},
 	} {
 		if got := phpIdentical(tc.a, tc.b); got != tc.want {
 			t.Errorf("%s: phpIdentical() = %v, want %v", tc.name, got, tc.want)

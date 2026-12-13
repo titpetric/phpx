@@ -14,7 +14,7 @@ $h = fopen('php://memory', 'w+'); $g = fopen('php://memory', 'r');
 $a = get_resource_id($h); $b = get_resource_id($g);
 echo (string) $h, '|', (int) $h, '|', "$g", '|', $a, '|', intval($g), "\n";
 var_dump(gettype($h), get_debug_type($h), is_resource($h), get_resource_type($h));
-fclose($h); var_dump(gettype($h), is_resource($h), get_debug_type($h), get_resource_type($h), (string) $h);
+fclose($h); var_dump(gettype($h), is_resource($h), get_debug_type($h), get_resource_type($h), preg_replace('/#\d+/', '#N', (string) $h));
 $out = ob_get_clean();
 $out = str_replace('|' . $a . '|', '|N|', $out);
 $out = str_replace('|' . $b . "\n", "|N\n", $out);

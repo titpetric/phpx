@@ -22,6 +22,13 @@ func Identical(a, b any) bool {
 		ya, ok := identicalArray(b)
 		return ok && IdenticalArrays(xa, ya)
 	}
+	// A resource is identical to itself and to no other handle. The Go values
+	// behind two handles can compare deeply equal (two empty streams), which
+	// the reflect fallback would answer true for; php answers false.
+	if ida, ok := phpxResource(a); ok {
+		idb, ok := phpxResource(b)
+		return ok && ida == idb
+	}
 	switch x := a.(type) {
 	case nil:
 		return b == nil
