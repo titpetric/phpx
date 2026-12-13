@@ -47,8 +47,8 @@ func realUsageFallback() uint64 {
 }
 
 // walkVisited answers the visited set a walk reuses between walks.
-func (rt *Runtime) walkVisited() visitedSet {
-	if rt.memVisit.arrays == nil {
+func (rt *Runtime) walkVisited() *visitedSet {
+	if rt.memVisit == nil {
 		rt.memVisit = newVisitedSet()
 	}
 	rt.clearWalkVisited()
@@ -57,8 +57,11 @@ func (rt *Runtime) walkVisited() visitedSet {
 
 // clearWalkVisited drops a walk's keys, and the maps past memVisitKeep.
 func (rt *Runtime) clearWalkVisited() {
+	if rt.memVisit == nil {
+		return
+	}
 	if len(rt.memVisit.arrays)+len(rt.memVisit.objects) > memVisitKeep {
-		rt.memVisit = visitedSet{}
+		rt.memVisit = newVisitedSet()
 		return
 	}
 	clear(rt.memVisit.arrays)

@@ -309,6 +309,11 @@ func (rt *Runtime) helperCall(ref *scopeRef) func(base any, methodValue any, arg
 			if host, ok := phpxHostValue(obj); ok && phpxHostHasMethod(host, method) {
 				return rt.phpxHostCall(obj, host, method, args, scope)
 			}
+			if host, ok, err := rt.phpxHostLazy(obj, method, scope); err != nil {
+				return nil, err
+			} else if ok && phpxHostHasMethod(host, method) {
+				return rt.phpxHostCall(obj, host, method, args, scope)
+			}
 			if out, handled, err := rt.phpxMagicCall(obj, method, args, scope); handled {
 				return out, err
 			}

@@ -79,6 +79,12 @@ func (rt *Runtime) AccountRequest(values ...any) {
 // cached usage and the peak.
 func (rt *Runtime) MemoryWalk() int64 {
 	visited := rt.walkVisited()
+	if rt.foldFootprint {
+		rt.foldFootprint = false
+		if c, ok := rt.ctx.Value(requestContextKey{}).(Context); ok {
+			rt.memBase += c.memoryFootprint(visited)
+		}
+	}
 	total := runtimeBaseline + rt.memBase
 	for _, scope := range rt.frames {
 		for name, val := range scope.vars {

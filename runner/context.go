@@ -112,8 +112,7 @@ type decoder struct {
 
 type requestContextKey struct{}
 
-// NewContext returns an allocated empty Context value, the shape a host
-// assembling a request by hand writes into: a CLI run, a scheduled job, a test.
+// NewContext returns an allocated empty Context value, the shape a host assembling a request by hand writes into: a CLI run, a scheduled job, a test.
 func NewContext() Context {
 	c := newContext()
 	c.Get = map[string]string{}
@@ -124,7 +123,6 @@ func NewContext() Context {
 	return c
 }
 
-// newContext allocates the fields every Context has, without the decode maps.
 func newContext() Context {
 	status := 0
 	var errs []error
@@ -148,7 +146,6 @@ func WithRoutePattern(ctx context.Context, pattern string) context.Context {
 	return context.WithValue(ctx, routePatternKey{}, pattern)
 }
 
-// routePattern returns the declared pattern, falling back to the router's match.
 func routePattern(r *http.Request) string {
 	if pattern, ok := r.Context().Value(routePatternKey{}).(string); ok && pattern != "" {
 		return pattern
@@ -165,15 +162,32 @@ func FromRequest(r *http.Request) Context {
 	return FromRequestOptions(r, Options{})
 }
 
-// FromRequestOptions builds a Context from an HTTP request, path values out of
-// the matched ServeMux pattern.
-//
-// A decode records query, form and cookie fields twice: flat for a Go host,
-// decoded for the superglobals. Both keep the last value when a name repeats,
-// as PHP's parser does.
+// FromRequestOptions builds a Context from an HTTP request, path values out of the matched ServeMux pattern.
 func FromRequestOptions(r *http.Request, opts Options) Context {
 	c := newContext()
-	c.decode = &decoder{request: r, options: opts}
+	c.start(r, opts)
+	return c
+}
+
+func (c *Context) start(r *http.Request, opts Options) {
+	c.Get, c.Post, c.Cookie, c.Files, c.Headers = nil, nil, nil, nil, nil
+	c.GetVars, c.PostVars, c.CookieVars = nil, nil, nil
+	c.Argv = c.Argv[:0]
+	clear(c.Server)
+	clear(c.Path)
+	clear(c.Env)
+	clear(c.response)
+	c.ServerSource = nil
+	*c.status = 0
+	*c.errors = (*c.errors)[:0]
+	*c.rawBody = (*c.rawBody)[:0]
+	if c.decode == nil {
+		c.decode = &decoder{}
+	} else {
+		*c.decode = decoder{}
+	}
+	c.decode.request = r
+	c.decode.options = opts
 
 	// The query, the body and the cookie header are not read here. The first
 	// read that needs one decodes it. Parsing waits for a superglobal read;
@@ -199,8 +213,24 @@ func FromRequestOptions(r *http.Request, opts Options) Context {
 	// The headers are not copied into a map here either. HeaderMap builds one
 	// on the first read, and mapmap.RequestSource derives the HTTP_ spelling
 	// of each from the request.
+}
 
-	return c
+func (c *Context) release() {
+	c.Cleanup()
+	if c.decode != nil {
+		*c.decode = decoder{}
+	}
+	c.Get, c.Post, c.Cookie, c.Files, c.Headers = nil, nil, nil, nil, nil
+	c.GetVars, c.PostVars, c.CookieVars = nil, nil, nil
+	c.Argv = c.Argv[:0]
+	clear(c.Server)
+	clear(c.Path)
+	clear(c.Env)
+	clear(c.response)
+	c.ServerSource = nil
+	*c.status = 0
+	*c.errors = (*c.errors)[:0]
+	*c.rawBody = (*c.rawBody)[:0]
 }
 
 // GetMap, PostMap, CookieMap and FileMap answer the flat form of each input,
@@ -228,8 +258,7 @@ func (c Context) PostMap() map[string]string {
 	return c.decode.post
 }
 
-// CookieMap answers the request's cookies, one value per name. Session\Manager
-// reads a session id through this map.
+// CookieMap answers the request's cookies, one value per name. Session\Manager reads a session id through this map.
 func (c Context) CookieMap() map[string]string {
 	c.decodeCookies()
 	if c.Cookie != nil || c.decode == nil {
@@ -238,8 +267,7 @@ func (c Context) CookieMap() map[string]string {
 	return c.decode.cookie
 }
 
-// FileMap answers the file parts of a multipart body, keyed by field name, in
-// the order sent.
+// FileMap answers the file parts of a multipart body, keyed by field name, in the order sent.
 func (c Context) FileMap() map[string][]*UploadedFile {
 	c.decodeForm()
 	if c.Files != nil || c.decode == nil {
@@ -248,7 +276,6 @@ func (c Context) FileMap() map[string][]*UploadedFile {
 	return c.decode.files
 }
 
-// postInto returns the map parseBody fills, keeping a field the host set.
 func (c Context) postInto() map[string]string {
 	if c.Post != nil || c.decode == nil {
 		if c.Post == nil {
@@ -275,7 +302,6 @@ func (c Context) filesInto() map[string][]*UploadedFile {
 	return c.decode.files
 }
 
-// files returns what decoding has filled so far, forcing no parse.
 func (c Context) files() map[string][]*UploadedFile {
 	if c.Files != nil || c.decode == nil {
 		return c.Files
@@ -283,8 +309,7 @@ func (c Context) files() map[string][]*UploadedFile {
 	return c.decode.files
 }
 
-// HeaderMap answers the request headers by canonical name, building the map on
-// the first call. A request sends a dozen and most pages read none.
+// HeaderMap answers the request headers by canonical name, building the map on the first call. A request sends a dozen and most pages read none.
 func (c Context) HeaderMap() map[string]string {
 	if c.Headers != nil || c.decode == nil {
 		return c.Headers
@@ -301,7 +326,6 @@ func (c Context) HeaderMap() map[string]string {
 	return c.decode.headers
 }
 
-// getVars returns the decoded $_GET array, keeping the field a host set.
 func (c Context) getVars() *model.Array {
 	if c.GetVars != nil {
 		return c.GetVars
@@ -335,7 +359,6 @@ func (c Context) cookieVars() *model.Array {
 	return c.decode.cookieVars
 }
 
-// decodeQuery fills $_GET on the first call, reading RawQuery to keep field order.
 func (c Context) decodeQuery() {
 	if c.decode == nil {
 		return
@@ -353,7 +376,6 @@ func (c Context) decodeQuery() {
 	})
 }
 
-// decodeCookies fills $_COOKIE on the first call, percent-decoding as PHP does.
 func (c Context) decodeCookies() {
 	if c.decode == nil {
 		return
@@ -373,7 +395,6 @@ func (c Context) decodeCookies() {
 	})
 }
 
-// decodeForm fills $_POST, $_FILES and php://input from a single body read.
 func (c Context) decodeForm() {
 	if c.decode == nil {
 		return
@@ -383,13 +404,18 @@ func (c Context) decodeForm() {
 	})
 }
 
-// pathValues fills c.Path from the pattern's names, reading a rest under "*".
 func (c Context) pathValues(r *http.Request) {
 	params, err := modelutil.ParseRoutePath(routePattern(r))
 	if err != nil {
 		// The linter reports a path the grammar refuses, and registration skips
 		// it. Reaching here means a host registered it directly.
 		return
+	}
+	if len(params) == 0 {
+		return
+	}
+	if c.Path == nil {
+		c.Path = make(map[string]string, len(params))
 	}
 	for _, param := range params {
 		value := r.PathValue(param.Name)
@@ -402,7 +428,6 @@ func (c Context) pathValues(r *http.Request) {
 	}
 }
 
-// serverVars fills the request's $_SERVER keys, leaving SAPI keys to the host.
 func (c Context) serverVars(r *http.Request) {
 	// REQUEST_METHOD, REQUEST_URI, QUERY_STRING, HTTP_HOST and SERVER_PROTOCOL
 	// are not written here. The request answers all five, and mapmap derives
@@ -452,7 +477,6 @@ func (c Context) serverVars(r *http.Request) {
 	c.Server["REQUEST_TIME_FLOAT"] = strconv.FormatFloat(float64(start.UnixMicro())/1e6, 'f', 6, 64)
 }
 
-// contentLength renders CONTENT_LENGTH and reports whether the request announced a length.
 func contentLength(r *http.Request) (string, bool) {
 	if r.ContentLength < 0 {
 		return "", false
@@ -463,7 +487,6 @@ func contentLength(r *http.Request) (string, bool) {
 	return strconv.FormatInt(r.ContentLength, 10), true
 }
 
-// recordError notes something the request itself got wrong. See Errors.
 func (c Context) recordError(err error) {
 	if c.errors == nil || err == nil {
 		return
@@ -471,8 +494,7 @@ func (c Context) recordError(err error) {
 	*c.errors = append(*c.errors, err)
 }
 
-// Errors returns the request faults raised before any script ran, faults no
-// script can catch: a body or a file part refused for its size.
+// Errors returns the request faults raised before any script ran, faults no script can catch: a body or a file part refused for its size.
 func (c Context) Errors() []error {
 	if c.errors == nil {
 		return nil
@@ -480,8 +502,7 @@ func (c Context) Errors() []error {
 	return *c.errors
 }
 
-// memoryFootprint estimates the host-side bytes this Context holds, excluding runtime copies.
-func (c Context) memoryFootprint(visited visitedSet) int64 {
+func (c Context) memoryFootprint(visited *visitedSet) int64 {
 	total := int64(unsafe.Sizeof(c))
 	// The decoded size, not the possible one: forcing a parse to measure it
 	// would be the accounting doing the work it measures.
@@ -499,7 +520,6 @@ func (c Context) memoryFootprint(visited visitedSet) int64 {
 	return total
 }
 
-// decodedMaps lists the string maps this Context holds right now.
 func (c Context) decodedMaps() []map[string]string {
 	maps := []map[string]string{c.Path, c.Server, c.Env}
 	if c.decode == nil {
@@ -514,7 +534,6 @@ func (c Context) GetAllHeaders() *model.Array {
 }
 
 // RequestContext returns the request data registered on a runtime context.
-// Request-aware Go bindings such as session management read through this call.
 func RequestContext(ctx context.Context) (Context, bool) {
 	c, ok := ctx.Value(requestContextKey{}).(Context)
 	return c, ok

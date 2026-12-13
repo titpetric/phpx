@@ -6,13 +6,13 @@ The [phpx](https://github.com/titpetric/phpx) project is an automated fork of [p
 
 Five consumer applications and twenty-one library snippets are the current measure. Every file of every app parses, every class php 8.4 loads loads, and every app boots. Four apps answer php's request, and relaticle answers where php 8.4 cannot boot at all. Four of the five suites start: urlhub's suite passes 351 of 357 tests and its union profile covers 526 of the app's 538 statements (97.8%), akaunting's whole `Common` directory passes 43 of 53 and covers 3,906 of the app's 21,245 statements (18.4%), project-management prints php's totals, and erpsaas's 48 all stop at intl before an assertion. relaticle's Pest starts and stops at Pest Browser's sockets call. phpx is not yet a drop-in runtime. The column that says why is the last one.
 
-| Application                                                                           | Stack                            | Parse            | Class load     | Boot | First request            | Own suite                                                               | What blocks it                                              |
-|---------------------------------------------------------------------------------------|----------------------------------|------------------|----------------|------|--------------------------|-------------------------------------------------------------------------|-------------------------------------------------------------|
-| [`relaticle/relaticle`](https://github.com/relaticle/relaticle)                       | Laravel 13, Filament 5, Livewire | 10,355 of 10,355 | 691 of 691     | yes  | 301, php 8.4 cannot boot | Pest starts, stops at Pest Browser                                      | php's 8.5 version gate, then `socket_create_listen`         |
-| [`andrewdwallo/erpsaas`](https://github.com/andrewdwallo/erpsaas)                     | Laravel 12, Filament 3           | 8,246 of 8,246   | 399 of 399     | yes  | php's 302                | 0 of 48                                                                 | intl, before the first assertion                            |
-| [`devaslanphp/project-management`](https://github.com/devaslanphp/project-management) | Laravel 9, Filament 2            | 4,298 of 4,298   | 151 of 151     | yes  | php's 302                | prints php's totals                                                     | nothing on this suite                                       |
-| [`realodix/urlhub`](https://github.com/realodix/urlhub)                               | Laravel 13, Fortify              | 6,182 of 6,182   | 51 of 51       | yes  | php's 500, same wall     | 351 of 357; union 526 of 538 (97.8%)                                    | intl, a GD-rendered page, a unit helper php fails too       |
-| [`akaunting/akaunting`](https://github.com/akaunting/akaunting)                       | Laravel 10, modules              | 6,588 of 6,588   | 1,085 of 1,085 | yes  | php's 302                | whole `Common` 43 of 53; union 3,906 of 21,245 (18.4%)                  | fileinfo, intl, and ZipStream's `deflate_init` (zlib)       |
+| Application                                                                           | Stack                            | Parse            | Class load     | Boot | First request            | Own suite                                              | What blocks it                                        |
+|---------------------------------------------------------------------------------------|----------------------------------|------------------|----------------|------|--------------------------|--------------------------------------------------------|-------------------------------------------------------|
+| [`relaticle/relaticle`](https://github.com/relaticle/relaticle)                       | Laravel 13, Filament 5, Livewire | 10,355 of 10,355 | 691 of 691     | yes  | 301, php 8.4 cannot boot | Pest starts, stops at Pest Browser                     | php's 8.5 version gate, then `socket_create_listen`   |
+| [`andrewdwallo/erpsaas`](https://github.com/andrewdwallo/erpsaas)                     | Laravel 12, Filament 3           | 8,246 of 8,246   | 399 of 399     | yes  | php's 302                | 0 of 48                                                | intl, before the first assertion                      |
+| [`devaslanphp/project-management`](https://github.com/devaslanphp/project-management) | Laravel 9, Filament 2            | 4,298 of 4,298   | 151 of 151     | yes  | php's 302                | prints php's totals                                    | nothing on this suite                                 |
+| [`realodix/urlhub`](https://github.com/realodix/urlhub)                               | Laravel 13, Fortify              | 6,182 of 6,182   | 51 of 51       | yes  | php's 500, same wall     | 351 of 357; union 526 of 538 (97.8%)                   | intl, a GD-rendered page, a unit helper php fails too |
+| [`akaunting/akaunting`](https://github.com/akaunting/akaunting)                       | Laravel 10, modules              | 6,588 of 6,588   | 1,085 of 1,085 | yes  | php's 302                | whole `Common` 43 of 53; union 3,906 of 21,245 (18.4%) | fileinfo, intl, and ZipStream's `deflate_init` (zlib) |
 
 How each number is measured, what a pass means, and where each wall sits: [phpx/docs/TESTING.md](phpx/docs/TESTING.md).
 
@@ -42,17 +42,17 @@ How each number is measured, what a pass means, and where each wall sits: [phpx/
 
 Each row is a phpunit shim under [phpx/testdata/frameworks/](phpx/testdata/frameworks/), run by php first and then by phpx. [frameworks/README.md](phpx/testdata/frameworks/README.md) holds the current table, and [report.md](phpx/testdata/report.md) the wall each framework met on the way.
 
-| Surface           | What runs under phpx                                                                    | Evidence                                                                                             |
-|-------------------|-----------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------|
-| PHPUnit           | suites 9.5, 10.5, 13.4 and 13.5 from a vendor tree; `phpx test` runs the vendored entry | [phpx/docs/TESTING.md](phpx/docs/TESTING.md), [phpunit/compare.sh](phpx/testdata/phpunit/compare.sh) |
-| Composer          | the generated autoloader, `platform_check.php`, a mounted vendor tree                   | [phpx/testdata/frameworks/](phpx/testdata/frameworks/), `rt.Vendor`                                  |
-| Laravel, Filament | five applications, parse, class load, boot, first request and own suite                 | [phpx/docs/TESTING.md](phpx/docs/TESTING.md)                                                         |
-| Streams           | `string.*` filters, base64, a registered `php_user_filter` class                        | [phpx/testdata/streams/](phpx/testdata/streams/)                                                     |
-| PDO               | the sqlite driver                                                                       | [phpx/testdata/pdo/](phpx/testdata/pdo/)                                                             |
-| DOM and XML       | `loadHTML`, `removeChild`, the XML writer phpunit gates on                              | [phpx/testdata/dom/](phpx/testdata/dom/)                                                             |
-| JSON              | `stdClass` at any depth, the array shape, a round trip                                  | [phpx/testdata/stdclass/](phpx/testdata/stdclass/)                                                   |
+| Surface           | What runs under phpx                                                                    | Evidence                                                                                                                           |
+|-------------------|-----------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| PHPUnit           | suites 9.5, 10.5, 13.4 and 13.5 from a vendor tree; `phpx test` runs the vendored entry | [phpx/docs/TESTING.md](phpx/docs/TESTING.md), [phpunit/compare.sh](phpx/testdata/phpunit/compare.sh)                               |
+| Composer          | the generated autoloader, `platform_check.php`, a mounted vendor tree                   | [phpx/testdata/frameworks/](phpx/testdata/frameworks/), `rt.Vendor`                                                                |
+| Laravel, Filament | five applications, parse, class load, boot, first request and own suite                 | [phpx/docs/TESTING.md](phpx/docs/TESTING.md)                                                                                       |
+| Streams           | `string.*` filters, base64, a registered `php_user_filter` class                        | [phpx/testdata/streams/](phpx/testdata/streams/)                                                                                   |
+| PDO               | the sqlite driver                                                                       | [phpx/testdata/pdo/](phpx/testdata/pdo/)                                                                                           |
+| DOM and XML       | `loadHTML`, `removeChild`, the XML writer phpunit gates on                              | [phpx/testdata/dom/](phpx/testdata/dom/)                                                                                           |
+| JSON              | `stdClass` at any depth, the array shape, a round trip                                  | [phpx/testdata/stdclass/](phpx/testdata/stdclass/)                                                                                 |
 | Stream contexts   | `stream_context_create()` and its get/set pair; the PHP 8.4 response-header pair        | [stream_context.phpt](phpx/testdata/functions/stream_context.phpt), [http_headers.phpt](phpx/testdata/functions/http_headers.phpt) |
-| Resources         | `var_dump`, `print_r`, `var_export`, `json_encode` and `get_debug_type` over a handle   | [resource_dump.phpt](phpx/testdata/functions/resource_dump.phpt)                                      |
+| Resources         | `var_dump`, `print_r`, `var_export`, `json_encode` and `get_debug_type` over a handle   | [resource_dump.phpt](phpx/testdata/functions/resource_dump.phpt)                                                                   |
 
 ## The suites of php's own libraries
 
@@ -165,17 +165,17 @@ Agent notes:
 
 The tables below measure every suite at the tip, on 2026-12-12 (`7469c1a3`): the upstream follow moved 165 commits and the single-package `stdlib/ps` refactor landed under it. The test counts, the 68.9% coverage and the fixture coverage are this run's. A benchmark stays out of the run, and the fixture legs run one after another. Every enabled check passes.
 
-| Suite                   | Command                                        | Tests                    | Passing                                     | Coverage       |
-|-------------------------|------------------------------------------------|--------------------------|---------------------------------------------|----------------|
-| Go unit and integration | `go test -tags phpx ./...`                     | 4,609 test cases         | 4,590 pass, 19 skip, 0 fail                 | 68.9%          |
-| Go suite, untagged      | `go test ./...`                                | 4,430 test cases         | 4,413 pass, 17 skip, 0 fail                 | n/a            |
-| Upstream fixtures       | `phpscript test --matrix ./tests/...`          | 319 fixtures, 957 runs   | 319 fixtures pass on all three runtimes     | 58.4% combined |
-| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 283 fixtures, 849 runs   | 283 fixtures pass on all three runtimes     | 58.4% combined |
-| PHPUnit compatibility   | `phpx/testdata/phpunit/compare.sh`             | 60 tests, 173 assertions | 9 of 9 files print what php prints          | n/a            |
-| Vendored PHPUnit        | `phpx run ./vendor/phpunit/phpunit/phpunit`    | 60 tests, 173 assertions | `phpx test .` finds and runs it             | n/a            |
-| Lifecycle               | `scripts/test-lifecycle.sh`                    | 9 checks                 | 9 pass                                      | n/a            |
-| Script fixtures         | `atkins -f atkins.phpx.yml test:phpscript:run` | 4 commands               | 3 clean, `test-database.php` reaches sqlite alone here | n/a  |
-| Demo suites             | `atkins -f atkins.phpx.yml test:demos`         | none                     | `demos/` is absent from this checkout       | n/a            |
+| Suite                   | Command                                        | Tests                    | Passing                                                | Coverage       |
+|-------------------------|------------------------------------------------|--------------------------|--------------------------------------------------------|----------------|
+| Go unit and integration | `go test -tags phpx ./...`                     | 4,609 test cases         | 4,590 pass, 19 skip, 0 fail                            | 68.9%          |
+| Go suite, untagged      | `go test ./...`                                | 4,430 test cases         | 4,413 pass, 17 skip, 0 fail                            | n/a            |
+| Upstream fixtures       | `phpscript test --matrix ./tests/...`          | 319 fixtures, 957 runs   | 319 fixtures pass on all three runtimes                | 58.4% combined |
+| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 283 fixtures, 849 runs   | 283 fixtures pass on all three runtimes                | 58.4% combined |
+| PHPUnit compatibility   | `phpx/testdata/phpunit/compare.sh`             | 60 tests, 173 assertions | 9 of 9 files print what php prints                     | n/a            |
+| Vendored PHPUnit        | `phpx run ./vendor/phpunit/phpunit/phpunit`    | 60 tests, 173 assertions | `phpx test .` finds and runs it                        | n/a            |
+| Lifecycle               | `scripts/test-lifecycle.sh`                    | 9 checks                 | 9 pass                                                 | n/a            |
+| Script fixtures         | `atkins -f atkins.phpx.yml test:phpscript:run` | 4 commands               | 3 clean, `test-database.php` reaches sqlite alone here | n/a            |
+| Demo suites             | `atkins -f atkins.phpx.yml test:demos`         | none                     | `demos/` is absent from this checkout                  | n/a            |
 
 The Go suite instruments every package with `-coverpkg=./...` and covers 68.9% of statements. The fixture binary, `cover:phpx-test`, writes a second profile and covers 58.4%. A fixture ships on three runtimes: flatstack, the interpreter and `php`. A `SKIP` is a runtime that declines the program, not a failure. Two trees carry no runnable fixture: [phpx/testdata/frameworks](phpx/testdata/frameworks) holds a composer tree per framework and reports its wall in [phpx/testdata/report.md](phpx/testdata/report.md), and [tests/fixtures/github](tests/fixtures/github) holds issue reproductions as `.yml`.
 

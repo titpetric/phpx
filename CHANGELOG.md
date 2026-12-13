@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-12-14 - upstream 1593fce9
+
+- follow `1593fce9`, 172 commits after `e427524f`
+- `migrations/run.sh` wrote the generated tree again, 8 files dropped
+- **A Context is reset and released, so the fork's `runner/context.go` overlay
+  was rebuilt on upstream's.** `eaf49e50` split `Context` into `start` and
+  `release` for the reusable request pool. The fork's only edit there is the
+  `SAPI` field, kept on top of the new shape.
+- **The first memory walk folds the request footprint.** `5650bbcd` added
+  `Runtime.foldFootprint` and set it from `Context.Register`. The fork's
+  `runner/runtime_memory.go` keeps its reused visited set and folds there, and
+  `runner/runtime.go` and `runner/context_superglobals.go` carry the field.
+  `deepSize` and `visitedSet` are pointer-shaped again; `runner/phpx_memory.go`
+  follows, and `clearWalkVisited` answers a runtime that never walked.
+- **Frames moved into `runtime.go`.** Upstream deleted `runner/frames.go`; the
+  fork keeps it as an overlay for its destructor hook, and the overlay deletes
+  the two trivial upstream copies from its `runtime.go` so only one remains.
+- **Five overlays were stale before this follow and it reverted them.** Sprint
+  48's resource-identity check, the static-property reference and the lazy host
+  ancestor had been committed to the tree but never captured, so the overlay
+  install put the older files back. `internal/phpval/identical.go` lost the
+  resource hook (two empty streams compared identical), `runner/static.go`,
+  `runner/runner_assign.go`, `runner/flatstack_call.go` and `runner/helpers.go`
+  lost their sprint-48 lines. All are captured again and the fixtures pass:
+  `resource_identity.phpt`, `static_ref.phpt` and `host_parent_lazy.phpt`.
+
 ## 2026-12-11 - upstream e427524f
 
 - follow `e427524f`, 165 commits after `f24b263c`

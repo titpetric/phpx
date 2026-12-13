@@ -156,6 +156,14 @@ func (h *flatHost) SetStaticProp(class, name string, value any, op string) error
 	if err != nil {
 		return err
 	}
+	if cell, ok := bag[name].(*model.Cell); ok {
+		next, err := applyAssignOp(op, cell.V, value)
+		if err != nil {
+			return err
+		}
+		cell.Set(next)
+		return nil
+	}
 	next, err := applyAssignOp(op, bag[name], value)
 	if err != nil {
 		return err

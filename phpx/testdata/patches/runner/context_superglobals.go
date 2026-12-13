@@ -23,12 +23,16 @@ import (
 // stdlib/ps/http reaches this Context through RequestContext at call time.
 // Either order of registration works.
 func (c Context) Register(rt *Runtime) {
-	// The request has crossed into the runtime: fold its host-side size into
-	// the memory baseline for the rest of this request's lifetime.
-	rt.AccountRequest(c)
+	// The request's footprint folds into the memory baseline on the first walk.
 	// Make request cookies and staged response headers available to bindings
-	// whose methods receive the runtime lifecycle context.
-	rt.SetContext(context.WithValue(rt.Context(), requestContextKey{}, c))
+	// whose methods receive the runtime lifecycle context. The value joins the
+	// context SetContext derived; rebinding here would cancel and watch it again.
+	if !rt.contextBound {
+		rt.SetContext(rt.ctx)
+	}
+	rt.requestBound = true
+	rt.foldFootprint = true
+	rt.ctx = context.WithValue(rt.ctx, requestContextKey{}, c)
 
 	// Superglobals bind on their first read. Every superglobal is a view over
 	// what the request holds, and a view decodes what it needs on the first
@@ -43,7 +47,6 @@ func (c Context) Register(rt *Runtime) {
 	for _, name := range superglobalNames {
 		rt.auto.Set(name, nil)
 	}
-	rt.lazyGlobals = c.autoGlobal
 
 	argvArr := rt.scratchArray("argv")
 	for i, arg := range c.Argv {

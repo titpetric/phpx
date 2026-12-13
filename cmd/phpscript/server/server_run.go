@@ -21,6 +21,7 @@ import (
 	"github.com/titpetric/phpx/internal/flags"
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/runner/coverage"
+	database "github.com/titpetric/phpx/stdlib/ps"
 	files "github.com/titpetric/phpx/stdlib/ps"
 	mail "github.com/titpetric/phpx/stdlib/ps"
 	stdruntime "github.com/titpetric/phpx/stdlib/ps"
@@ -96,6 +97,10 @@ type handler struct {
 	// runner.SessionPool.
 	pool *runner.SessionPool
 
+	// requests holds the request Context between requests, one per concurrent
+	// handler. The maps a request fills come back cleared; see runner.RequestPool.
+	requests *runner.RequestPool
+
 	// coverage counts the statements every request runs, folded per request so
 	// no AST-keyed state outlives the program.
 	// Nil is off, the state of a server started without --cover.
@@ -141,6 +146,7 @@ func newHandler(root fs.FS, rootDir, documentRoot string, options runner.Options
 	h.phpOptions.SAPI = "cgi-phpscript"
 	h.phpOptions.RootFS = root
 	h.pool = runner.NewSessionPool(0, h.buildRuntime)
+	h.requests = runner.NewRequestPool(0)
 	return h, nil
 }
 
@@ -244,7 +250,7 @@ func (h *handler) serverVars(request runner.Context, r *http.Request, filename s
 	request.Server["SERVER_NAME"] = strings.TrimSuffix(strings.ToLower(host), ".")
 }
 
-func (h *handler) run(w http.ResponseWriter, r *http.Request, filename string, vars func(runner.Context)) (runner.Context, []byte, error) {
+func (h *handler) run(w http.ResponseWriter, r *http.Request, filename string, request runner.Context, vars func(runner.Context)) (runner.Context, []byte, error) {
 	var out bytes.Buffer
 
 	// A pooled runtime, registered once by buildRuntime and reset between
@@ -271,17 +277,13 @@ func (h *handler) run(w http.ResponseWriter, r *http.Request, filename string, v
 		defer h.coverage.Add(collector)
 	}
 
-	reqCtx := runner.FromRequestOptions(r, h.phpOptions)
-	// Uploaded parts land in temporary files for the script to read; they
-	// belong to this request and nothing outlives it.
-	defer reqCtx.Cleanup()
-	h.serverVars(reqCtx, r, filename)
+	h.serverVars(request, r, filename)
 	if vars != nil {
-		vars(reqCtx)
+		vars(request)
 	}
-	reqCtx.Register(rt)
+	request.Register(rt)
 	// The parsed request and the response writer live for this request too;
-	// Register accounted the Context, these are the host structures around it.
+	// The first memory walk accounts the Context; these are the host structures around it.
 	rt.AccountRequest(r, w)
 
 	prog, err := rt.LoadFile(filename)
@@ -297,11 +299,13 @@ func (h *handler) run(w http.ResponseWriter, r *http.Request, filename string, v
 			trace.Root().SetAttribute("memory_limit", rt.MemoryLimit().Bytes())
 		}
 	}
-	return reqCtx, out.Bytes(), err
+	return request, out.Bytes(), err
 }
 
 func (h *handler) servePHP(w http.ResponseWriter, r *http.Request, filename string) {
-	reqCtx, body, err := h.run(w, r, filename, nil)
+	request := h.requests.Take(r, h.phpOptions)
+	defer h.requests.Release(request)
+	reqCtx, body, err := h.run(w, r, filename, request, nil)
 	status := reqCtx.StatusFor(err)
 
 	// What went wrong, for the site's error page to use. A failure sets the
@@ -332,7 +336,11 @@ func serveStatus(w http.ResponseWriter, status int) {
 
 // Run starts the platform lifecycle and waits for shutdown.
 func Run(ctx context.Context, args []string, appConfig config.Config, globals *flags.Options) error {
-	manager, err := newManager(ctx, args, appConfig, globals)
+	loaded, err := loadRootConfig(appConfig, globals, args)
+	if err != nil {
+		return err
+	}
+	manager, err := newManager(ctx, args, loaded, globals)
 	if err != nil {
 		return err
 	}
@@ -371,7 +379,11 @@ func newManager(ctx context.Context, args []string, started config.Config, globa
 		if err != nil {
 			return err
 		}
-		return appConfig.Check(name, root)
+		appConfig, discovered, err := withSites(appConfig, globals.ConfigFile, root)
+		if err != nil {
+			return err
+		}
+		return appConfig.Check(name, checkedRoot(appConfig, globals.ConfigFile, root, discovered))
 	}
 
 	// A reload discards the platform value every registration binds to. Each
@@ -406,18 +418,20 @@ func setup(ctx context.Context, svc *Service, appConfig config.Config, args []st
 		observers = append(observers, telemetry.NewModule(recorder.Tracer()))
 	}
 
+	appConfig, discovered, err := withSites(appConfig, globals.ConfigFile, rootArg(args))
+	if err != nil {
+		return err
+	}
+
 	if len(appConfig.VirtualHost) > 0 {
-		if len(args) > 0 {
+		if len(args) > 0 && !rootIsHost(globals.ConfigFile, args[0], discovered) {
 			return config.ErrRootWithVirtualHosts(args[0])
 		}
 		if err := registerVirtualHosts(ctx, svc, appConfig, globals, cover); err != nil {
 			return err
 		}
 	} else {
-		root := rootArg(args)
-		if root == "" {
-			root = "."
-		}
+		root := checkedRoot(appConfig, globals.ConfigFile, rootArg(args), discovered)
 		if err := registerSite(svc, appConfig, observers, root, globals, cover); err != nil {
 			return err
 		}
@@ -464,6 +478,7 @@ func registerSite(svc *Service, appConfig config.Config, observers []runner.Obse
 	// runner.ScriptEnvironment holds infrastructure variables back.
 	runnerOptions := appConfig.Runner
 	runnerOptions.Env = append(append([]string{}, os.Environ()...), appConfig.Env...)
+	runnerOptions.Database = database.NewAtConnections(root, runnerOptions.Env, appConfig.Database)
 
 	// The mail servers its scripts can name are the ones the configuration
 	// named, and the credentials behind them stay with the provider.

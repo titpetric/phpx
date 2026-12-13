@@ -73,10 +73,18 @@ type Runtime struct {
 	// Implementing classes take nothing from it (docs/design.md).
 	interfaces map[string]*model.InterfaceDecl
 
-	// lazyGlobals binds one superglobal on its first read. Context.Register
-	// installs it per request in place of building all seven views eagerly,
-	// because a page reads one superglobal or none; see Runtime.resolveAuto.
+	// lazyGlobals binds one superglobal on its first read. The runtime installs
+	// it once, and reads the request Context.Register bound; see Runtime.resolveAuto.
 	lazyGlobals func(name string) any
+
+	// Context.Register sets requestBound and resetExecution clears it.
+	// lazyGlobals answers a superglobal only while requestBound holds.
+	requestBound bool
+
+	// SetContext sets contextBound. Register binds the request to a context a
+	// host installed; a runtime no host touched still needs the derived one,
+	// and leaves contextBound unset.
+	contextBound bool
 
 	// auto holds the request superglobals in fixed fields; see
 	// phpval.AutoGlobals for why they are not globals map entries.
@@ -352,7 +360,10 @@ type Runtime struct {
 	frameSeq  uint64
 	vmWalkers []func(yield func(any))
 
-	memBase int64 // host request overhead, accounted by AccountRequest
+	memBase int64 // host request overhead, accounted by AccountRequest and the first walk
+	// foldFootprint marks a bound request whose Context the first walk adds
+	// to memBase; a script that never asks pays nothing for the walk.
+	foldFootprint bool
 	// infoSections are the blocks phpinfo() prints after the runtime's own,
 	// contributed by whatever holds memory across requests.
 	infoSections []namedInfoSection
@@ -360,7 +371,7 @@ type Runtime struct {
 	memPeak      int64            // high-water mark, refreshed at every walk
 	memRealPeak  int64            // high-water mark of the Go heap's system bytes
 	memReal      realUsageSamples // metric samples a real-usage read fills
-	memVisit     visitedSet       // walk working set, kept and cleared between walks
+	memVisit     *visitedSet      // walk working set, kept and cleared between walks
 	memVMTotal   int64            // what a running flat VM's walker reported
 	memTick      int              // statements since the last checkpoint walk
 	memPending   int64            // shallow bytes host calls produced since the last walk
@@ -502,6 +513,7 @@ func newRuntime(w io.Writer, opts Options) *Runtime {
 		},
 		memUsage: runtimeBaseline,
 	}
+	rt.lazyGlobals = rt.requestGlobal
 	rt.registerCompiledTreeInfo()
 	return rt
 }
@@ -566,7 +578,8 @@ func (rt *Runtime) resetExecution(out io.Writer, stdin io.Reader) {
 	}
 	clear(rt.globals)
 	rt.auto.Reset()
-	rt.lazyGlobals = nil
+	rt.requestBound = false
+	rt.foldFootprint = false
 	// The scratch containers stay for the next Register, emptied now so a
 	// reset session retains nothing of the last request's values.
 	for _, arr := range rt.sgScratch {
@@ -633,6 +646,7 @@ func (rt *Runtime) SetContext(ctx context.Context) {
 	rt.host, rt.client = ctx, ctx
 	rt.clientDone = watchEnd(ctx)
 	rt.bindContext()
+	rt.contextBound = true
 	for _, observer := range rt.observers {
 		observer.UpdateStatus(rt.ctx, rt.status)
 	}
