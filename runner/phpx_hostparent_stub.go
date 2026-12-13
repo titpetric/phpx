@@ -38,6 +38,11 @@ func (rt *Runtime) phpxHostParentCall(_, _ string, _ []any, _ *Scope) (any, bool
 // phpxHostHasMethod is true untagged, where a host value is called as it was.
 func phpxHostHasMethod(_ any, _ string) bool { return true }
 
+// phpxHostLazy builds no host value untagged: the value is the object.
+func (rt *Runtime) phpxHostLazy(_ *model.Object, _ string, _ *Scope) (any, bool, error) {
+	return nil, false, nil
+}
+
 // phpxHostArg finds no host value untagged.
 func phpxHostArg(_ any) (any, bool) { return nil, false }
 

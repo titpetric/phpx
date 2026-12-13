@@ -67,6 +67,41 @@ func phpxHostValue(obj *model.Object) (any, bool) {
 	return obj.PhpxHost, true
 }
 
+// phpxHostLazy builds the host value behind a script object whose class
+// extends a host class but whose constructor never called parent::__construct.
+// A host class whose constructor takes no argument, as XMLWriter's does, is
+// created on the first method the script class leaves to it; php builds the
+// internal object at `new` regardless of what the script constructor calls.
+func (rt *Runtime) phpxHostLazy(obj *model.Object, method string, scope *Scope) (any, bool, error) {
+	if obj == nil || obj.Class == nil || obj.PhpxHost != nil {
+		return nil, false, nil
+	}
+	for _, name := range obj.Class.Ancestors {
+		ctor, found := rt.lookupConstructor(name)
+		if !found || ctorNeedsArgs(ctor) {
+			continue
+		}
+		host, err := rt.invokeEntry(ctor, nil, scope)
+		if err != nil {
+			return nil, false, err
+		}
+		obj.PhpxHost = host
+		return host, true, nil
+	}
+	return nil, false, nil
+}
+
+// ctorNeedsArgs reports whether a host constructor requires a parameter. The
+// zero-argument constructor is the one that can run before the script class's
+// own constructor does.
+func ctorNeedsArgs(ctor *funcEntry) bool {
+	rv := reflect.ValueOf(ctor.fn)
+	if rv.Kind() != reflect.Func || rv.Type().IsVariadic() {
+		return false
+	}
+	return rv.Type().NumIn() > 0
+}
+
 // PhpxHostValue is phpxHostValue for a binding that has to read the host value
 // behind a script object, such as a comparison of two dates.
 func PhpxHostValue(obj *model.Object) (any, bool) { return phpxHostValue(obj) }
