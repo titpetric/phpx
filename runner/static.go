@@ -150,6 +150,11 @@ func (rt *Runtime) helperStaticProp(ref *scopeRef) func(class, name string) (any
 		if err != nil {
 			return nil, err
 		}
+		// A `&` binding stores the property's slot, as an array element does;
+		// the read answers the value the slot holds.
+		if cell, ok := bag[name].(*model.Cell); ok {
+			return cell.V, nil
+		}
 		return bag[name], nil
 	}
 }
@@ -159,6 +164,10 @@ func (rt *Runtime) setStaticProp(class, name string, value any, scope *Scope) er
 	bag, err := rt.staticStorageFor(class, name, scope)
 	if err != nil {
 		return err
+	}
+	if cell, ok := bag[name].(*model.Cell); ok {
+		cell.Set(value)
+		return nil
 	}
 	bag[name] = value
 	return nil

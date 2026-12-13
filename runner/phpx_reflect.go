@@ -594,6 +594,12 @@ func (rt *Runtime) PhpxStaticProp(class, name string, rest ...any) (any, error) 
 	if err != nil {
 		return nil, err
 	}
+	if cell, ok := bag[name].(*model.Cell); ok {
+		if len(rest) == 2 {
+			cell.Set(rest[0])
+		}
+		return cell.V, nil
+	}
 	if len(rest) == 2 {
 		bag[name] = rest[0]
 	}

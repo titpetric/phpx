@@ -93,6 +93,24 @@ func (rt *Runtime) phpxCellOf(e model.Expr, scope *Scope) (*model.Cell, error) {
 		if obj, ok := base.(*model.Object); ok {
 			return obj.PropCell(rt.phpxSlotKey(obj, name, scope)), nil
 		}
+	case *model.StaticProp:
+		// The class keeps its statics in a Go map, so the slot is a cell the
+		// map holds, kept current by Mirror: `$d =& self::$prop` aliases the
+		// property, which is what dompdf's CSS defaults build on.
+		name, err := rt.phpxStaticName(x, scope)
+		if err != nil {
+			return nil, err
+		}
+		bag, err := rt.staticStorageFor(x.Class, name, scope)
+		if err != nil {
+			return nil, err
+		}
+		if cell, ok := bag[name].(*model.Cell); ok {
+			return cell, nil
+		}
+		cell := &model.Cell{V: bag[name], Mirror: func(v any) { bag[name] = v }}
+		bag[name] = cell
+		return cell, nil
 	}
 	if idx, ok := modelutil.UnwrapParenthesized(e).(*model.Index); ok {
 		if cell, err := rt.phpxElementCell(idx, scope); cell != nil || err != nil {

@@ -82,6 +82,16 @@ func (rt *Runtime) assignValue(target model.Expr, op string, value model.Expr, s
 		if err != nil {
 			return nil, err
 		}
+		// A property a `&` binding named holds its slot, which a write updates
+		// in place so the binding sees it.
+		if cell, ok := bag[name].(*model.Cell); ok {
+			next, err := applyAssignOp(op, cell.V, rhs)
+			if err != nil {
+				return nil, err
+			}
+			cell.Set(next)
+			return next, nil
+		}
 		next, err := applyAssignOp(op, bag[name], rhs)
 		if err != nil {
 			return nil, err
@@ -276,6 +286,9 @@ func (rt *Runtime) readLValue(target model.Expr, scope *Scope) (any, error) {
 		if err != nil {
 			return nil, err
 		}
+		if cell, ok := bag[name].(*model.Cell); ok {
+			return cell.V, nil
+		}
 		return bag[name], nil
 	case *model.Index:
 		base, err := rt.Eval(tgt.Base, scope)
@@ -333,6 +346,10 @@ func (rt *Runtime) assignTo(target model.Expr, val any, scope *Scope) error {
 		bag, err := rt.staticStorageFor(tgt.Class, name, scope)
 		if err != nil {
 			return err
+		}
+		if cell, ok := bag[name].(*model.Cell); ok {
+			cell.Set(val)
+			return nil
 		}
 		bag[name] = val
 		return nil
