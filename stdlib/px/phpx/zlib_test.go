@@ -1,3 +1,5 @@
+//go:build phpx
+
 package phpx
 
 import (
