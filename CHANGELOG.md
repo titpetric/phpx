@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-14 - sprint 49
+
+- **followed `1593fce9`, rebased four overlays and restored five the last sprint
+  never captured.** The request pool's `Context.start`/`release` and the memory
+  walk's request-footprint fold are upstream's now, and the fork's `SAPI` field
+  and its reused visited set sit on top. The resource-identity hook, the
+  static-property reference and the lazy host ancestor had been committed to
+  the tree but not to `phpx/testdata/patches`, so the overlay install reverted
+  them. All five files are captured again and their fixtures pass.
+- **php's incremental zlib API is bound.** `deflate_init`, `deflate_add`,
+  `inflate_init` and `inflate_add` over Go's compress packages, with the
+  `ZLIB_*` constants and the `DeflateContext` and `InflateContext` classes.
+  ZipStream, behind PhpSpreadsheet's XLSX writer, streams its archive this way.
+- **ZipArchive is bound, read-only, over archive/zip**, with php's error codes,
+  stat arrays and `numFiles` and `name` properties.
+- **akaunting's XLSX export writes its archive end to end** and now stops at
+  `simplexml_load_string()` in PhpSpreadsheet's template reader.
+  `ReportsTest` passes 4 of 9 where php passes 6.
+- Dependencies upgraded, the loop holds at 562 ms, and the fork's fixture tree
+  is 306 of 306.
+
 ## 2026-12-14 - upstream 1593fce9
 
 - follow `1593fce9`, 172 commits after `e427524f`
