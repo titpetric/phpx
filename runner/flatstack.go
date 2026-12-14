@@ -177,9 +177,7 @@ func (h flatHost) Index(base, index any) any {
 	return h.IndexRead(base, index, false, false)
 }
 
-// IndexRead reads an index with the context the compiler marked: quiet is an
-// isset()/empty() argument and silent a ?? operand. A read of a key the
-// container does not hold raises php's warning, except in those two contexts.
+// IndexRead reads an index, warning on an absent key outside isset() and ??.
 func (h flatHost) IndexRead(base, index any, quiet, silent bool) any {
 	if quiet {
 		h.runtime.phpxQuietEnter(false)
