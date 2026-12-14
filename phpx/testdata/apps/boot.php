@@ -7,6 +7,9 @@ putenv('APP_ENV=testing');
 putenv('DB_CONNECTION=sqlite');
 putenv('DB_DATABASE=:memory:');
 putenv('CACHE_STORE=array');
+// Laravel 10 reads CACHE_DRIVER and 11 and later CACHE_STORE; both are the
+// in-process store so no cached page from an earlier run answers a request.
+putenv('CACHE_DRIVER=array');
 putenv('SESSION_DRIVER=array');
 putenv('QUEUE_CONNECTION=sync');
 $_ENV['APP_KEY'] = 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
@@ -14,6 +17,7 @@ $_ENV['APP_ENV'] = 'testing';
 $_ENV['DB_CONNECTION'] = 'sqlite';
 $_ENV['DB_DATABASE'] = ':memory:';
 $_ENV['CACHE_STORE'] = 'array';
+$_ENV['CACHE_DRIVER'] = 'array';
 $_ENV['SESSION_DRIVER'] = 'array';
 echo "1 autoload\n";
 require 'vendor/autoload.php';

@@ -43,7 +43,9 @@ APP_ENV=testing APP_KEY=base64:... DB_CONNECTION=sqlite DB_DATABASE=:memory: \
 ```
 
 On 2026-12-04 that prints `OK (13 tests, 75 assertions)` for urlhub's `RegisterTest`, where the same command under
-php prints the same totals. `cover.sh <phpx> <app> <test path>` runs a suite under `--cover` and prints the
+php prints the same totals. `CACHE_DRIVER` and `CACHE_STORE` are both the in-process store, because Laravel 10 reads
+the first and 11 and later the second: left at the file default, a cached page from an earlier run answers a request
+and the suite runs no app code for it. `cover.sh <phpx> <app> <test path>` runs a suite under `--cover` and prints the
 statements that ran in the app's `app/` tree, in `laravel/framework` and in all of vendor, and the `app/` files
 the run hit, loaded and could have reached: urlhub's `tests/Feature` reaches the numbers in
 [../../docs/TESTING.md](../../docs/TESTING.md#suite-statement-coverage). The statement denominator is the files the run
