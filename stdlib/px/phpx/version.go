@@ -13,8 +13,8 @@ func init() {
 }
 
 const (
-	phpxRelease = 27
-	phpxVersion = "8.4.27"
+	phpxRelease = 28
+	phpxVersion = "8.4.28"
 )
 
 // registerPhpxVersion raises the reported patch level past upstream's 8.4.0.
