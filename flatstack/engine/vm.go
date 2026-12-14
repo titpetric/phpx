@@ -1184,11 +1184,15 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 			if popErr != nil {
 				return popErr
 			}
-			if quiet, ok := host.(quietPropHost); ok && inst.b != 0 {
+			if inst.b != 0 {
 				// The read is the argument of an isset() or empty(), where
 				// php asks __isset first. A host without the quiet read
 				// answers the ordinary property read.
-				st.stack = append(st.stack, quiet.GetPropertyQuiet(receiver, inst.name, inst.c != 0))
+				if quiet, ok := host.(quietPropHost); ok {
+					st.stack = append(st.stack, quiet.GetPropertyQuiet(receiver, inst.name, inst.c != 0))
+				} else {
+					st.stack = append(st.stack, host.GetProperty(receiver, inst.name))
+				}
 			} else {
 				st.stack = append(st.stack, host.GetProperty(receiver, inst.name))
 			}

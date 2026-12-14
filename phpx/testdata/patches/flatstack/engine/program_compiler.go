@@ -48,11 +48,7 @@ type compiler struct {
 	// makes each hook a one-time mark.
 	cover       bool
 	coverAtomic bool
-	// quiet marks the property reads the compiler is lowering inside an
-	// isset() or empty() argument, where php asks __isset before __get.
-	// quietFinal marks the read whose property is the whole argument; isset()
-	// answers it from __isset alone, where empty() and a nested read need the
-	// value. Both reset inside a function, method or closure body.
+	// quiet marks an isset()/empty() argument's property reads, quietFinal the one the call answers.
 	quiet      bool
 	quietFinal bool
 }
@@ -1507,8 +1503,7 @@ func boolInt(value bool) int {
 	return 0
 }
 
-// quietCallName reports whether the call is isset() or empty(), the two
-// constructs whose property reads ask __isset first, and which of them it is.
+// quietCallName reports whether the call is isset() or empty(), and which.
 func quietCallName(name string) (quiet, isset bool) {
 	switch {
 	case strings.EqualFold(strings.TrimPrefix(name, "\\"), "isset"):
@@ -1519,9 +1514,7 @@ func quietCallName(name string) (quiet, isset bool) {
 	return false, false
 }
 
-// quietFinalProp reports whether arg is one property read on a variable, the
-// property whose existence isset() answers from __isset alone. A nested read
-// needs the value its parent answered, as the interpreter's quiet mode does.
+// quietFinalProp reports whether arg is one property read on a variable.
 func quietFinalProp(arg model.Expr) bool {
 	prop, ok := modelutil.UnwrapParenthesized(arg).(*model.PropAccess)
 	if !ok || prop.NameExpr != nil {
