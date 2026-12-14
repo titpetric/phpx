@@ -346,19 +346,15 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 
 ### `Runtime\PS\Compat`
 
-| Kind     | Name               | Signature                   |
-|----------|--------------------|-----------------------------|
-| function | `ob_clean`         | `ob_clean(): bool`          |
-| function | `ob_end_clean`     | `ob_end_clean(): bool`      |
-| function | `ob_end_flush`     | `ob_end_flush(): bool`      |
-| function | `ob_flush`         | `ob_flush(): bool`          |
-| function | `ob_get_clean`     | `ob_get_clean(): mixed`     |
-| function | `ob_get_contents`  | `ob_get_contents(): mixed`  |
-| function | `ob_get_flush`     | `ob_get_flush(): mixed`     |
-| function | `ob_get_length`    | `ob_get_length(): mixed`    |
-| function | `ob_get_level`     | `ob_get_level(): int`       |
-| function | `ob_list_handlers` | `ob_list_handlers(): array` |
-| function | `ob_start`         | `ob_start(mixed ...): bool` |
+| Kind     | Name              | Signature                   |
+|----------|-------------------|-----------------------------|
+| function | `ob_end_clean`    | `ob_end_clean(): bool`      |
+| function | `ob_end_flush`    | `ob_end_flush(): bool`      |
+| function | `ob_get_clean`    | `ob_get_clean(): mixed`     |
+| function | `ob_get_contents` | `ob_get_contents(): mixed`  |
+| function | `ob_get_flush`    | `ob_get_flush(): mixed`     |
+| function | `ob_get_level`    | `ob_get_level(): int`       |
+| function | `ob_start`        | `ob_start(mixed ...): bool` |
 
 ### `Runtime\PS\HTTP\SAPI`
 
@@ -367,7 +363,7 @@ Each area with every name it binds, in the order `phpscript list --bindings` pri
 | function | `apache_request_headers` | `apache_request_headers(): array`       |
 | function | `get_all_headers`        | `get_all_headers(): array`              |
 | function | `getallheaders`          | `getallheaders(): array`                |
-| function | `header`                 | `header(mixed, mixed ...): mixed`       |
+| function | `header`                 | `header(string, mixed ...)`             |
 | function | `http_response_code`     | `http_response_code(mixed ...): mixed`  |
 | function | `setcookie`              | `setcookie(string, mixed ...): bool`    |
 | function | `setrawcookie`           | `setrawcookie(string, mixed ...): bool` |
