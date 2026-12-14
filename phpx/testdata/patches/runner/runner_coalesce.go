@@ -44,7 +44,9 @@ func (rt *Runtime) coalesceIndex(tgt *model.Index, value model.Expr, scope *Scop
 	if result, done, err := rt.phpxCoalesceElement(base, key, value, scope); done {
 		return result, err
 	}
-	if cur := helperIndex(base, key); cur != nil {
+	// A key the container does not hold reads as null, so ??= stores; a key
+	// that holds null stores too, and one that holds "" is left alone.
+	if cur, present := helperIndexOK(base, key); present && cur != nil {
 		return cur, nil
 	}
 	rhs, err := rt.Eval(value, scope)

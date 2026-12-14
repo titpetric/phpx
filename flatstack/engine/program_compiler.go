@@ -112,6 +112,18 @@ func (c *compiler) emit(inst instruction) int {
 	return index
 }
 
+// index emits a read of node[idx]; flag 1 is an isset()/empty() argument and 2 a ?? operand.
+func (c *compiler) index(node *model.Index, flag int, path string) error {
+	if err := c.expr(node.Base, path+".base"); err != nil {
+		return err
+	}
+	if err := c.expr(node.Index, path+".index"); err != nil {
+		return err
+	}
+	c.emit(instruction{op: opIndex, a: flag})
+	return nil
+}
+
 func (c *compiler) constant(value any) int {
 	index := len(c.program.constants)
 	c.program.constants = append(c.program.constants, value)
@@ -944,13 +956,12 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 		if node.Index == nil {
 			return unsupported(path, "append index read")
 		}
-		if err := c.expr(node.Base, path+".base"); err != nil {
-			return err
+		flag := 0
+		if c.quiet {
+			// isset() and empty() govern the reads written in their argument.
+			flag = 1
 		}
-		if err := c.expr(node.Index, path+".index"); err != nil {
-			return err
-		}
-		c.emit(instruction{op: opIndex})
+		return c.index(node, flag, path)
 	case *model.Binary:
 		return c.binary(node, path)
 	case *model.Unary:
@@ -968,7 +979,13 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 		c.emit(instruction{op: opUnary, name: node.Op})
 	case *model.Coalesce:
 		// Left stays on the stack when it is set; a null is dropped for Right.
-		if err := c.expr(node.Left, path+".left"); err != nil {
+		// A left that is an index reads without the undefined-key warning php's
+		// ?? suppresses; its base and key compile the ordinary way.
+		if idx, ok := modelutil.UnwrapParenthesized(node.Left).(*model.Index); ok && idx.Index != nil {
+			if err := c.index(idx, 2, path+".left"); err != nil {
+				return err
+			}
+		} else if err := c.expr(node.Left, path+".left"); err != nil {
 			return err
 		}
 		c.emit(instruction{op: opDup})

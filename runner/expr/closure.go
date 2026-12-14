@@ -14,6 +14,11 @@ type Env struct {
 	Vars []any
 	Base map[string]any
 
+	// WarnIndex reports a read of an index the base does not hold, the
+	// warning php raises for `$a['missing']`. A compiler with no runtime
+	// behind it leaves it nil and the read stays silent.
+	WarnIndex func(base, index any)
+
 	// Scratch is the argument arena scratchCall boxes into, growing across
 	// evaluations and reset when the environment goes back to its pool. The
 	// arena is stack-disciplined: a call pushes its arguments, borrows the
@@ -32,13 +37,17 @@ type closure = func(env *Env) (any, error)
 // anything that re-enters the interpreter (__call, __get, __new, registered
 // functions) stays an env lookup, because those are per-runtime closures.
 type Helpers struct {
-	Truthy    func(v any) bool
-	Concat    func(a, b any) string
-	Str       func(v any) string
-	Pair      func(key, val any) model.ArrayItemValue
-	Array     func(items ...model.ArrayItemValue) *model.Array
-	GoLit     func(mapLit bool, keyType, valType string, items ...model.ArrayItemValue) (any, error)
-	Index     func(base, idx any) any
+	Truthy func(v any) bool
+	Concat func(a, b any) string
+	Str    func(v any) string
+	Pair   func(key, val any) model.ArrayItemValue
+	Array  func(items ...model.ArrayItemValue) *model.Array
+	GoLit  func(mapLit bool, keyType, valType string, items ...model.ArrayItemValue) (any, error)
+	Index  func(base, idx any) any
+	// IndexOK answers base[idx] and whether the base held the key, so a read
+	// of a key it does not hold can raise php's warning. A compiler without it
+	// reads through Index and stays silent.
+	IndexOK   func(base, idx any) (any, bool)
 	Cast      func(typ string, v any) any
 	Arith     func(op string, a, b any) (any, error)
 	Compare   func(op string, a, b any) bool

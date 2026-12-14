@@ -11,7 +11,9 @@ class ArrayIterator implements Iterator, Countable, ArrayAccess {
     private $keys = [];
     private $pos = 0;
     public function __construct($array = []) { $this->storage = $array; $this->keys = array_keys($array); }
-    public function current(): mixed { return $this->storage[$this->keys[$this->pos]]; }
+    // Past the end php answers null and raises nothing, so the key is tested
+    // before the read rather than letting the storage read warn.
+    public function current(): mixed { $k = $this->keys[$this->pos] ?? null; return $k === null ? null : ($this->storage[$k] ?? null); }
     public function key(): mixed { return $this->keys[$this->pos] ?? null; }
     public function next(): void { $this->pos++; }
     public function rewind(): void { $this->keys = array_keys($this->storage); $this->pos = 0; }
@@ -71,9 +73,11 @@ class SplObjectStorage implements Countable, Iterator, ArrayAccess {
     }
     public function offsetSet($object, $info = null): void { $this->attach($object, $info); }
     public function offsetUnset($object): void { $this->detach($object); }
-    public function getInfo() { $k = array_keys($this->objects); return $this->data[$k[$this->pos]] ?? null; }
-    public function setInfo($info) { $k = array_keys($this->objects); if (isset($k[$this->pos])) { $this->data[$k[$this->pos]] = $info; } }
-    public function current(): mixed { $k = array_keys($this->objects); return $this->objects[$k[$this->pos]]; }
+    public function getInfo() { $k = array_keys($this->objects)[$this->pos] ?? null; return $k === null ? null : ($this->data[$k] ?? null); }
+    public function setInfo($info) { $k = array_keys($this->objects)[$this->pos] ?? null; if ($k !== null) { $this->data[$k] = $info; } }
+    // php throws on an invalid position rather than warning about the keys
+    // array, which an unguarded read would now do.
+    public function current(): mixed { $k = array_keys($this->objects)[$this->pos] ?? null; if ($k === null) { throw new RuntimeException('Called current() on invalid iterator'); } return $this->objects[$k]; }
     public function key(): mixed { return $this->pos; }
     public function next(): void { $this->pos++; }
     public function rewind(): void { $this->pos = 0; }

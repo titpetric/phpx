@@ -209,6 +209,7 @@ func (rt *Runtime) acquireEnv(scope *Scope) *evalEnv {
 func (rt *Runtime) buildEnv(st *evalEnv) {
 	env := st.env
 	clear(env)
+	st.cenv.WarnIndex = rt.phpxIndexWarn
 	ref := st.ref
 	// PHP-semantic helpers (see helpers.go). They close over rt and the scope
 	// reference so that method dispatch and instantiation can re-enter the
@@ -286,7 +287,10 @@ func (rt *Runtime) releaseEnv(st *evalEnv) {
 	// length, and this drops them.
 	scratch := st.cenv.Scratch
 	clear(scratch[:len(scratch)])
-	st.cenv = expr.Env{Scratch: scratch[:0]}
+	// The warning hook stays: it is the runtime's for the environment's life.
+	st.cenv.Vars = nil
+	st.cenv.Base = nil
+	st.cenv.Scratch = scratch[:0]
 
 	rt.envMu.Lock()
 	if len(rt.envFree) < maxFreeEnvs {

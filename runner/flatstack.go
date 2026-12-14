@@ -174,16 +174,40 @@ func (h flatHost) SetConstant(name string, value any) {
 func (h flatHost) Array(items []model.ArrayItemValue) any { return helperArray(items...) }
 
 func (h flatHost) Index(base, index any) any {
+	return h.IndexRead(base, index, false, false)
+}
+
+// IndexRead reads an index with the context the compiler marked: quiet is an
+// isset()/empty() argument and silent a ?? operand. A read of a key the
+// container does not hold raises php's warning, except in those two contexts.
+func (h flatHost) IndexRead(base, index any, quiet, silent bool) any {
+	if quiet {
+		h.runtime.phpxQuietEnter(false)
+		defer h.runtime.phpxQuietLeave()
+	}
 	// A script object holding an ArrayAccess surface reads its offset through
-	// the same method the interpreter calls; helperIndex knows arrays, maps
-	// and strings and answers nil for the object.
+	// the same method the interpreter calls; helperIndexOK knows arrays, maps
+	// and strings and answers nil, false for the object.
 	if obj, ok := base.(*model.Object); ok {
 		if v, handled := h.objectIndex(obj, index); handled {
 			return v
 		}
 		return nil
 	}
-	return helperIndex(base, index)
+	v, present := helperIndexOK(base, index)
+	if present {
+		return v
+	}
+	if !silent {
+		h.runtime.phpxIndexWarn(base, index)
+	}
+	if quiet || silent {
+		// isset() and ?? read a key the container does not hold as null. A
+		// plain read keeps the value the read answers, "" for a byte outside
+		// a string, as php does.
+		return nil
+	}
+	return v
 }
 
 func (h flatHost) Truthy(value any) bool { return phpTruthy(value) }
@@ -228,7 +252,12 @@ func (h flatHost) SetIndex(base, key, value any, appendValue bool, op string) er
 	}
 	key = normalizeKey(key)
 	if op != "" && op != "=" {
-		current, _ := array.Get(key)
+		current, present := array.Get(key)
+		if !present {
+			// A compound assignment reads the element first, and php warns
+			// when the array does not hold it.
+			h.runtime.phpxIndexWarn(base, key)
+		}
 		binaryOp := strings.TrimSuffix(op, "=")
 		var err error
 		value, err = h.Binary(binaryOp, current, value)

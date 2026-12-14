@@ -39,6 +39,10 @@ func (dc *directCompiler) phpxQuietIndex(call string, arg model.Expr) (closure, 
 	if err != nil {
 		return nil, true, err
 	}
+	// A base that is not an ArrayAccess object reads the way an index does
+	// everywhere else, under the quiet bracket isset()/empty() sets, so a
+	// missing key raises no warning.
+	plain = phpxQuietMagic(plain, call, arg)
 	isEmpty := strings.EqualFold(call[strings.LastIndexByte(call, '\\')+1:], "empty")
 	return func(env *Env) (any, error) {
 		b, err := base(env)
@@ -74,10 +78,11 @@ func (dc *directCompiler) phpxQuietIndex(call string, arg model.Expr) (closure, 
 	}, true, nil
 }
 
-// phpxCoalesceIndex compiles `$object[$k] ?? $r` over an ArrayAccess object:
-// the read asks offsetExists and calls offsetGet only when it answers true, so
-// a key the object does not hold reads as null the way php's ?? reads it. Any
-// other base reads as an index does everywhere else, which the false says.
+// phpxCoalesceIndex compiles `$base[$k] ?? $r` for an ArrayAccess object, an
+// array, a map, a string or a scalar: the read asks offsetExists and calls
+// offsetGet only when it answers true, so a key the object does not hold reads
+// as null the way php's ?? reads it, and the plain read raises no undefined-key
+// warning, which php's ?? suppresses too.
 func (dc *directCompiler) phpxCoalesceIndex(idx *model.Index) (closure, bool, error) {
 	if idx.Index == nil {
 		return nil, false, nil
@@ -91,6 +96,7 @@ func (dc *directCompiler) phpxCoalesceIndex(idx *model.Index) (closure, bool, er
 		return nil, true, err
 	}
 	fn := dc.h.Index
+	okFn := dc.h.IndexOK
 	return func(env *Env) (any, error) {
 		b, err := base(env)
 		if err != nil {
@@ -102,6 +108,14 @@ func (dc *directCompiler) phpxCoalesceIndex(idx *model.Index) (closure, bool, er
 		}
 		obj, isObj := b.(*model.Object)
 		if !isObj {
+			if okFn != nil {
+				// A missing key reads as null, so ?? takes the right side
+				// even where a plain read answers "" (a byte outside a string).
+				if v, present := okFn(b, i); present {
+					return v, nil
+				}
+				return nil, nil
+			}
 			return fn(b, i), nil
 		}
 		exists, err := phpxOffsetCall(env, "exists", obj, i)

@@ -400,3 +400,10 @@ type staticVarHost interface {
 type quietPropHost interface {
 	GetPropertyQuiet(receiver any, name string, final bool) any
 }
+
+// indexReadHost reads an index with the context the compiler marked: quiet is
+// an isset()/empty() argument and silent a ?? operand, and neither warns about
+// a key the container does not hold.
+type indexReadHost interface {
+	IndexRead(container, index any, quiet, silent bool) any
+}

@@ -649,7 +649,13 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 			if popErr != nil {
 				return popErr
 			}
-			st.stack = append(st.stack, host.Index(base, index))
+			// a marks the read's context: 1 is an isset()/empty() argument and
+			// 2 a ?? operand, neither of which warns about a missing key.
+			if reader, ok := host.(indexReadHost); ok {
+				st.stack = append(st.stack, reader.IndexRead(base, index, inst.a == 1, inst.a == 2))
+			} else {
+				st.stack = append(st.stack, host.Index(base, index))
+			}
 		case opSetIndex:
 			var index, base, value any
 			var popErr error

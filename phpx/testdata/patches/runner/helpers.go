@@ -63,80 +63,6 @@ func stringOffset(idx any) (int64, bool) {
 	return 0, false
 }
 
-// helperIndex reads base[idx] for arrays, maps and slices.
-func helperIndex(base, idx any) any {
-	switch b := base.(type) {
-	case *model.Array:
-		v, _ := b.Get(normalizeKey(idx))
-		return v
-	case model.Keyed:
-		return b.Read(keyString(idx))
-	case string, []byte:
-		// String offset: $s[$i] is the byte at position i, as PHP's is and it
-		// agrees with strlen and with the offsets strpos and
-		// PREG_OFFSET_CAPTURE report. A negative offset counts from the end.
-		// mb_substr($s, $i, 1) is the character read.
-		//
-		// A []byte takes the same branch, read as the string it holds. It does
-		// not read as a list of integers. See phpval.Bytes.
-		text := phpString(base)
-		i, numeric := stringOffset(idx)
-		if !numeric {
-			// php refuses a key that spells no integer on a string, where an
-			// array takes it as a name. No byte sits at one.
-			return nil
-		}
-		if i < 0 {
-			i += int64(len(text))
-		}
-		if i < 0 || i >= int64(len(text)) {
-			// `isset`, `empty` and `??` read this value. A byte the string does
-			// not hold answers for all three. php answers the empty
-			// string here and raises a warning. The read is a defect either
-			// way.
-			return nil
-		}
-		return text[i : i+1]
-	case map[string]any:
-		// The shape a go binding returns. MapIndex copies every value out.
-		if key, ok := idx.(string); ok {
-			return b[key]
-		}
-		return b[keyString(idx)]
-	case []any:
-		i := toInt(idx)
-		if i < 0 || i >= int64(len(b)) {
-			return nil
-		}
-		return b[int(i)]
-	case nil:
-		return nil
-	}
-	rv := reflect.ValueOf(base)
-	switch rv.Kind() {
-	case reflect.Map:
-		// coerceArg converts the key to the map's own type first. A script
-		// index is an int64 or a string and reading a map[int]T with the value
-		// passed straight to MapIndex panics and answers nothing.
-		mapKey, ok := coerceArg(rv.Type().Key(), normalizeKey(idx))
-		if !ok || !mapKey.Type().AssignableTo(rv.Type().Key()) {
-			return nil
-		}
-		mv := rv.MapIndex(mapKey)
-		if !mv.IsValid() {
-			return nil
-		}
-		return mv.Interface()
-	case reflect.Slice, reflect.Array:
-		i := toInt(idx)
-		if i < 0 || i >= int64(rv.Len()) {
-			return nil
-		}
-		return rv.Index(int(i)).Interface()
-	}
-	return nil
-}
-
 // helperGet reads a property, a matching method becoming a callable bound to base.
 func (rt *Runtime) helperGet(ref *scopeRef) func(base any, name string) any {
 	return func(base any, name string) any {
@@ -245,6 +171,7 @@ var exprHelpers = &expr.Helpers{
 	Array:           helperArray,
 	GoLit:           helperGoLit,
 	Index:           helperIndex,
+	IndexOK:         helperIndexOK,
 	Cast:            helperCast,
 	Arith:           phpArith,
 	Compare:         phpCompare,

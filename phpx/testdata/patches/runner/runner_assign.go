@@ -161,7 +161,12 @@ func (rt *Runtime) assignIndex(tgt *model.Index, op string, value model.Expr, sc
 		return rhs, nil
 	}
 	k := normalizeKey(key)
-	cur, _ := arr.Get(k)
+	cur, present := arr.Get(k)
+	if !present && op != "" && op != "=" && op != "[]=" {
+		// A compound assignment reads the element before it writes, and php
+		// warns when the array does not hold it.
+		rt.phpxIndexWarn(base, k)
+	}
 	next, err := applyAssignOp(op, cur, rhs)
 	if err != nil {
 		return nil, err
@@ -306,7 +311,13 @@ func (rt *Runtime) readLValue(target model.Expr, scope *Scope) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		v, _ := arr.Get(normalizeKey(key))
+		key = normalizeKey(key)
+		v, present := arr.Get(key)
+		if !present {
+			// A compound assignment reads the element first, and php warns
+			// when the array does not hold it.
+			rt.phpxIndexWarn(base, key)
+		}
 		return v, nil
 	default:
 		return nil, fmt.Errorf("assign: unsupported target %T", target)

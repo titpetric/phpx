@@ -273,6 +273,7 @@ func (dc *directCompiler) compile(e model.Expr) (closure, error) {
 			return nil, err
 		}
 		fn := dc.h.Index
+		okFn := dc.h.IndexOK
 		return func(env *Env) (any, error) {
 			b, err := base(env)
 			if err != nil {
@@ -284,6 +285,13 @@ func (dc *directCompiler) compile(e model.Expr) (closure, error) {
 			}
 			if o, ok := b.(*model.Object); ok {
 				return phpxOffsetCall(env, "get", o, i)
+			}
+			if okFn != nil {
+				v, present := okFn(b, i)
+				if !present && env.WarnIndex != nil {
+					env.WarnIndex(b, i)
+				}
+				return v, nil
 			}
 			return fn(b, i), nil
 		}, nil
