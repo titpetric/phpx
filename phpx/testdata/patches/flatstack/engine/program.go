@@ -395,3 +395,10 @@ type closureHost interface {
 type staticVarHost interface {
 	StaticVarBag(node *model.StaticVar) (map[string]any, bool)
 }
+
+// quietPropHost reads a property inside an isset() or empty() argument, where
+// php asks __isset before __get and final marks the property whose existence
+// decides the call. A host without it reads every property the ordinary way.
+type quietPropHost interface {
+	GetPropertyQuiet(receiver any, name string, final bool) any
+}

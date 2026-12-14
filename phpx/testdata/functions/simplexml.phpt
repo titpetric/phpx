@@ -5,11 +5,9 @@ description: >
   children(), attributes(), xpath() and the string cast. The class is a script
   class, so instanceof, a typed parameter, count() and foreach answer as php's
   do; the text, attribute and numeric casts follow php's. The expected section
-  is what php 8.4 printed. The bytecode engine has no quiet mode for a magic
-  accessor, so the isset() of a child it does not hold reads as present and
-  the column is skipped.
-runner:
-  flatstack: false
+  is what php 8.4 printed. The bytecode engine marks the property reads of an
+  isset() argument, so its column asks __isset before __get as the
+  interpreter's quiet mode does.
 ---
 <?php
 $xml = simplexml_load_string('<?xml version="1.0"?><root a="1"><item id="2">two</item><item id="3">three</item><empty/></root>');
@@ -21,6 +19,7 @@ foreach ($xml->item as $i) {
     echo $i['id'], "=", (string) $i, "\n";
 }
 var_dump(isset($xml->item), isset($xml->missing), isset($xml->empty));
+var_dump(empty($xml->missing), empty($xml->item));
 echo $xml->attributes()['a'], "\n";
 echo $xml->item[0]->attributes()['id'], "\n";
 $ns = simplexml_load_string('<r xmlns="urn:test"><x k="1"/><x k="2"/></r>');
@@ -46,6 +45,8 @@ two
 bool(true)
 bool(false)
 bool(true)
+bool(true)
+bool(false)
 1
 2
 1 2

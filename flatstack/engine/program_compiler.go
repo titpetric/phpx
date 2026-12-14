@@ -48,6 +48,13 @@ type compiler struct {
 	// makes each hook a one-time mark.
 	cover       bool
 	coverAtomic bool
+	// quiet marks the property reads the compiler is lowering inside an
+	// isset() or empty() argument, where php asks __isset before __get.
+	// quietFinal marks the read whose property is the whole argument; isset()
+	// answers it from __isset alone, where empty() and a nested read need the
+	// value. Both reset inside a function, method or closure body.
+	quiet      bool
+	quietFinal bool
 }
 
 // Compile validates and lowers the entire AST, refusing any node it cannot execute.
@@ -429,10 +436,13 @@ func (c *compiler) classMethod(className string, node *model.FuncDecl, path stri
 	c.class = className
 	enclosingStatics, enclosingClosure := c.statics, c.inClosure
 	c.statics, c.inClosure = map[string]int{}, false
+	enclosingQuiet, enclosingFinal := c.quiet, c.quietFinal
+	c.quiet, c.quietFinal = false, false
 	defer func() {
 		c.loops = enclosing
 		c.class = enclosingClass
 		c.statics, c.inClosure = enclosingStatics, enclosingClosure
+		c.quiet, c.quietFinal = enclosingQuiet, enclosingFinal
 	}()
 	paramSlots := make([]int, 0, 1+len(node.Params))
 	paramSlots = append(paramSlots, c.slot("this"))
@@ -565,10 +575,13 @@ func (c *compiler) funcDecl(node *model.FuncDecl, path string) error {
 	c.class = ""
 	enclosingStatics, enclosingClosure := c.statics, c.inClosure
 	c.statics, c.inClosure = map[string]int{}, false
+	enclosingQuiet, enclosingFinal := c.quiet, c.quietFinal
+	c.quiet, c.quietFinal = false, false
 	defer func() {
 		c.loops = enclosing
 		c.class = enclosingClass
 		c.statics, c.inClosure = enclosingStatics, enclosingClosure
+		c.quiet, c.quietFinal = enclosingQuiet, enclosingFinal
 	}()
 
 	paramSlots := make([]int, 0, len(node.Params))
@@ -1031,6 +1044,12 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 			c.emit(instruction{op: opDefer})
 			return nil
 		}
+		// isset() and empty() govern the property reads written in their
+		// arguments: php asks __isset before __get and reads no magic body
+		// under the flag. Compile those arguments marked, and mark the read
+		// whose property is the whole argument for isset(), which __isset
+		// alone answers.
+		quiet, isset := quietCallName(node.Name)
 		for i, argument := range node.Args {
 			// opRef passes an output parameter to the binding as a setter for
 			// the caller's variable, the way the interpreter emits __ref. A
@@ -1048,6 +1067,17 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 			// call.
 			if modelutil.ArrayWriteArg(node.Name, node.Fallback, i) {
 				if err := c.ensureContainer(argument, fmt.Sprintf("%s.arg[%d]", path, i)); err != nil {
+					return err
+				}
+				continue
+			}
+			if quiet {
+				enclosingQuiet, enclosingFinal := c.quiet, c.quietFinal
+				c.quiet = true
+				c.quietFinal = isset && quietFinalProp(argument)
+				err := c.expr(argument, fmt.Sprintf("%s.arg[%d]", path, i))
+				c.quiet, c.quietFinal = enclosingQuiet, enclosingFinal
+				if err != nil {
 					return err
 				}
 				continue
@@ -1168,7 +1198,7 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 		if err := c.expr(node.Base, path+".base"); err != nil {
 			return err
 		}
-		c.emit(instruction{op: opGetProperty, name: node.Name})
+		c.emit(instruction{op: opGetProperty, name: node.Name, b: boolInt(c.quiet), c: boolInt(c.quietFinal)})
 	case *model.ClassConst:
 		class, err := c.resolveClass(node.Class)
 		if err != nil {
@@ -1236,14 +1266,17 @@ func (c *compiler) closure(node *model.Closure, path string) error {
 	// value, which the shared per-node storage cannot express.
 	enclosingLoops, enclosingClass := c.loops, c.class
 	enclosingStatics, enclosingClosure := c.statics, c.inClosure
+	enclosingQuiet, enclosingFinal := c.quiet, c.quietFinal
 	c.loops = nil
 	c.statics, c.inClosure = nil, true
+	c.quiet, c.quietFinal = false, false
 	if node.Static {
 		c.class = ""
 	}
 	err := c.block(node.Body, path+".body")
 	c.loops, c.class = enclosingLoops, enclosingClass
 	c.statics, c.inClosure = enclosingStatics, enclosingClosure
+	c.quiet, c.quietFinal = enclosingQuiet, enclosingFinal
 	if err != nil {
 		return err
 	}
@@ -1472,4 +1505,28 @@ func boolInt(value bool) int {
 		return 1
 	}
 	return 0
+}
+
+// quietCallName reports whether the call is isset() or empty(), the two
+// constructs whose property reads ask __isset first, and which of them it is.
+func quietCallName(name string) (quiet, isset bool) {
+	switch {
+	case strings.EqualFold(strings.TrimPrefix(name, "\\"), "isset"):
+		return true, true
+	case strings.EqualFold(strings.TrimPrefix(name, "\\"), "empty"):
+		return true, false
+	}
+	return false, false
+}
+
+// quietFinalProp reports whether arg is one property read on a variable, the
+// property whose existence isset() answers from __isset alone. A nested read
+// needs the value its parent answered, as the interpreter's quiet mode does.
+func quietFinalProp(arg model.Expr) bool {
+	prop, ok := modelutil.UnwrapParenthesized(arg).(*model.PropAccess)
+	if !ok || prop.NameExpr != nil {
+		return false
+	}
+	_, ok = modelutil.UnwrapParenthesized(prop.Base).(*model.Var)
+	return ok
 }
