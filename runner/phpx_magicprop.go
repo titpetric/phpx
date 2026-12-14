@@ -38,17 +38,23 @@ func (rt *Runtime) phpxMagicGet(obj *model.Object, name string, hidden bool, sco
 		final := rt.phpxQuietFinal
 		isset, has := rt.phpxMethod(obj.Class, "__isset")
 		if !has {
-			return nil, hasGet, nil
-		}
-		defer rt.phpxGuard(obj, name, "get")()
-		defer rt.phpxQuietSuspend()()
-		set, err := rt.invokeMethod(obj, isset, []any{name}, scope)
-		if err != nil || !phpTruthy(set) {
-			return nil, true, err
-		}
-		if !hasGet || final {
-			rt.phpxQuietFinal = false
-			return true, true, nil
+			// isset($obj->p) is false without __isset, but a read the
+			// expression continues from, isset($obj->p['k']), needs the value
+			// and calls __get as php does.
+			if final || !hasGet {
+				return nil, hasGet, nil
+			}
+		} else {
+			defer rt.phpxGuard(obj, name, "get")()
+			defer rt.phpxQuietSuspend()()
+			set, err := rt.invokeMethod(obj, isset, []any{name}, scope)
+			if err != nil || !phpTruthy(set) {
+				return nil, true, err
+			}
+			if !hasGet || final {
+				rt.phpxQuietFinal = false
+				return true, true, nil
+			}
 		}
 	}
 	if !hasGet {
