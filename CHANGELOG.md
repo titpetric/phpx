@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 - upstream 1593fce9
+
+- follow `1593fce9`, 172 commits ahead of the last one
+- `migrations/run.sh` wrote the generated tree again, 8 files dropped
+
 ## 2026-12-14 - sprint 49
 
 - **followed `1593fce9`, rebased four overlays and restored five the last sprint
