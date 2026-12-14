@@ -1,9 +1,9 @@
-coverage/uncovered 46
+coverage/uncovered 41
 filecheck/long 7
 func-args/order 6
 func-returns/order 3
 godoc/format 3
-godoc/internals 178
+godoc/internals 179
 godoc/missing 1
 godoc/outweighs 12
 godoc/restates 1
@@ -13,5 +13,5 @@ modcheck/unused 1
 pairing/orphan 6
 pairing/unpaired 46
 prose/placement 26
-prose/semicolon 192
+prose/semicolon 196
 prose/shape 25
