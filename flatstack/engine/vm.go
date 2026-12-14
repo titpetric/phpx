@@ -1486,8 +1486,8 @@ func loadLocal(host Host, program *Program, locals []any, initialized []bool, ex
 }
 
 // closureValue turns a compiled closure into a callable seeded with its captured snapshot.
-func closureValue(program *Program, host Host, def closureDef, captured []localSeed) func(...any) (any, error) {
-	return func(args ...any) (any, error) {
+func closureValue(program *Program, host Host, def closureDef, captured []localSeed) any {
+	body := func(args ...any) (any, error) {
 		seeds := make([]localSeed, 0, len(captured)+len(def.paramSlots))
 		seeds = append(seeds, captured...)
 		// Parameters follow the captures; a parameter of the same
@@ -1509,6 +1509,7 @@ func closureValue(program *Program, host Host, def closureDef, captured []localS
 		}
 		return result, nil
 	}
+	return boxClosure(host, body)
 }
 
 // fastBinary computes a classified operator on int64 or concat operands, reporting false otherwise.

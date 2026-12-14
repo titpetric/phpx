@@ -101,6 +101,9 @@ func (rt *Runtime) NewCallable(call func(...any) (any, error)) *Callable {
 	return c
 }
 
+// PhpIdentityCompared marks a closure as a value php compares by identity.
+func (*Callable) PhpIdentityCompared() {}
+
 // Call invokes the callable on the runtime that built it.
 func (c *Callable) Call(args ...any) (any, error) { return c.call(args...) }
 
