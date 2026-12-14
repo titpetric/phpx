@@ -36,6 +36,7 @@ var extensionMarkers = map[string]extensionMarker{
 	"tokenizer": {symbol: "token_get_all"},
 	"openssl":   {symbol: "openssl_encrypt"},
 	"pdo":       {symbol: "PDO", class: true},
+	"fileinfo":  {symbol: "finfo_open"},
 	"libxml":    {symbol: "libxml_get_errors"},
 	"dom":       {symbol: "DOMDocument", class: true},
 	"simplexml": {symbol: "simplexml_load_string"},
