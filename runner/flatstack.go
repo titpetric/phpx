@@ -173,7 +173,18 @@ func (h flatHost) SetConstant(name string, value any) {
 
 func (h flatHost) Array(items []model.ArrayItemValue) any { return helperArray(items...) }
 
-func (h flatHost) Index(base, index any) any { return helperIndex(base, index) }
+func (h flatHost) Index(base, index any) any {
+	// A script object holding an ArrayAccess surface reads its offset through
+	// the same method the interpreter calls; helperIndex knows arrays, maps
+	// and strings and answers nil for the object.
+	if obj, ok := base.(*model.Object); ok {
+		if v, handled := h.objectIndex(obj, index); handled {
+			return v
+		}
+		return nil
+	}
+	return helperIndex(base, index)
+}
 
 func (h flatHost) Truthy(value any) bool { return phpTruthy(value) }
 
@@ -299,6 +310,11 @@ func (h flatHost) Entries(value any) []flatvm.Entry {
 		return entries
 	}
 	if object, ok := value.(*model.Object); ok {
+		// A Traversable object walks through its iterator, as the interpreter's
+		// foreach does. An object that is neither reads its properties.
+		if walked, handled := h.objectEntries(object); handled {
+			return walked
+		}
 		object.Range(func(name string, value any) bool {
 			entries = append(entries, flatvm.Entry{Key: name, Value: value})
 			return true

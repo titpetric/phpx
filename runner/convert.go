@@ -49,6 +49,15 @@ func phpTruthy(v any) bool {
 	case *model.Array:
 		return x.Len() > 0
 	default:
+		// A host value may answer its own truth: SimpleXML's empty element is
+		// false, as php's is.
+		if o, ok := x.(*model.Object); ok && o.PhpxHost != nil {
+			if h, ok := o.PhpxHost.(interface{ PhpxTruthy() (bool, bool) }); ok {
+				if truth, handled := h.PhpxTruthy(); handled {
+					return truth
+				}
+			}
+		}
 		// A []byte reads as the string it holds and "" and "0" are falsey as
 		// they are for a string. See phpval.Bytes.
 		if s, ok := phpval.Bytes(v); ok {
@@ -86,6 +95,15 @@ func toInt(v any) int64 {
 	case string:
 		return stringToInt(x)
 	default:
+		// A host value may answer its own number: SimpleXML casts through its
+		// text, as php's does.
+		if o, ok := v.(*model.Object); ok && o.PhpxHost != nil {
+			if h, ok := o.PhpxHost.(interface{ PhpxInt() (int64, bool) }); ok {
+				if n, ok := h.PhpxInt(); ok {
+					return n
+				}
+			}
+		}
 		// A typed integer clips at PHP_INT_MAX, as phpval.Int reads one.
 		if clipped, ok := modelutil.GoClipInt(v); ok {
 			return clipped
@@ -293,6 +311,13 @@ func toFloat(v any) float64 {
 		f, _ := strconv.ParseFloat(prefix, 64)
 		return f
 	default:
+		if o, ok := v.(*model.Object); ok && o.PhpxHost != nil {
+			if h, ok := o.PhpxHost.(interface{ PhpxFloat() (float64, bool) }); ok {
+				if f, ok := h.PhpxFloat(); ok {
+					return f
+				}
+			}
+		}
 		// A typed go value reads as the number php holds it in: float32(0.5) is
 		// 0.5 and uint8(3) is 3.
 		if widened, ok := modelutil.GoWiden(v); ok {

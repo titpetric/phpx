@@ -37,10 +37,15 @@ func phpxQuietMagic(c closure, name string, arg model.Expr) closure {
 	// isset($o->p) is answered by __isset alone; empty() and a nested
 	// $a->b->c read the value too.
 	prop, isProp := modelutil.UnwrapParenthesized(arg).(*model.PropAccess)
-	final := isProp && strings.EqualFold(name[strings.LastIndexByte(name, '\\')+1:], "isset")
-	if final {
-		_, nested := modelutil.UnwrapParenthesized(prop.Base).(*model.PropAccess)
-		final = !nested
+	final := false
+	if isProp && strings.EqualFold(name[strings.LastIndexByte(name, '\\')+1:], "isset") {
+		// The answer true stands for the property the argument ends on, so it
+		// is right only when that property is the whole read: a base that is
+		// itself an expression reads properties on the way and each needs its
+		// value, not the true. `isset($o->m()->p)` needs the object `m()`
+		// returned to reach p.
+		_, isVar := modelutil.UnwrapParenthesized(prop.Base).(*model.Var)
+		final = isVar
 	}
 	return func(env *Env) (any, error) {
 		enter, ok := env.Base["__phpx_quiet"].(func(...any) (any, error))

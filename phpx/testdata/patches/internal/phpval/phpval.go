@@ -182,6 +182,15 @@ func Int(v any) int64 {
 		}
 		return ToInt64(parseFloat(prefix))
 	default:
+		// A host value may answer its own number: SimpleXML casts through its
+		// text, as php's does.
+		if o, ok := x.(*model.Object); ok && o.PhpxHost != nil {
+			if h, ok := o.PhpxHost.(interface{ PhpxInt() (int64, bool) }); ok {
+				if n, ok := h.PhpxInt(); ok {
+					return n
+				}
+			}
+		}
 		// A typed integer reads as php's int, clipping at PHP_INT_MAX.
 		if clipped, ok := modelutil.GoClipInt(v); ok {
 			return clipped
@@ -236,6 +245,13 @@ func Float(v any) float64 {
 		prefix, _ := leadingFloat(x)
 		return parseFloat(prefix)
 	default:
+		if o, ok := x.(*model.Object); ok && o.PhpxHost != nil {
+			if h, ok := o.PhpxHost.(interface{ PhpxFloat() (float64, bool) }); ok {
+				if f, ok := h.PhpxFloat(); ok {
+					return f
+				}
+			}
+		}
 		if widened, ok := modelutil.GoWiden(v); ok {
 			return Float(widened)
 		}
@@ -434,6 +450,15 @@ func Truthy(v any) bool {
 	case *model.Array:
 		return x.Len() > 0
 	default:
+		// A host value may answer its own truth: SimpleXML's empty element is
+		// false, as php's is.
+		if o, ok := x.(*model.Object); ok && o.PhpxHost != nil {
+			if h, ok := o.PhpxHost.(interface{ PhpxTruthy() (bool, bool) }); ok {
+				if truth, handled := h.PhpxTruthy(); handled {
+					return truth
+				}
+			}
+		}
 		// A typed value reads as the number it holds, where int8(0) is false.
 		if widened, ok := modelutil.GoWiden(v); ok {
 			return Truthy(widened)
