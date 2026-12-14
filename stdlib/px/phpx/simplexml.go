@@ -58,8 +58,10 @@ class SimpleXMLElement implements IteratorAggregate, Countable, ArrayAccess, Str
 }
 class SimpleXMLIterator extends SimpleXMLElement {}
 `
+	// SimpleXMLElement is a parsed element, its children and its attributes.
 	rt.RegisterClassSource("host:simplexml.php", source, "SimpleXMLElement", "SimpleXMLIterator")
 
+	// simplexml_load_string parses a document held in a string.
 	rt.RegisterFunc("simplexml_load_string", func(data string, rest ...any) any {
 		root, doc, ok := parseSimpleXML(data)
 		if !ok {
@@ -67,6 +69,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		}
 		return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: doc, nodes: []*simpleXMLNode{root}})
 	})
+	// simplexml_load_file parses a document held in a file.
 	rt.RegisterFunc("simplexml_load_file", func(path string, rest ...any) any {
 		data, err := readSimpleXMLFile(path)
 		if err != nil {
@@ -78,6 +81,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		}
 		return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: doc, nodes: []*simpleXMLNode{root}})
 	})
+	// phpx_simplexml_init sets the parsed document on a constructor instance.
 	rt.RegisterFunc("phpx_simplexml_init", func(obj *model.Object, data string, ns string, _ bool) bool {
 		root, doc, ok := parseSimpleXML(data)
 		if !ok {
@@ -86,6 +90,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		obj.PhpxHost = &simpleXMLSet{doc: doc, nodes: []*simpleXMLNode{root}, nsParam: ns}
 		return true
 	})
+	// phpx_simplexml_child reads a child element, or an attribute in attribute mode.
 	rt.RegisterFunc("phpx_simplexml_child", func(value any, name string) any {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {
@@ -106,6 +111,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		}
 		return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: set.doc, nodes: nodes})
 	})
+	// phpx_simplexml_has_child reports whether a child of that name exists.
 	rt.RegisterFunc("phpx_simplexml_has_child", func(value any, name string) bool {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {
@@ -120,6 +126,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		}
 		return len(simpleXMLChildNodes(from, name)) > 0
 	})
+	// phpx_simplexml_text reads the element's text.
 	rt.RegisterFunc("phpx_simplexml_text", func(value any) string {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {
@@ -127,6 +134,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		}
 		return simpleXMLText(set)
 	})
+	// phpx_simplexml_children lists the children in a namespace.
 	rt.RegisterFunc("phpx_simplexml_children", func(value any, ns any) any {
 		set, ok := simpleXMLSetOf(value)
 		if !ok || set.attrMode {
@@ -151,6 +159,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		}
 		return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: set.doc, nodes: nodes, view: view})
 	})
+	// phpx_simplexml_attributes lists the attributes in a namespace.
 	rt.RegisterFunc("phpx_simplexml_attributes", func(value any, ns any) any {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {
@@ -160,6 +169,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		attrs := simpleXMLAttributeNodes(set.nodes, given)
 		return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: set.doc, attrs: attrs, attrMode: true})
 	})
+	// phpx_simplexml_offset_get reads an attribute, a child by index or a name.
 	rt.RegisterFunc("phpx_simplexml_offset_get", func(value any, offset any) any {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {
@@ -176,6 +186,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		}
 		return simpleXMLAttributeValue(simpleXMLFirstAttrs(set.nodes), simpleXMLKeyString(offset))
 	})
+	// phpx_simplexml_offset_exists reports whether an offset is set.
 	rt.RegisterFunc("phpx_simplexml_offset_exists", func(value any, offset any) bool {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {
@@ -189,6 +200,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		}
 		return simpleXMLAttributeIndex(simpleXMLFirstAttrs(set.nodes), simpleXMLKeyString(offset)) >= 0
 	})
+	// phpx_simplexml_count counts the children, as php's count does.
 	rt.RegisterFunc("phpx_simplexml_count", func(value any) int64 {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {
@@ -211,6 +223,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		}
 		return int64(len(n.children))
 	})
+	// phpx_simplexml_list builds the array foreach walks.
 	rt.RegisterFunc("phpx_simplexml_list", func(value any) *model.Array {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {
@@ -228,6 +241,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		}
 		return out
 	})
+	// phpx_simplexml_name reads the element or attribute name.
 	rt.RegisterFunc("phpx_simplexml_name", func(value any) string {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {
@@ -244,6 +258,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		}
 		return ""
 	})
+	// phpx_simplexml_register records an xpath prefix for the document.
 	rt.RegisterFunc("phpx_simplexml_register", func(value any, prefix, uri string) bool {
 		set, ok := simpleXMLSetOf(value)
 		if !ok || set.doc == nil {
@@ -255,6 +270,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		set.doc.ns[prefix] = uri
 		return true
 	})
+	// phpx_simplexml_as_xml writes an element or attribute back as XML.
 	rt.RegisterFunc("phpx_simplexml_as_xml", func(value any) any {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {
@@ -272,6 +288,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		}
 		return b.String()
 	})
+	// phpx_simplexml_add_child appends a child element.
 	rt.RegisterFunc("phpx_simplexml_add_child", func(value any, name, text string, ns any) any {
 		set, ok := simpleXMLSetOf(value)
 		if !ok || len(set.nodes) == 0 {
@@ -282,6 +299,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		parent.children = append(parent.children, node)
 		return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: set.doc, nodes: []*simpleXMLNode{node}})
 	})
+	// phpx_simplexml_add_attribute appends an attribute.
 	rt.RegisterFunc("phpx_simplexml_add_attribute", func(value any, name, text string, ns any) bool {
 		set, ok := simpleXMLSetOf(value)
 		if !ok || len(set.nodes) == 0 {
@@ -290,6 +308,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		set.nodes[0].attrs = append(set.nodes[0].attrs, simpleXMLAttr{name: name, value: text})
 		return true
 	})
+	// phpx_simplexml_xpath evaluates an xpath expression.
 	rt.RegisterFunc("phpx_simplexml_xpath", func(value any, path string) any {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {

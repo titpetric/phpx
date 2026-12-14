@@ -4346,6 +4346,98 @@ function unserialize(string $data, mixed ...$options): mixed
 function settype(&$set, mixed $cur, string $typ): bool
 ```
 
+### Runtime\PX\SimpleXML
+
+```php
+// phpx_simplexml_add_attribute appends an attribute.
+function phpx_simplexml_add_attribute(mixed $value, string $name, string $text, mixed $ns): bool
+```
+
+```php
+// phpx_simplexml_add_child appends a child element.
+function phpx_simplexml_add_child(mixed $value, string $name, string $text, mixed $ns): mixed
+```
+
+```php
+// phpx_simplexml_as_xml writes an element or attribute back as XML.
+function phpx_simplexml_as_xml(mixed $value): mixed
+```
+
+```php
+// phpx_simplexml_attributes lists the attributes in a namespace.
+function phpx_simplexml_attributes(mixed $value, mixed $ns): mixed
+```
+
+```php
+// phpx_simplexml_child reads a child element, or an attribute in attribute mode.
+function phpx_simplexml_child(mixed $value, string $name): mixed
+```
+
+```php
+// phpx_simplexml_children lists the children in a namespace.
+function phpx_simplexml_children(mixed $value, mixed $ns): mixed
+```
+
+```php
+// phpx_simplexml_count counts the children, as php's count does.
+function phpx_simplexml_count(mixed $value): int
+```
+
+```php
+// phpx_simplexml_has_child reports whether a child of that name exists.
+function phpx_simplexml_has_child(mixed $value, string $name): bool
+```
+
+```php
+// phpx_simplexml_init sets the parsed document on a constructor instance.
+function phpx_simplexml_init(mixed $obj, string $data, string $ns, bool $unused): bool
+```
+
+```php
+// phpx_simplexml_list builds the array foreach walks.
+function phpx_simplexml_list(mixed $value): array
+```
+
+```php
+// phpx_simplexml_name reads the element or attribute name.
+function phpx_simplexml_name(mixed $value): string
+```
+
+```php
+// phpx_simplexml_offset_exists reports whether an offset is set.
+function phpx_simplexml_offset_exists(mixed $value, mixed $offset): bool
+```
+
+```php
+// phpx_simplexml_offset_get reads an attribute, a child by index or a name.
+function phpx_simplexml_offset_get(mixed $value, mixed $offset): mixed
+```
+
+```php
+// phpx_simplexml_register records an xpath prefix for the document.
+function phpx_simplexml_register(mixed $value, string $prefix, string $uri): bool
+```
+
+```php
+// phpx_simplexml_text reads the element's text.
+function phpx_simplexml_text(mixed $value): string
+```
+
+```php
+// phpx_simplexml_xpath evaluates an xpath expression.
+function phpx_simplexml_xpath(mixed $value, string $path): mixed
+```
+
+```php
+// simplexml_load_file parses a document held in a file.
+function simplexml_load_file(string $path, mixed ...$rest): mixed
+```
+
+```php
+// simplexml_load_string parses a document held in a string.
+function simplexml_load_string(string $data, mixed ...$rest): mixed
+```
+
 ### Runtime\PX\Slashes
 
 ```php
