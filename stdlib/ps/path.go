@@ -27,9 +27,9 @@ func registerPaths(rt *runner.Runtime) {
 		if len(levels) > 0 && levels[0] > 1 {
 			up = levels[0]
 		}
-		p := strings.TrimRight(filepath.ToSlash(path), "/")
+		p := filepath.ToSlash(path)
 		for ; up > 0; up-- {
-			p = stdpath.Dir(p)
+			p = phpDirname(p)
 		}
 		return p
 	})
@@ -47,4 +47,26 @@ func registerPaths(rt *runner.Runtime) {
 		}
 		return base
 	})
+}
+
+// phpDirname walks one level up the way php's dirname does: it keeps the path
+// as spelled, so the double slash after a URL's scheme survives, and a prefix
+// of nothing but slashes answers the root.
+func phpDirname(path string) string {
+	if path == "" {
+		return ""
+	}
+	trimmed := strings.TrimRight(path, "/")
+	if trimmed == "" {
+		return "/"
+	}
+	cut := strings.LastIndexByte(trimmed, '/')
+	if cut < 0 {
+		return "."
+	}
+	parent := strings.TrimRight(trimmed[:cut], "/")
+	if parent == "" {
+		return "/"
+	}
+	return parent
 }
