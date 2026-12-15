@@ -48,7 +48,7 @@ func TestPhpxInQuietTracksIssetDepth(t *testing.T) {
 func TestPhpxIndexWarnQuiet(t *testing.T) {
 	rt := mustNew(t, io.Discard, Options{})
 	var got []string
-	rt.PhpxSetWarningSink(func(_ int64, message string) {
+	rt.PhpxSetWarningSink(func(_ int64, message, _ string, _ int) {
 		got = append(got, message)
 	})
 

@@ -115,7 +115,7 @@ var_dump(ini_get("precision"), ini_set("precision", "5"), error_reporting(), ext
 	want := "bool(false)\nbool(false)\nint(0)\nbool(false)\nbool(false)\n"
 	if tests.PhpxBuild {
 		// The fork keeps a table of directives, precision among them.
-		want = "string(2) \"14\"\nstring(2) \"14\"\nint(0)\nbool(false)\nbool(false)\n"
+		want = "string(2) \"14\"\nstring(2) \"14\"\nint(30719)\nbool(false)\nbool(false)\n"
 	}
 	if got != want {
 		t.Errorf("configuration stubs = %q, want %q", got, want)

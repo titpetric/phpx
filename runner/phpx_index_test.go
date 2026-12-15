@@ -14,7 +14,7 @@ func TestPhpxIndexWarn(t *testing.T) {
 		t.Fatal(err)
 	}
 	var got []string
-	rt.PhpxSetWarningSink(func(_ int64, message string) {
+	rt.PhpxSetWarningSink(func(_ int64, message, _ string, _ int) {
 		got = append(got, message)
 	})
 

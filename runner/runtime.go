@@ -313,7 +313,14 @@ type Runtime struct {
 	phpxQuietFinal bool
 
 	// phpxSink receives the warnings PhpxWarning raises; see phpx_warning.go.
-	phpxSink func(level int64, message string)
+	phpxSink func(level int64, message, file string, line int)
+
+	// phpxErrorLevel is the level error_reporting() answers and the mask an
+	// unhandled warning is printed under; see phpx_warning.go.
+	phpxErrorLevel int64
+
+	// phpxErrorOut receives a printed warning; nil is the process error stream.
+	phpxErrorOut io.Writer
 
 	// phpxPending holds the classes hoist could not build yet; see phpx_defer.go.
 	phpxPending map[*model.ClassDecl]*phpxPendingClass
