@@ -14,7 +14,7 @@ Five consumer applications and twenty-one library snippets are the current measu
 | [`realodix/urlhub`](https://github.com/realodix/urlhub)                               | Laravel 13, Fortify              | 6,182 of 6,182   | 51 of 51       | yes  | php's 500, same wall     | 351 of 357; union 526 of 538 (97.8%)                                                                                        | intl, a GD-rendered page, a unit helper php fails too                                |
 | [`akaunting/akaunting`](https://github.com/akaunting/akaunting)                       | Laravel 10, modules              | 6,588 of 6,588   | 1,085 of 1,085 | yes  | php's 302                | `ReportsTest` 9 of 9, `ItemsTest` 10 of 10, `TabPinTest` 1 of 1; whole `Common` 51 of 53; union 4,124 of 21,245 statements (19.4%) | intl for the dashboards. The exports and the MIME guess run since fileinfo was bound |
 
-How each number is measured, what a pass means, and where each wall sits: [phpx/docs/TESTING.md](phpx/docs/TESTING.md).
+How each number is measured, what a pass means, and where each wall sits: [phpx/docs/TESTING.md](phpx/docs/TESTING.md). The list is capped at five; two further candidates, `filamentphp/demo` and `snipe-it`, were measured through the same tests and do not replace a row.
 
 | Library                                                                             | Snippet                                                                   | Tests | php | phpx |
 |-------------------------------------------------------------------------------------|---------------------------------------------------------------------------|------:|----:|-----:|
