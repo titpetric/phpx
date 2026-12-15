@@ -89,9 +89,35 @@ class ReflectionParameter {
     private $info;
     private $owner;
     public function __construct($info, $owner = null) {
+        // The bindings pass a parameter's description and the owner to report.
+        // php's own form names a function or a method and one of its
+        // parameters, by name or by position: new ReflectionParameter(['Repo',
+        // 'find'], 'id'), or a closure, or a function's name.
+        if (!is_array($info) || !isset($info['name'])) {
+            $found = self::lookup($info, $owner);
+            $info = $found->info;
+            $owner = $found->owner;
+        }
         $this->info = $info;
         $this->owner = $owner;
         $this->name = $info['name'];
+    }
+    private static function lookup($function, $parameter) {
+        if (is_array($function) && count($function) === 2) {
+            $r = new ReflectionMethod($function[0], $function[1]);
+        } elseif (is_object($function)) {
+            $r = new ReflectionFunction($function);
+        } elseif (is_string($function) && strpos($function, '::') === false) {
+            $r = new ReflectionFunction($function);
+        } else {
+            throw new ReflectionException('The parameter specified by its name could not be found');
+        }
+        foreach ($r->getParameters() as $p) {
+            if (is_int($parameter) ? $p->getPosition() === $parameter : strtolower($p->getName()) === strtolower((string) $parameter)) {
+                return $p;
+            }
+        }
+        throw new ReflectionException('The parameter specified by its name could not be found');
     }
     public function getName() { return $this->name; }
     public function getPosition() { return $this->info['position']; }
