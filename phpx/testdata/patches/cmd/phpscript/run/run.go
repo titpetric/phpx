@@ -176,6 +176,9 @@ func runOnce(ctx context.Context, script, source, root string, argv []string, co
 	reqCtx := runner.NewContext()
 	reqCtx.Argv = argv
 	reqCtx.SAPI = "cli"
+	// php's cli SAPI names the script under PHP_SELF and the three keys beside
+	// it, and stamps the request time; PHPUnit reads PHP_SELF before it starts.
+	reqCtx.PhpxSetCLIServer(argv[0])
 	reqCtx.Register(rt)
 
 	runErr := rt.Run(prog)
