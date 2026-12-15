@@ -3,7 +3,7 @@ module github.com/titpetric/phpx
 go 1.27.4
 
 require (
-	github.com/charmbracelet/x/ansi v0.12.0
+	github.com/charmbracelet/x/ansi v0.12.1
 	github.com/dlclark/regexp2 v1.12.0
 	github.com/go-bridget/mig v0.7.0
 	github.com/go-chi/chi/v5 v5.5.0
@@ -15,7 +15,7 @@ require (
 	github.com/titpetric/oida v0.6.0
 	github.com/titpetric/pdo v0.3.0
 	github.com/titpetric/platform v0.10.0
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/image v0.49.0
 	golang.org/x/term v0.49.0
 	golang.org/x/text v0.45.0
