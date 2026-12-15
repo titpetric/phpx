@@ -55,6 +55,7 @@ Each row is a phpunit shim under [phpx/testdata/frameworks/](phpx/testdata/frame
 | JSON              | `stdClass` at any depth, the array shape, a round trip                                                                                                                                               | [phpx/testdata/stdclass/](phpx/testdata/stdclass/)                                                                                 |
 | Stream contexts   | `stream_context_create()` and its get/set pair; the PHP 8.4 response-header pair                                                                                                                     | [stream_context.phpt](phpx/testdata/functions/stream_context.phpt), [http_headers.phpt](phpx/testdata/functions/http_headers.phpt) |
 | Resources         | `var_dump`, `print_r`, `var_export`, `json_encode` and `get_debug_type` over a handle                                                                                                                | [resource_dump.phpt](phpx/testdata/functions/resource_dump.phpt)                                                                   |
+| Errors            | `set_error_handler` and `trigger_error`; a warning no handler takes prints php's cli line on the error stream, a handler reads the warning's own file and line, and `error_reporting()` reads and sets the level | [warnings_ext_test.go](phpx/stdlib/px/phpx/warnings_ext_test.go)                                                                   |
 
 ## The suites of php's own libraries
 
