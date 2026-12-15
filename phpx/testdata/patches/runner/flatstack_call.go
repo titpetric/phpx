@@ -108,6 +108,11 @@ func (h *flatHost) callResolved(entry *funcEntry, name string, args []any) (any,
 	return result, nameCallError(err, name)
 }
 
+// BoxClosure wraps a compiled closure so the bytecode engine inherits php's identity for it.
+func (h *flatHost) BoxClosure(body func(...any) (any, error)) any {
+	return h.runtime.NewCallable(body)
+}
+
 // InvokeValue calls a callable held in a value through the interpreter's resolution.
 func (h *flatHost) InvokeValue(args []any, callee any) (any, error) {
 	scope := h.boundScope()

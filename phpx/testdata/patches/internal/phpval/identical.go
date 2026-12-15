@@ -65,6 +65,18 @@ func Identical(a, b any) bool {
 	if b == nil {
 		return false
 	}
+	// php tests identity for a value it compares by identity: a closure is
+	// === only to itself.
+	if _, ok := a.(identityCompared); ok {
+		if _, ok := b.(identityCompared); !ok {
+			return false
+		}
+		if reflect.TypeOf(a) != reflect.TypeOf(b) {
+			return false
+		}
+		va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
+		return va.Kind() == reflect.Ptr && vb.Kind() == reflect.Ptr && va.Pointer() == vb.Pointer()
+	}
 	// A binding's []string is not comparable and would panic under ==.
 	return reflect.TypeOf(a) == reflect.TypeOf(b) && reflect.DeepEqual(a, b)
 }

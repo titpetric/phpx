@@ -3,12 +3,16 @@ package phpval
 import (
 	"errors"
 	"math"
+	"reflect"
 	"strconv"
 	"strings"
 
 	"github.com/titpetric/phpx/model"
 	"github.com/titpetric/phpx/modelutil"
 )
+
+// identityCompared marks a value php compares by identity, so two distinct closures are never equal under ==.
+type identityCompared interface{ PhpIdentityCompared() }
 
 // Compare is PHP 8's <=>, which sort() and rsort() order by, answering -1, 0 or
 // 1. Its rules in order:
@@ -126,6 +130,11 @@ func compare(x, y any, st *compareState) int {
 	if xIsNum && yIsNum {
 		return compareNumbers(xn, yn)
 	}
+	// An identity-compared value is equal only to itself. php answers
+	// `$a == $b` false for two distinct closures, and `<=>` 1.
+	if r, handled := compareIdentity(x, y); handled {
+		return r
+	}
 	return strings.Compare(String(x), String(y))
 }
 
@@ -204,6 +213,25 @@ func compareObjects(x, y *model.Object, st *compareState) int {
 		return result == 0
 	})
 	return result
+}
+
+// compareIdentity settles a pair php compares by identity; handled is false for every other pair.
+func compareIdentity(x, y any) (int, bool) {
+	if _, ok := x.(identityCompared); !ok {
+		// The common scalar pair answers here, before a second assertion.
+		return 0, false
+	}
+	if _, ok := y.(identityCompared); !ok {
+		// Instance against a value: php orders the instance either way, and
+		// the pair is never equal.
+		return 1, true
+	}
+	if reflect.TypeOf(x) == reflect.TypeOf(y) {
+		if vx, vy := reflect.ValueOf(x), reflect.ValueOf(y); vx.Kind() == reflect.Ptr && vx.Pointer() == vy.Pointer() {
+			return 0, true
+		}
+	}
+	return 1, true
 }
 
 // isBoolish reports whether v is nil or a bool, which drags a comparison into the bool domain.

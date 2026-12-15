@@ -391,6 +391,19 @@ type closureHost interface {
 	CallableMember(target any, method any) (any, error)
 }
 
+// closureBoxHost boxes a compiled closure's body as the host's closure value, which php compares by identity.
+type closureBoxHost interface {
+	BoxClosure(body func(...any) (any, error)) any
+}
+
+// boxClosure lets a host box a compiled closure body and answers the bare func otherwise.
+func boxClosure(host Host, body func(...any) (any, error)) any {
+	if boxer, ok := host.(closureBoxHost); ok {
+		return boxer.BoxClosure(body)
+	}
+	return body
+}
+
 // staticVarHost returns the live shared bag of one `static $x` statement and whether the bag already holds a value.
 type staticVarHost interface {
 	StaticVarBag(node *model.StaticVar) (map[string]any, bool)
