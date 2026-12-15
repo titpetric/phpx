@@ -58,6 +58,19 @@ func phpxQuietMagic(c closure, name string, arg model.Expr) closure {
 	}
 }
 
+// phpxQuietRead brackets one operand php reads without a warning: the base and key of `??`.
+func phpxQuietRead(c closure) closure {
+	return func(env *Env) (any, error) {
+		enter, ok := env.Base["__phpx_quiet"].(func(...any) (any, error))
+		if !ok {
+			return c(env)
+		}
+		_, _ = enter(true, false)
+		defer func() { _, _ = enter(false, false) }()
+		return c(env)
+	}
+}
+
 // baseCallName strips the namespace from a call's spelled name.
 func baseCallName(name string) string {
 	if i := strings.LastIndexByte(name, '\\'); i >= 0 {

@@ -39,12 +39,11 @@ func (dc *directCompiler) phpxQuietIndex(call string, arg model.Expr) (closure, 
 	if err != nil {
 		return nil, true, err
 	}
-	// A base that is not an ArrayAccess object reads the way an index does
-	// everywhere else, under the quiet bracket isset()/empty() sets, so a
-	// missing key raises no warning.
-	plain = phpxQuietMagic(plain, call, arg)
 	isEmpty := strings.EqualFold(call[strings.LastIndexByte(call, '\\')+1:], "empty")
-	return func(env *Env) (any, error) {
+	// The bracket covers the whole read, the base and the key it evaluates to
+	// reach the branch as well as the read itself: isset($a['x']['y']) reads
+	// $a['x'] first, and php raises nothing for either.
+	read := func(env *Env) (any, error) {
 		b, err := base(env)
 		if err != nil {
 			return nil, err
@@ -75,7 +74,8 @@ func (dc *directCompiler) phpxQuietIndex(call string, arg model.Expr) (closure, 
 			return true, nil
 		}
 		return phpxOffsetCall(env, "get", obj, k)
-	}, true, nil
+	}
+	return phpxQuietMagic(read, call, arg), true, nil
 }
 
 // phpxCoalesceIndex compiles `$base[$k] ?? $r` for an ArrayAccess object, an
@@ -97,6 +97,9 @@ func (dc *directCompiler) phpxCoalesceIndex(idx *model.Index) (closure, bool, er
 	}
 	fn := dc.h.Index
 	okFn := dc.h.IndexOK
+	// The base and the key are reads ?? never warns about: $a['x']['y'] ?? $d
+	// reads $a['x'] on the way, and php raises nothing for it.
+	base, key = phpxQuietRead(base), phpxQuietRead(key)
 	return func(env *Env) (any, error) {
 		b, err := base(env)
 		if err != nil {

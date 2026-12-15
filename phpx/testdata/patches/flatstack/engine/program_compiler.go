@@ -980,9 +980,14 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 	case *model.Coalesce:
 		// Left stays on the stack when it is set; a null is dropped for Right.
 		// A left that is an index reads without the undefined-key warning php's
-		// ?? suppresses; its base and key compile the ordinary way.
+		// ?? suppresses, and its base and key are reads php suppresses too:
+		// $a['x']['y'] ?? $d evaluates $a['x'] on the way.
 		if idx, ok := modelutil.UnwrapParenthesized(node.Left).(*model.Index); ok && idx.Index != nil {
-			if err := c.index(idx, 2, path+".left"); err != nil {
+			enclosingQuiet, enclosingFinal := c.quiet, c.quietFinal
+			c.quiet, c.quietFinal = true, false
+			err := c.index(idx, 2, path+".left")
+			c.quiet, c.quietFinal = enclosingQuiet, enclosingFinal
+			if err != nil {
 				return err
 			}
 		} else if err := c.expr(node.Left, path+".left"); err != nil {
