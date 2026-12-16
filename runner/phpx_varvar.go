@@ -27,6 +27,26 @@ func (rt *Runtime) phpxVarVarUnset(call *model.Call, scope *Scope) (bool, error)
 	return true, nil
 }
 
+// phpxVarVarContainer answers the array `${name}` names for a write, creating
+// and storing the variable's array when it holds no container, as php does for
+// `${$k}[] = v` and `${$k}['x'] = v`.
+func (rt *Runtime) phpxVarVarContainer(call *model.Call, scope *Scope) (any, bool, error) {
+	if call.Name != phpxVarVarName || len(call.Args) != 1 {
+		return nil, false, nil
+	}
+	key, err := rt.Eval(call.Args[0], scope)
+	if err != nil {
+		return nil, true, err
+	}
+	name := phpval.String(key)
+	if value, _ := scope.Get(name); !phpEmptyContainer(value) {
+		return value, true, nil
+	}
+	created := model.NewArray()
+	rt.setVar(scope, name, created)
+	return created, true, nil
+}
+
 // phpxInstallVarVar adds __phpx_varvar(name) and __phpx_varvar_set(name, value),
 // the scope reads and writes behind `$$name`.
 func (rt *Runtime) phpxInstallVarVar(env map[string]any, ref *scopeRef) {

@@ -1044,6 +1044,12 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 			return unsupported(path, "func_get_args()")
 		}
 		switch node.Name {
+		case "__phpx_varvar", "__phpx_varvar_set":
+			// A variable variable names a scope slot at run time, which a
+			// compiled frame's slot table cannot address. The whole program
+			// falls back to the interpreter, which reads and writes the scope
+			// by name.
+			return unsupported(path, "variable variable")
 		case "__phpx_generator", "__phpx_yield", "__phpx_yield_from":
 			// A generator's body runs on a goroutine the interpreter's frame
 			// machinery hands control to. The compiled VM has no seam to detach

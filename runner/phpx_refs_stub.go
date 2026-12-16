@@ -27,5 +27,10 @@ func (rt *Runtime) phpxInstallVarVar(_ map[string]any, _ *scopeRef) {}
 // phpxVarVarUnset answers the untagged build, which has no variable variables.
 func (rt *Runtime) phpxVarVarUnset(_ *model.Call, _ *Scope) (bool, error) { return false, nil }
 
+// phpxVarVarContainer answers the untagged build, which has no variable variables.
+func (rt *Runtime) phpxVarVarContainer(_ *model.Call, _ *Scope) (any, bool, error) {
+	return nil, false, nil
+}
+
 // phpxInstallTraverse answers the untagged build, which has no such helper.
 func (rt *Runtime) phpxInstallTraverse(_ map[string]any) {}

@@ -18,6 +18,12 @@ func (rt *Runtime) container(base model.Expr, scope *Scope) (any, error) {
 		}
 	case *model.PropAccess:
 		return rt.propContainer(node, scope)
+	case *model.Call:
+		// A variable variable names the storage the write lands in, so
+		// `${$k}[...] = v` creates the variable's array and stores it back.
+		if value, handled, err := rt.phpxVarVarContainer(node, scope); handled {
+			return value, err
+		}
 	}
 	value, err := rt.Eval(base, scope)
 	if err != nil {
