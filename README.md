@@ -4,7 +4,7 @@ The [phpx](https://github.com/titpetric/phpx) project is an automated fork of [p
 
 ## Is my application compatible?
 
-Five consumer applications and twenty-one library snippets are the current measure. Every file of every app parses, every class php 8.4 loads loads, and every app boots. Four apps answer php's request, and relaticle answers where php 8.4 cannot boot at all. Four of the five suites start. urlhub's suite passes 351 of 357 tests and its union profile covers 526 of the app's 538 statements (97.8%). akaunting's `ReportsTest` passes 9 of 9, its `ItemsTest` 10 of 10, and its `TabPinTest` passes since two closures compare by identity. Its whole `Common` directory was re-measured this run with fileinfo bound, covering 4,124 of 21,245 statements (19.4%). project-management prints php's totals, and erpsaas's 48 all stop at intl before an assertion. relaticle's Pest starts and stops at Pest Browser's sockets call. phpx is not yet a drop-in runtime. The column that says why is the last one.
+Five consumer applications and twenty-one library snippets are the current measure. Every file of every app parses, every class php 8.4 loads loads, and every app boots. Four apps answer php's request, and relaticle answers where php 8.4 cannot boot at all. Four of the five suites start. urlhub's suite passes 351 of 357 tests and its union profile covers 526 of the app's 538 statements (97.8%). akaunting's `ReportsTest` passes 9 of 9, its `ItemsTest` 10 of 10, and its `TabPinTest` passes since two closures compare by identity. Its whole `Document` directory passes 24 of 24 at php's 74 assertions, since a write through a variable variable creates the array, and its whole `Common` directory covers 4,124 of 21,245 statements (19.4%). project-management prints php's totals, and erpsaas's 48 all stop at intl before an assertion. relaticle's Pest starts and stops at Pest Browser's sockets call. phpx is not yet a drop-in runtime. The column that says why is the last one.
 
 | Application                                                                           | Stack                            | Parse            | Class load     | Boot | First request            | Own suite                                                                                                                   | What blocks it                                                                       |
 |---------------------------------------------------------------------------------------|----------------------------------|------------------|----------------|------|--------------------------|-----------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
@@ -12,7 +12,7 @@ Five consumer applications and twenty-one library snippets are the current measu
 | [`andrewdwallo/erpsaas`](https://github.com/andrewdwallo/erpsaas)                     | Laravel 12, Filament 3           | 8,246 of 8,246   | 399 of 399     | yes  | php's 302                | 0 of 48                                                                                                                     | intl, before the first assertion                                                     |
 | [`devaslanphp/project-management`](https://github.com/devaslanphp/project-management) | Laravel 9, Filament 2            | 4,298 of 4,298   | 151 of 151     | yes  | php's 302                | prints php's totals                                                                                                         | nothing on this suite                                                                |
 | [`realodix/urlhub`](https://github.com/realodix/urlhub)                               | Laravel 13, Fortify              | 6,182 of 6,182   | 51 of 51       | yes  | php's 500, same wall     | 351 of 357; union 526 of 538 (97.8%)                                                                                        | intl, a GD-rendered page, a unit helper php fails too                                |
-| [`akaunting/akaunting`](https://github.com/akaunting/akaunting)                       | Laravel 10, modules              | 6,588 of 6,588   | 1,085 of 1,085 | yes  | php's 302                | `ReportsTest` 9 of 9, `ItemsTest` 10 of 10, `TabPinTest` 1 of 1; whole `Common` 51 of 53; union 4,124 of 21,245 statements (19.4%) | intl for the dashboards. The exports and the MIME guess run since fileinfo was bound |
+| [`akaunting/akaunting`](https://github.com/akaunting/akaunting)                       | Laravel 10, modules              | 6,588 of 6,588   | 1,085 of 1,085 | yes  | php's 302                | `ReportsTest` 9 of 9, `ItemsTest` 10 of 10, `TabPinTest` 1 of 1, whole `Document` 24 of 24; whole `Common` 51 of 53; union 4,124 of 21,245 statements (19.4%) | intl for the dashboards. The exports, the MIME guess and the document suite run since fileinfo and the variable-variable write landed |
 
 How each number is measured, what a pass means, and where each wall sits: [phpx/docs/TESTING.md](phpx/docs/TESTING.md). The list is capped at five; two further candidates, `filamentphp/demo` and `snipe-it`, were measured through the same tests and do not replace a row.
 
@@ -163,35 +163,36 @@ Agent notes:
 - Of the five reversals, traits alone needed parser work, so its syntax half travels in the overlay: `parser/parser.go`, `model/ast.go`, `formatter/print_decl.go`, `formatter/print_stmt.go`, `formatter/printer.go` and `lint/names.go` sit under `phpx/testdata/patches/`. The untagged build parses a trait and takes nothing from it, the same one-direction rule `extends` follows.
 - Coverage records a line two ways, named after go's `-covermode`: `count` increments a counter per hit, `atomic` marks the line covered once and stops writing, so `mode: count` reaches counts above one and `mode: atomic` answers 0 or 1. `phpx test --covermode` picks one and `runner/coverage/phpx_default.go` raises the untagged default `count` to `atomic` under `-tags phpx`, where a profile is reviewed and not counted. The pointer-keyed statement table and the mode branch are upstream's since `30e1dce7`.
 - Names fold once, at registration. A PHP function, class or interface name folds by lowercase, so a lookup is exact then folded and never a scan; a Go binding's method or field folds by lowercase with underscores removed, which makes `get_all`, `getAll` and `GetAll` one key, as the binding name they are. A PHP variable stays exact: `$A` is not `$a`. `phpx/bench/testcov` measures the suite under both modes.
+- A variable variable reads and writes the scope by name. `$$name`, `${expr}` and `$$$name` resolve through the two helpers the parser lowers them to, and a write through `${expr}` creates the variable's array as php does, so `${$k}[] = $v` appends and `${$k}['x'] = $v` creates the key. The interpreter's `container()` asks `phpxVarVarContainer` for the storage, which evaluates the name once and stores the new array. The bytecode engine's frame has no slot for a name read at run time, so the compiler declines a program that names one and the interpreter runs the whole of it. Settled by [phpx/testdata/syntax/varvar_array_write.phpt](phpx/testdata/syntax/varvar_array_write.phpt).
 
 ## Test suites
 
-The tables below measure every suite at the tip, on 2026-12-12 (`7469c1a3`): the upstream follow moved 165 commits and the single-package `stdlib/ps` refactor landed under it. The test counts, the 68.9% coverage and the fixture coverage are this run's. A benchmark stays out of the run, and the fixture legs run one after another. Every enabled check passes.
+The tables below measure every suite at the tip, on 2026-12-17: the Go rows, the two fixture matrices and the phpunit comparison re-ran at this tree, and the library rows keep the date they were measured. A benchmark stays out of the run, and the fixture legs run one after another. Every enabled check passes except the lifecycle leg, which upstream's `sites/` change left behind: its script writes `virtualhost:` in `config.yml`, and the loader reads the sites from `sites/<name>/phpscript.yml` now. The script is upstream's and the refusal is upstream's, so the fix belongs upstream and not in an overlay.
 
 | Suite                   | Command                                        | Tests                    | Passing                                                | Coverage       |
 |-------------------------|------------------------------------------------|--------------------------|--------------------------------------------------------|----------------|
-| Go unit and integration | `go test -tags phpx ./...`                     | 4,609 test cases         | 4,590 pass, 19 skip, 0 fail                            | 68.9%          |
-| Go suite, untagged      | `go test ./...`                                | 4,430 test cases         | 4,413 pass, 17 skip, 0 fail                            | n/a            |
+| Go unit and integration | `go test -tags phpx ./...`                     | 4,661 test cases         | 4,641 pass, 20 skip, 0 fail                            | 68.1%          |
+| Go suite, untagged      | `go test ./...`                                | 4,454 test cases         | 4,437 pass, 17 skip, 0 fail                            | n/a            |
 | Upstream fixtures       | `phpscript test --matrix ./tests/...`          | 319 fixtures, 957 runs   | 319 fixtures pass on all three runtimes                | 58.4% combined |
-| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 283 fixtures, 849 runs   | 283 fixtures pass on all three runtimes                | 58.4% combined |
+| Fork fixtures           | `phpscript test --matrix ./phpx/testdata/...`  | 307 fixtures, 921 runs   | 307 fixtures pass on all three runtimes                | 58.4% combined |
 | PHPUnit compatibility   | `phpx/testdata/phpunit/compare.sh`             | 60 tests, 173 assertions | 9 of 9 files print what php prints                     | n/a            |
 | Vendored PHPUnit        | `phpx run ./vendor/phpunit/phpunit/phpunit`    | 60 tests, 173 assertions | `phpx test .` finds and runs it                        | n/a            |
-| Lifecycle               | `scripts/test-lifecycle.sh`                    | 9 checks                 | 9 pass                                                 | n/a            |
+| Lifecycle               | `scripts/test-lifecycle.sh`                    | 9 checks                 | stops at check 1: the script writes `virtualhost:` in `config.yml`, which the loader refuses since sites moved to `sites/<name>/phpscript.yml` | n/a            |
 | Script fixtures         | `atkins -f atkins.phpx.yml test:phpscript:run` | 4 commands               | 3 clean, `test-database.php` reaches sqlite alone here | n/a            |
 | Demo suites             | `atkins -f atkins.phpx.yml test:demos`         | none                     | `demos/` is absent from this checkout                  | n/a            |
 
-The Go suite instruments every package with `-coverpkg=./...` and covers 68.9% of statements. The fixture binary, `cover:phpx-test`, writes a second profile and covers 58.4%. A fixture ships on three runtimes: flatstack, the interpreter and `php`. A `SKIP` is a runtime that declines the program, not a failure. Two trees carry no runnable fixture: [phpx/testdata/frameworks](phpx/testdata/frameworks) holds a composer tree per framework and reports its wall in [phpx/testdata/report.md](phpx/testdata/report.md), and [tests/fixtures/github](tests/fixtures/github) holds issue reproductions as `.yml`.
+The Go suite instruments every package with `-coverpkg=./...` and covers 68.1% of statements. The fixture binary, `cover:phpx-test`, writes a second profile and covers 58.4%. A fixture ships on three runtimes: flatstack, the interpreter and `php`. A `SKIP` is a runtime that declines the program, not a failure. Two trees carry no runnable fixture: [phpx/testdata/frameworks](phpx/testdata/frameworks) holds a composer tree per framework and reports its wall in [phpx/testdata/report.md](phpx/testdata/report.md), and [tests/fixtures/github](tests/fixtures/github) holds issue reproductions as `.yml`.
 
 | Area        | Tests | Statements | Coverage |
 |-------------|-------|------------|----------|
-| stdlib      | 1,206 | 19,754     | 56.6%    |
-| runner      | 770   | 11,851     | 71.4%    |
+| stdlib      | 1,234 | 20,808     | 55.3%    |
+| runner      | 782   | 12,131     | 71.2%    |
 | parser      | 137   | 3,526      | 84.9%    |
-| internal    | 426   | 2,157      | 93.9%    |
-| flatstack   | 33    | 1,987      | 81.9%    |
+| internal    | 427   | 2,189      | 93.5%    |
+| flatstack   | 33    | 2,041      | 82.1%    |
 | toolchain   | 120   | 1,866      | 77.7%    |
 | formatter   | 82    | 1,164      | 87.9%    |
-| cmd         | 148   | 1,068      | 76.0%    |
+| cmd         | 151   | 1,133      | 75.8%    |
 | tests       | 1,200 | 986        | 83.8%    |
 | lint        | 63    | 556        | 79.3%    |
 | modelutil   | 72    | 554        | 89.7%    |
@@ -199,8 +200,8 @@ The Go suite instruments every package with `-coverpkg=./...` and covers 68.9% o
 | list        | 22    | 452        | 75.2%    |
 | annotations | 75    | 422        | 87.4%    |
 | scripts     | 2     | 239        | 5.4%     |
-| config      | 138   | 219        | 95.0%    |
-| root        | 2     | 125        | 0.0%     |
+| config      | 146   | 248        | 94.0%    |
+| root        | 2     | 130        | 3.1%     |
 | telemetry   | 28    | 60         | 96.7%    |
 
 ## The components
