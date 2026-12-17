@@ -143,8 +143,8 @@ func phpArith(op string, a, b any) (any, error) {
 	// have. composer's ClassLoader prepends a loader with it.
 	if op == "+" {
 		// A binding that answers a Go slice or map is as much an array as the
-		// interpreter's own: compact() answers one, and `$a + compact(...)` is
-		// a union at php.
+		// interpreter's own: array_keys() answers a slice, and
+		// `$a + array_keys($b)` is a union at php.
 		if modelutil.IsCollection(a) && modelutil.IsCollection(b) {
 			return unionArrays(modelutil.ToArray(a), modelutil.ToArray(b)), nil
 		}

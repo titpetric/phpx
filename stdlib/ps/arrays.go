@@ -353,15 +353,15 @@ func phpArraySum(array any) any {
 	return sum
 }
 
-func phpCompact(ctx context.Context, names ...string) map[string]any {
-	out := make(map[string]any, len(names))
+func phpCompact(ctx context.Context, names ...string) *model.Array {
+	out := model.NewArraySize(len(names))
 	scope, ok := runner.ScopeFromContext(ctx)
 	if !ok {
 		return out
 	}
 	for _, name := range names {
 		if value, ok := scope.Get(name); ok {
-			out[name] = value
+			out.Set(name, value)
 		}
 	}
 	return out

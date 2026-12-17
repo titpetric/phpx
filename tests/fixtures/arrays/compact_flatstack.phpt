@@ -1,11 +1,12 @@
 name: compact collects the names it is given, on both engines
 description: >
-  The bytecode compiler writes compact("a", "b") out as the map it names,
+  The bytecode compiler writes compact("a", "b") out as the array it names,
   because a flat frame has erased the names into slots by the time the binding
   would read them. This covers what that translation has to get right: a name
   that is not set is omitted, a name set to null is not, a name assigned in a
-  branch that did not run is omitted, and a parameter counts as set. Key order
-  is not asserted, because compact answers a native map and the order is Go's.
+  branch that did not run is omitted, and a parameter counts as set. The
+  entries keep the order the call names, as php's do, and the result takes a
+  write and an append.
 ---
 <?php
 
@@ -16,6 +17,15 @@ $nothing = null;
 $vars = compact("title", "count", "nothing", "missing");
 echo count($vars), "\n";
 echo $vars["title"], ":", $vars["count"], "\n";
+
+// The call's order is the array's, and the result takes a write and an append.
+foreach ($vars as $key => $value) {
+	echo $key, ",";
+}
+echo "\n";
+$vars[] = "extra";
+$vars["title"] = "Board";
+echo count($vars), ":", $vars[0], ":", $vars["title"], "\n";
 
 // A name holding null is set, so it is collected.
 var_dump(array_key_exists("nothing", $vars));
@@ -69,6 +79,8 @@ echo "\n";
 ---
 3
 Dashboard:3
+title,count,nothing,
+4:extra:Board
 bool(true)
 NULL
 bool(false)
@@ -78,4 +90,4 @@ bool(false)
 1:Dashboard
 1:3
 2
-title=Dashboard;count=3;
+title=Board;count=3;

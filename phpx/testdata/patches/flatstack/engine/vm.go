@@ -613,31 +613,31 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 			}
 			st.stack = append(st.stack, host.Array(items))
 		case opCompactInit:
-			st.stack = append(st.stack, make(map[string]any, inst.a))
+			st.stack = append(st.stack, model.NewArraySize(inst.a))
 		case opCompactEntry:
-			// The map stays on the stack: each name writes one entry and
+			// The array stays on the stack: each name writes one entry and
 			// the last one leaves it as the call's value.
-			entries, ok := st.stack[len(st.stack)-1].(map[string]any)
+			entries, ok := st.stack[len(st.stack)-1].(*model.Array)
 			if !ok {
-				return fmt.Errorf("compact: %q has no map to go into", inst.name)
+				return fmt.Errorf("compact: %q has no array to go into", inst.name)
 			}
 			if st.initialized[inst.a] {
-				entries[inst.name] = st.locals[inst.a]
+				entries.Set(inst.name, st.locals[inst.a])
 			} else if value, found := st.extras[inst.name]; found {
-				entries[inst.name] = value
+				entries.Set(inst.name, value)
 			}
 		case opCompactDynamic:
 			name, popErr := st.pop()
 			if popErr != nil {
 				return popErr
 			}
-			entries, ok := st.stack[len(st.stack)-1].(map[string]any)
+			entries, ok := st.stack[len(st.stack)-1].(*model.Array)
 			if !ok {
-				return fmt.Errorf("compact: no map to go into")
+				return fmt.Errorf("compact: no array to go into")
 			}
 			if key, isString := name.(string); isString {
 				if value, found := st.lookupName(key); found {
-					entries[key] = value
+					entries.Set(key, value)
 				}
 			}
 		case opIndex:

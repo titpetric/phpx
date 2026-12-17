@@ -79,11 +79,11 @@ const (
 	opIncDecProp
 	// opUnsetProp pops the receiver and removes the named property, PHP's unset($obj->prop).
 	opUnsetProp
-	// opCompactInit pushes the empty map[string]any that compact() fills. The
-	// native map holds no script array, the shape the binding
-	// returns, which the allocation rules prefer.
+	// opCompactInit pushes the empty *model.Array that compact() fills. An
+	// ordered array, not a native map: php keeps compact() in the order the
+	// call names the variables, and a script appends to the result.
 	opCompactInit
-	// opCompactEntry writes one name into the map on top of the stack, which
+	// opCompactEntry writes one name into the array on top of the stack, which
 	// it leaves there: a is the local's slot and name is the key. It skips a
 	// slot holding nothing and compact() omits a name that is not set, and
 	// keeps a slot holding null, because null is a value.

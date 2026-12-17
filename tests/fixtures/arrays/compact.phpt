@@ -18,6 +18,17 @@ function collect($name) {
 $locals = collect("worker");
 echo "|" . $locals['name'] . ":" . $locals['local'];
 if (!isset($locals['title'])) echo ":global-omitted";
+echo "\n";
+
+// The result keeps the order the call names and takes a write and an append.
+$ordered = compact("body", "title");
+foreach ($ordered as $key => $value) {
+	echo $key;
+}
+$ordered[] = "extra";
+$ordered["title"] = "Board";
+echo "|", $ordered[0], ":", $ordered["title"], ":", count($ordered);
 ?>
 ---
 Dashboard:3:missing-omitted|worker:inside:global-omitted
+bodytitle|extra:Board:3
