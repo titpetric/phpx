@@ -333,6 +333,7 @@ class ReflectionProperty {
     // The raw accessors skip a property hook; the fork's primitives write the backing slot already.
     public function getRawValue($object) { return __phpx_prop_get($object, $this->name); }
     public function setRawValue($object, $value) { __phpx_prop_set($object, $this->name, $value); }
+    public function setRawValueWithoutLazyInitialization($object, $value) { __phpx_prop_set($object, $this->name, $value); }
     public function isInitialized($object = null) { return __phpx_prop_isset($object, $this->name); }
 }
 
@@ -471,6 +472,22 @@ class ReflectionClass {
     public function newInstanceArgs(array $args = []) { $n = $this->name; return new $n(...$args); }
     public function newInstanceWithoutConstructor() { return __phpx_new_noctor($this->name); }
     public function getModifiers() { return 0; }
+    // php 8.4 initialises a lazy object on its first use. The fork holds no
+    // uninitialised state, so the factory or initializer runs here and the
+    // object answers as php's proxy would after that first use.
+    public function newLazyGhost(callable $initializer, int $options = 0) {
+        $object = $this->newInstanceWithoutConstructor();
+        __phpx_call($initializer, $object);
+        return $object;
+    }
+    public function newLazyProxy(callable $factory, int $options = 0) {
+        $object = $factory();
+        if (!is_object($object) || !($object instanceof $this->name)) {
+            throw new ReflectionException('The real instance class ' . (is_object($object) ? get_class($object) : gettype($object)) . ' is not the same as ' . $this->name);
+        }
+        return $object;
+    }
+    public function initializeLazyObject($object) { return $object; }
 }
 
 class ReflectionObject extends ReflectionClass {}

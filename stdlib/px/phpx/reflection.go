@@ -20,6 +20,18 @@ func init() {
 func registerPhpxReflection(rt *runner.Runtime) {
 	rt.RegisterFunc("__phpx_class_info", func(v any) any { return rt.PhpxReflectClass(v, true) })
 	rt.RegisterFunc("__phpx_new_noctor", func(class string) (any, error) { return rt.PhpxNewWithoutConstructor(class) })
+	// __phpx_call runs a script callable the prelude invokes, such as a lazy
+	// object's initializer, through the runtime's own call path. The compiled
+	// engine matches the call by the type it compiled the argument with, so a
+	// closure the prelude calls directly can reach the body with the wrong
+	// value after the runtime served another program.
+	rt.RegisterFunc("__phpx_call", func(callable any, args ...any) (any, error) {
+		fn, ok := rt.Callable(callable)
+		if !ok {
+			return nil, fmt.Errorf("value is not callable")
+		}
+		return fn(args...)
+	})
 	rt.RegisterFunc("__phpx_param_default", func(class, method string, i int64) (any, error) {
 		return rt.PhpxParamDefault(class, method, int(i))
 	})
