@@ -158,11 +158,15 @@ func (s *Scope) DefinedVars() map[string]any {
 	return vars
 }
 
-// scopeMagic reports a slot the runtime fills for a magic constant or a
-// method's class, none of which php holds as a variable.
+// scopeMagic reports a slot the runtime fills for a magic constant, a method's
+// class, or the statics a frame carries: `__static__` is the called class and
+// `__statics__` the bag a `static $x` lives in. php holds none of them as a
+// variable, and the two runtime slots are named so narrowly because a script
+// declares `$__env` and Laravel's compiled views read it back through
+// get_defined_vars().
 func scopeMagic(name string) bool {
 	switch name {
-	case "__class__", "__parent__", "__FILE__", "__DIR__":
+	case "__class__", "__parent__", "__FILE__", "__DIR__", "__static__", "__statics__":
 		return true
 	}
 	return false
