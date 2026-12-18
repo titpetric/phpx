@@ -16,9 +16,11 @@ const (
 	memCheckInstructions = 4096
 )
 
-// visitedSet dedups containers by pointer identity during a deep walk.
+// visitedSet dedups containers during a deep walk. An array keys on the
+// storage its handle reads, so two names of one php array count the bytes
+// once; an object keys on identity, php's own rule.
 type visitedSet struct {
-	arrays  map[*model.Array]struct{}
+	arrays  map[uintptr]struct{}
 	objects map[*model.Object]struct{}
 }
 
@@ -32,13 +34,17 @@ func deepSize(v any, visited *visitedSet) int64 {
 		if x == nil {
 			return 0
 		}
-		if visited.arrays == nil {
-			visited.arrays = map[*model.Array]struct{}{}
+		id := x.StorageID()
+		if id == 0 {
+			id = uintptr(unsafe.Pointer(x))
 		}
-		if _, seen := visited.arrays[x]; seen {
+		if visited.arrays == nil {
+			visited.arrays = map[uintptr]struct{}{}
+		}
+		if _, seen := visited.arrays[id]; seen {
 			return 0
 		}
-		visited.arrays[x] = struct{}{}
+		visited.arrays[id] = struct{}{}
 		total := int64(64)
 		x.Range(func(key, val any) bool {
 			total += deepSize(key, visited) + deepSize(val, visited)

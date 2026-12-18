@@ -1,6 +1,7 @@
 package ps_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -22,6 +23,30 @@ var_dump(get_class($s), get_class(null));`)
 	want := "string(4) \"Site\"\nbool(false)\n"
 	if got != want {
 		t.Errorf("get_class = %q, want %q", got, want)
+	}
+}
+
+func TestGetClassOfABindingError(t *testing.T) {
+	t.Parallel()
+	var out strings.Builder
+	rt := testutil.Runtime(t, &out, runner.Options{})
+	stdlib.Register(rt)
+	rt.RegisterFunc("boom", func() (any, error) { return nil, errors.New("boom") })
+
+	program, err := rt.Load(`<?php try { boom(); } catch (Error $e) { echo get_class($e); }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := rt.Run(program); err != nil {
+		t.Fatal(err)
+	}
+	// The fork names a host error php's Error; upstream names it Exception.
+	want := "Exception"
+	if class, ok := runner.PhpxClassOfError(errors.New("x")); ok && class != "" {
+		want = class
+	}
+	if out.String() != want {
+		t.Errorf("get_class of a binding error = %q, want %q", out.String(), want)
 	}
 }
 

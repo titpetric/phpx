@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-18 - upstream ef2da152
+
+- follow `ef2da152`, 186 commits ahead of the last one
+- `migrations/run.sh` wrote the generated tree again, 21 files dropped
+- the compiler moved constructors and `try`/`finally` into
+  `flatstack/engine/construct.go`, so the fork's three engine overlays were
+  rebased onto it: the quiet index and property reads, the ordered
+  `compact()`, the array split on a write, and the typed-argument frame
+  binding all land in the new shape. `construct.go` joins the overlays, and
+  `phpEmptyContainer` keeps the fork's rule that false vivifies like null.
+- upstream moved the tagged tests to `tests/integration/` and dropped the
+  vale scripts; `atkins.phpx.yml` lint now runs `go vet`, `ruleslint` and the
+  markdown gate.
+- a shared array counts its storage once in `memory_get_usage()`, so
+  `$b = $a` does not double the walk; `model.Array.StorageID` names the
+  storage both handles read.
+- a Go binding's error names php's `Error`, and the upstream fixture that
+  expected `Exception` is an overlay.
+
 ## 2026-12-13 - upstream 1593fce9
 
 - follow `1593fce9`, 172 commits ahead of the last one

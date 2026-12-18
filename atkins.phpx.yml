@@ -78,6 +78,7 @@ tasks:
     cmds:
       - go install github.com/titpetric/exp/cmd/summary@main
       - go install github.com/titpetric/tools/splint@main
+      - go install github.com/titpetric/tools/ruleslint@main
 
   # ---------------------------------------------------------------- the fork
 
@@ -161,17 +162,16 @@ tasks:
       - go mod tidy
       - task: mdox:fmt
 
-  # Upstream's lint is three gates: splint bare, the vale ratchet, and the
-  # markdown check. Two of the three pass on the fork and run here as they run
-  # there. splint does not: it reports hundreds of findings against upstream
-  # main itself, so lint-delta.sh measures the fork against that number instead
-  # of against a zero no checkout of this tree reaches.
+  # Upstream's lint pairs the Go gates with the prose gate. The fork runs both
+  # as upstream runs them and measures splint against upstream instead of
+  # against a zero no checkout of this tree reaches: lint-delta.sh.
   lint:
     desc: "The upstream gates, with splint measured against upstream and not against zero"
     passthru: true
     cmds:
       - bash phpx/scripts/lint-delta.sh
-      - ./scripts/vale-gate.sh
+      - go vet ./...
+      - ruleslint
       - task: mdox:lint
 
   # -------------------------------------------------------- build and image

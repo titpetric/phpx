@@ -307,78 +307,89 @@ func (rt *Runtime) helperNew(ref *scopeRef) func(classValue any, args ...any) (a
 			}
 			return v, nil
 		}
-		c, ok := rt.lookupClass(class)
-		if !ok {
-			return nil, fmt.Errorf("new: undefined class %q", class)
-		}
-		// The fork refuses `new` on a class that leaves a method without a
-		// body; an untagged build instantiates it as upstream does.
-		if err := phpxInstantiable(c); err != nil {
+		obj, ctor, err := rt.instantiatePHP(class, scope)
+		if err != nil {
 			return nil, err
 		}
-		obj := model.NewObject(c)
-		// A class whose defaults are all scalar literals needs no scope to
-		// evaluate them: php reads a constant expression, and the value is
-		// the same every instance. Skipping the scope saves an allocation
-		// and three writes per `new`, which a constructor loop pays a lot.
-		var defaults *Scope
-		literal := phpxLiteralDefaults(c)
-		if !literal {
-			defaults = rt.classDefaultScope(c, scope)
-		}
-		for _, f := range c.Fields {
-			// phpx: a readonly property is uninitialized until its first write.
-			if phpxUninitialized(f) {
-				continue
-			}
-			var def any
-			if f.Default != nil {
-				if literal {
-					def = phpxLiteralValue(f.Default)
-				} else {
-					v, err := rt.Eval(f.Default, defaults)
-					if err != nil {
-						return nil, err
-					}
-					def = v
-				}
-			}
-			obj.SetProp(f.Name, def)
-		}
-		// A redeclared property leaves its ancestor's private slot beside it,
-		// which php initializes with the ancestor's own default.
-		if err := rt.phpxSeedShadow(obj, c, scope); err != nil {
-			return nil, err
-		}
-		rt.phpxStampThrowable(obj, scope)
-		// Constructor: prefer the modern __construct, fall back to the PHP4-style
-		// method named after the class.
-		ctor, ok := c.Methods["__construct"]
-		if !ok {
-			ctor, ok = c.Methods[class]
-		}
-		if !ok {
-			// PHP4-style constructor named after the class's short name (the
-			// part after the last namespace separator).
-			if i := strings.LastIndexByte(class, '\\'); i >= 0 {
-				ctor, ok = c.Methods[class[i+1:]]
-			}
-		}
-		if ok {
-			if err := rt.phpxCheckVisible(scope, c, ctor); err != nil {
-				return nil, err
-			}
+		if ctor != nil {
 			if _, err := rt.invokeMethod(obj, ctor, args, scope); err != nil {
 				return nil, err
 			}
-		} else if err := rt.phpxHostInherit(obj, c, args, scope); err != nil {
-			return nil, err
+		} else if c, ok := rt.lookupClass(class); ok {
+			if err := rt.phpxHostInherit(obj, c, args, scope); err != nil {
+				return nil, err
+			}
 		}
 		// The instance is alive from here, and php destroys it when its last
 		// reference goes; see phpx_destruct.go.
 		rt.phpxTrackInstance(obj)
 		return obj, nil
 	}
+}
+
+func (rt *Runtime) instantiatePHP(class string, scope *Scope) (*model.Object, *model.FuncDecl, error) {
+	c, ok := rt.lookupClass(class)
+	if !ok {
+		return nil, nil, fmt.Errorf("new: undefined class %q", class)
+	}
+	// The fork refuses `new` on a class that leaves a method without a body.
+	if err := phpxInstantiable(c); err != nil {
+		return nil, nil, err
+	}
+	obj := model.NewObject(c)
+	// A class whose defaults are all scalar literals needs no scope to
+	// evaluate them: php reads a constant expression, and the value is the
+	// same every instance. Skipping the scope saves an allocation and three
+	// writes per `new`, which a constructor loop pays a lot.
+	var defaults *Scope
+	literal := phpxLiteralDefaults(c)
+	if !literal {
+		defaults = rt.classDefaultScope(c, scope)
+	}
+	for _, f := range c.Fields {
+		// phpx: a readonly property is uninitialized until its first write.
+		if phpxUninitialized(f) {
+			continue
+		}
+		var def any
+		if f.Default != nil {
+			if literal {
+				def = phpxLiteralValue(f.Default)
+			} else {
+				v, err := rt.Eval(f.Default, defaults)
+				if err != nil {
+					return nil, nil, err
+				}
+				def = v
+			}
+		}
+		obj.SetProp(f.Name, def)
+	}
+	// A redeclared property leaves its ancestor's private slot beside it,
+	// which php initializes with the ancestor's own default.
+	if err := rt.phpxSeedShadow(obj, c, scope); err != nil {
+		return nil, nil, err
+	}
+	rt.phpxStampThrowable(obj, scope)
+	// Constructor: prefer the modern __construct, fall back to the PHP4-style
+	// method named after the class.
+	ctor, ok := c.Methods["__construct"]
+	if !ok {
+		ctor, ok = c.Methods[class]
+	}
+	if !ok {
+		// PHP4-style constructor named after the class's short name (the
+		// part after the last namespace separator).
+		if i := strings.LastIndexByte(class, '\\'); i >= 0 {
+			ctor, ok = c.Methods[class[i+1:]]
+		}
+	}
+	if ok {
+		if err := rt.phpxCheckVisible(scope, c, ctor); err != nil {
+			return nil, nil, err
+		}
+	}
+	return obj, ctor, nil
 }
 
 // phpxLiteralDefaults reports whether every initialized field's default is a scalar literal.

@@ -3,7 +3,9 @@ package model
 import (
 	"fmt"
 	"math"
+	"reflect"
 	"strconv"
+	"unsafe"
 )
 
 // Array is PHP's ordered hash map: insertion order, integer and string keys,
@@ -73,6 +75,22 @@ func NewArraySize(n int) *Array {
 		return NewArray()
 	}
 	return &Array{list: make([]any, 0, n), nextID: noIntKey}
+}
+
+// StorageID identifies the storage a handle reads. Two handles of one shared
+// array answer the same id, and a split gives each its own, so a memory walk
+// counts the bytes once however many names reach them.
+func (a *Array) StorageID() uintptr {
+	if a == nil {
+		return 0
+	}
+	if a.values != nil {
+		return reflect.ValueOf(a.values).Pointer()
+	}
+	if len(a.list) > 0 {
+		return uintptr(unsafe.Pointer(unsafe.SliceData(a.list)))
+	}
+	return 0
 }
 
 // Clone returns a second handle over a's storage: PHP's array copy before

@@ -8,12 +8,20 @@ tasks:
   default:
     desc: "The fast gate: the source, the unit suite, the pages and the image"
     cmds:
-      - go vet ./...
-      - gotestsum -- -count 1 ./...
-      - go install .
+      - task: lint fmt test install
       - task: test:introspection
-      - task: fmt
-      - task: bake
+
+  test:
+    passthru: true
+    cmd: gotestsum -- -count 1 ./...
+
+  test:integration:
+    desc: "The tagged Go suite in tests/integration, in an environment that provides git and the rest"
+    passthru: true
+    cmd: gotestsum -- -count 1 -tags integration ./tests/integration
+
+  install:
+    cmd: go install .
 
   test:detail:
     desc: "The Go suite instrumented across every package, writing cover/pkg.cov"
@@ -45,7 +53,6 @@ tasks:
   fmt:
     desc: "Format the Go source and the markdown"
     cmds:
-      - splint fix ./...
       - go mod tidy
       - splint fix --markdown ./...
 
@@ -61,6 +68,7 @@ tasks:
       - task: sca:vuln
       - task: deploy
       - task: test:detail
+      - task: test:integration
       - task: db:down
         deferred: true
       - task: db:up
@@ -72,30 +80,19 @@ tasks:
   deploy:
     desc: "Publish the image for both architectures"
     cmds:
-      - task: bake:push
-
-  bake:
-    desc: "Build the image for amd64 and arm64"
-    cmds:
-      - task: bake:build
+      - task: gen fmt bake:push
 
   bake:build:
     desc: "Build both architecture images from source"
     show: false
     cmds:
-      - >
-        docker buildx inspect phpscript >/dev/null 2>&1
-        || docker buildx create --name phpscript --driver docker-container;
-        docker buildx bake --builder phpscript --provenance=false
+      - docker buildx bake --builder phpscript --provenance=false
 
   bake:push:
     desc: "Build and push both architecture images"
     show: false
     cmds:
-      - >
-        docker buildx inspect phpscript >/dev/null 2>&1
-        || docker buildx create --name phpscript --driver docker-container;
-        docker buildx bake --builder phpscript --push --provenance=false
+      - docker buildx bake --builder phpscript --push --provenance=false
 
   db:up:
     desc: "Start the mysql and postgres services the database fixtures query"
@@ -117,7 +114,6 @@ tasks:
       - go run ./scripts/docs-go-imports > docs/reference/extensions/go-imports.md
       - phpscript info
       - cd docs/reference && php README.php > README.md
-      - splint fix --markdown ./...
 
   test:phpscript:matrix:
     tty: true
@@ -175,18 +171,20 @@ tasks:
 
   cover:
     aliases: [gen:coverage:phpscript]
-    desc: "Generate docs/coverage/phpscript*.md from the test run's coverage profile"
+    desc: "Generate docs/coverage/phpscript*.md from the test and fixture coverage profiles"
     cmds:
       - >
         test -s cover/pkg.cov
         || { echo "cover/pkg.cov is missing; run 'atkins test:detail' first" >&2; exit 0; }
       - mkdir -p docs/coverage
       - >
-        test -s cover/pkg.cov || exit 0;
-        splint coverage --append-coverage=cover/pkg.cov --template=docs/coverage/phpscript.md.tpl ./... > docs/coverage/phpscript.md
+        profiles="--append-coverage=cover/pkg.cov";
+        test -s cover/fixtures.cov && profiles="$profiles --append-coverage=cover/fixtures.cov";
+        splint coverage $profiles --template=docs/coverage/phpscript.md.tpl ./... > docs/coverage/phpscript.md
       - >
-        test -s cover/pkg.cov || exit 0;
-        splint coverage --append-coverage=cover/pkg.cov --template=docs/coverage/phpscript-detail.md.tpl ./... > docs/coverage/phpscript-detail.md
+        profiles="--append-coverage=cover/pkg.cov";
+        test -s cover/fixtures.cov && profiles="$profiles --append-coverage=cover/fixtures.cov";
+        splint coverage $profiles --template=docs/coverage/phpscript-detail.md.tpl ./... > docs/coverage/phpscript-detail.md
 
   bench:
     desc: "Run both benchmark halves into bench-go-$SIDE.txt and summarise it"
@@ -243,11 +241,8 @@ tasks:
     desc: "Lint the Go source, the markdown and the prose in both"
     passthru: true
     cmds:
-      - splint ./...
+      - go vet ./...
       - ruleslint
-      - go run ./internal/cmd/bindlint .
-      - ./scripts/docpaths-gate.sh
-      - ./scripts/vale-gate.sh
 
   gen:
     desc: "Regenerate every generated document"

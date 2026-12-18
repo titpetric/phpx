@@ -17,9 +17,10 @@ func lintStmts(file string, prog *model.Program, out *[]Diagnostic) {
 }
 
 type stmtWalker struct {
-	file string
-	prog *model.Program
-	out  *[]Diagnostic
+	file  string
+	prog  *model.Program
+	out   *[]Diagnostic
+	depth int
 }
 
 func (w *stmtWalker) walk(stmts []model.Stmt) {
@@ -34,50 +35,95 @@ func (w *stmtWalker) walk(stmts []model.Stmt) {
 			_ = n
 		case *model.If:
 			lintCondition(w.file, n.Cond, w.out)
-			w.walk(n.Then)
-			w.walk(n.Else)
+			w.walkNested(n.Then)
+			w.walkNested(n.Else)
 		case *model.For:
 			if n.Init != nil {
-				w.walk([]model.Stmt{n.Init})
+				w.walkNested([]model.Stmt{n.Init})
 			}
 			if n.Cond != nil {
 				lintCondition(w.file, n.Cond, w.out)
 			}
 			if n.Post != nil {
-				w.walk([]model.Stmt{n.Post})
+				w.walkNested([]model.Stmt{n.Post})
 			}
-			w.walk(n.Body)
+			w.walkNested(n.Body)
 		case *model.Foreach:
-			w.walk(n.Body)
+			w.walkNested(n.Body)
 		case *model.DoWhile:
 			lintCondition(w.file, n.Cond, w.out)
-			w.walk(n.Body)
+			w.walkNested(n.Body)
 		case *model.FuncDecl:
-			w.walk(n.Body)
+			if n.Class == "" && w.depth > 0 {
+				*w.out = append(*w.out, Diagnostic{
+					File:    w.file,
+					Line:    w.prog.SourceSpans[n].Start,
+					Message: fmt.Sprintf("function %s() inside a block is never declared: only top-level functions run; hoist it to the file", n.Name),
+				})
+			}
+			w.walkNested(n.Body)
 		case *model.ClassDecl:
 			// phpx inherits the parent's members at hoist time and enforces
 			// `abstract`, so the advice upstream prints here would send an
 			// author the wrong way.
 			w.lintMagicMethods(n)
 			for _, m := range n.Methods {
-				w.walk(m.Body)
+				w.walkNested(m.Body)
 			}
 		case *model.TraitDecl:
 			for _, m := range n.Methods {
 				w.walk(m.Body)
 			}
 		case *model.Try:
-			w.walk(n.Body)
+			w.walkNested(n.Body)
 			for _, c := range n.Catches {
-				w.walk(c.Body)
+				w.walkNested(c.Body)
 			}
-			w.walk(n.Finally)
+			w.walkNested(n.Finally)
 		case *model.Switch:
 			for _, c := range n.Cases {
-				w.walk(c.Body)
+				w.walkNested(c.Body)
 			}
-			w.walk(n.Default)
+			w.walkNested(n.Default)
 		}
+	}
+}
+
+func (w *stmtWalker) walkNested(stmts []model.Stmt) {
+	w.depth++
+	w.walk(stmts)
+	w.depth--
+}
+
+func (w *stmtWalker) lintGlobal(n *model.Global) {
+	*w.out = append(*w.out, Diagnostic{
+		File:    w.file,
+		Line:    w.prog.SourceSpans[n].Start,
+		Message: "global is a no-op: the variable stays unset; pass the collaborator as a parameter",
+	})
+}
+
+func (w *stmtWalker) lintAbstract(n *model.ClassDecl) {
+	if n.Abstract {
+		*w.out = append(*w.out, Diagnostic{
+			File:    w.file,
+			Line:    w.prog.SourceSpans[n].Start,
+			Message: fmt.Sprintf("abstract is a no-op: %s can be instantiated; declare an interface for the contract (docs/design.md)", n.Name),
+		})
+	}
+	for _, m := range n.Methods {
+		if !m.Abstract {
+			continue
+		}
+		line := w.prog.SourceSpans[n].Start
+		if span, ok := w.prog.SourceSpans[m]; ok {
+			line = span.Start
+		}
+		*w.out = append(*w.out, Diagnostic{
+			File:    w.file,
+			Line:    line,
+			Message: fmt.Sprintf("abstract method %s::%s() is a no-op: it has no body and a call returns null; declare the body (docs/design.md)", n.Name, m.Name),
+		})
 	}
 }
 

@@ -128,9 +128,13 @@ func classNameOf(value any) string {
 			return class
 		}
 	}
-	// A host error with no class of its own is php's Error under phpx.
+	// A host error with no class of its own is php's Error under phpx and
+	// upstream names it Exception.
 	if class, ok := runner.PhpxClassOfError(value); ok {
 		return class
+	}
+	if _, ok := value.(error); ok {
+		return "Exception"
 	}
 	// A callable value - a closure, a method bound to its receiver, a declared
 	// function - is php's Closure, which is the class php answers for a

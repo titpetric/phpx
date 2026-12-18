@@ -409,6 +409,13 @@ type staticVarHost interface {
 	StaticVarBag(node *model.StaticVar) (map[string]any, bool)
 }
 
+// objectHost allocates a declared PHP class instance with its field defaults.
+// The VM enters the compiled constructor itself; ok is false when the class is
+// a Go constructor and the host's Construct path owns it.
+type objectHost interface {
+	InstantiatePHP(class string) (obj any, ok bool, err error)
+}
+
 // quietPropHost reads a property of an isset()/empty() argument, asking __isset first.
 type quietPropHost interface {
 	GetPropertyQuiet(receiver any, name string, final bool) any

@@ -10,7 +10,7 @@ A change to language or runtime behavior lands with a `.phpt` fixture. A Go test
 
 A Go test file takes the name of the file it covers: `dispatch_test.go` beside `dispatch.go`. That is the pairing the `pairing` linter reads. Two test files covering one source stay one test file. A suite reaching the package only through the public API names no file. A behaviour table over the engine, a benchmark arrangement, a regression per issue goes under [`tests/`](../tests) in a separate folder: `tests/runner`, `tests/flatstack`, `tests/model`, `tests/github`. No file there takes a source file's name, and the linter excuses the directory.
 
-Tests are black box. Every `_test.go` declares the external package, `parser_test` in the `parser` directory, and reaches the code through its exported API. Cover an unexported helper through the exported call that reads it, or not at all: a test of the internal spelling pins an implementation detail and fails on a refactor that changes no behaviour. `ruleslint` fails a `_test.go` whose package name lacks the `_test` suffix. The root [`tests` package](../tests) holds the shared utilities and the fixture harness. Its `_test` files cover the harness behaviour a fixture cannot.
+Tests are black box. Every `_test.go` declares the external package, `parser_test` in the `parser` directory, and reaches the code through the exported API. Cover an unexported helper through the exported call that reads it, or not at all: a test of the internal spelling pins an implementation detail and fails on a refactor that changes no behaviour. `ruleslint` fails a `_test.go` whose package name lacks the `_test` suffix. The root [`tests` package](../tests) holds the shared utilities and the fixture harness. Its `_test` files cover the harness behaviour a fixture cannot.
 
 One subject takes one test function named for it, `TestNameService`, with a struct of the same name holding the inputs and subtests for the cases. A second function over the same subject splits one contract and reads as two.
 
@@ -178,7 +178,7 @@ throw new Exception("boom");
 Internal Server Error
 ```
 
-A fixture that needs a tree phpscript does not embed names one with `root:`, resolved against the fixture's own directory. The runtime then reads that tree from disk in place of the embedded copy. The `php` runner executes there too. All three runners still agree. This lets a fixture load a composer `vendor/autoload.php`:
+A fixture that needs a tree outside its own folder names one with `root:`, resolved against the fixture's own directory. The runtime then reads that tree from disk in place of the fixture's folder. The `php` runner executes there too. All three runners still agree. This lets a fixture load a composer `vendor/autoload.php`:
 
 ```phpt
 name: renders a template
@@ -190,7 +190,7 @@ root: ..
 require 'vendor/autoload.php';
 ```
 
-The include root keys the caches. A cache keys on the path as the script wrote it. Two roots can both hold a `code/functions.php`. A fixture reaching a different tree must not get a program cached for the embedded copy. The key is absolute: the relative spelling is ambiguous once the working directory moves.
+The include root keys the caches. A cache keys on the path as the script wrote it. Two roots can both hold a `code/functions.php`. A fixture reaching a different tree must not get a program cached for a file at the same relative path under another root. The key is absolute: the relative spelling is ambiguous once the working directory moves.
 
 `--cache` controls the reach of a cached program. The default, `worker`, keeps one set of caches plus one runtime per worker loop. That worker reuses them across the fixtures it runs serially. A run's memory scales with `--parallel`, not with the fixture count. `--cache=off` builds a set for each fixture run. It drops the set and its runtime when the run ends. A fixture's parsed or declared state does not reach the next run. That flag suits a fixture that passes alone and fails in the suite.
 
@@ -414,9 +414,33 @@ tests/fixtures/github/62.yml     the transcript that was reported
 tests/github/issue_062_test.go   Test_Issue062, the check that fails on a regression
 ```
 
+## The base environment is empty
+
+`go test ./...` builds and runs the base test binary. The binary is assumed to run on a machine that provides nothing beyond itself: no Go toolchain, no git, php or docker binary, no database server, no service.
+
+A test that leaves the process takes the `integration` build tag as the file's first line:
+
+```text
+//go:build integration
+```
+
+Every tagged test lives in [`tests/integration`](../tests/integration), package `integration_test`, with the `.phpt` fixtures it covers. A test that leaves the process through a file, the network, a subprocess or a database, or that computes too long for the fast gate, belongs there. `go test ./...` skips the directory because every file carries the tag. `go test -tags integration ./tests/integration` runs it.
+
+The tag selects a second binary. The base binary holds no reference to the tool. `t.Skip` and `exec.LookPath` are the wrong mechanism: they keep the reference in the base binary and decide at run time what the build decides.
+
+The integration environment extends the base with the tools it names. The tagged binary runs there. `go test -c -tags integration ./tests/integration` writes it for a machine that has no Go toolchain:
+
+```bash
+GOOS=linux GOARCH=amd64 go test -c -tags integration -o integration.test ./tests/integration
+```
+
+Two things put a test in that directory: a resource the base lacks (git, a port, a database, a file) and compute too heavy for the fast gate (argon2 and password hashing).
+
 ## The pipeline
 
 `atkins` runs the fast gate: `go vet`, the Go suite, `go install`, the introspection step that regenerates documentation, the formatter over the source and the markdown, and `bake` for both architectures. It needs a Go toolchain and docker. It runs no php and pushes nothing.
+
+`atkins test:integration` runs `tests/integration` with `-tags integration`. Its environment supplies the tools the base lacks. `atkins ci:daily` includes it.
 
 `atkins test:detail` runs the Go suite with `-cover -coverpkg=./...` and writes `cover/pkg.cov`. Instrumenting every package costs a full rebuild. The gate leaves it for `atkins cover` and `atkins gen`.
 
