@@ -44,7 +44,16 @@ func (rt *Runtime) PhpxFromCallable(v any) (any, bool) {
 // for any other method or receiver, which go on to the reflection path.
 func (rt *Runtime) phpxClosureMethod(base any, method string, args []any) (result any, handled bool, err error) {
 	c, ok := base.(*Callable)
-	if !ok || c.closure == nil {
+	if !ok {
+		return nil, false, nil
+	}
+	// php's Closure answers an explicit __invoke(): the call is the closure's
+	// call, whatever spelling built it.
+	if strings.EqualFold(method, "__invoke") {
+		out, err := c.Call(args...)
+		return out, true, err
+	}
+	if c.closure == nil {
 		return nil, false, nil
 	}
 	switch strings.ToLower(method) {
