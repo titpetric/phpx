@@ -137,8 +137,12 @@ func runOnce(ctx context.Context, script, source, root string, argv []string, co
 	// The mail servers the script can name are the ones the configuration
 	// named. Without names, mail() and `new Mail` refuse catchably.
 	options.Mail = mail.NewProvider(config.Mail)
+	// A coverage run selects the flat engine too: it compiles a covered
+	// program and records its counts when the program installs no error
+	// handler, and the interpreter runs the whole program otherwise. The
+	// fallback is atomic, so a program the compiler refuses still runs.
 	newRuntime := runner.New
-	if config.Flatstack.Enabled {
+	if config.Flatstack.Enabled || globals.Covering() {
 		newRuntime = runner.NewFlatStack
 	}
 	rt, err := newRuntime(os.Stdout, options)
@@ -149,9 +153,6 @@ func runOnce(ctx context.Context, script, source, root string, argv []string, co
 	// binding that blocks - a server parked in wait() - is waiting on this.
 	rt.SetContext(ctx)
 
-	// A collector turns flatstack off for this runtime: coverage is an
-	// interpreter feature. The fallback is atomic. A counted program then runs
-	// interpreted whole.
 	var collector *coverage.Collector
 	if globals.Covering() {
 		collector = coverage.NewMode(globals.CoverageMode())
