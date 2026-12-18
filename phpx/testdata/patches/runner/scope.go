@@ -134,14 +134,15 @@ func (s *Scope) Defer(callback any) {
 }
 
 // DefinedVars returns a snapshot of PHP-visible variables in this frame.
-// Interpreter bookkeeping slots use a double-underscore prefix and are not PHP
-// variables. The snapshot drops them. `this` goes as well: the call binds it,
-// but no body declares it. php leaves it out of get_defined_vars() for that
-// reason.
+// The magic constants and the class a method binds are interpreter
+// bookkeeping: the snapshot drops those names and `this`, which the call binds
+// and no body declares. A double-underscore prefix is not enough, because a
+// script declares `$__env` and Laravel's compiled views read it back through
+// get_defined_vars().
 func (s *Scope) DefinedVars() map[string]any {
 	vars := make(map[string]any, len(s.vars)+len(s.statics))
 	for name, value := range s.vars {
-		if name == "this" || (len(name) >= 2 && name[:2] == "__") {
+		if name == "this" || scopeMagic(name) {
 			continue
 		}
 		vars[name] = value
@@ -155,6 +156,16 @@ func (s *Scope) DefinedVars() map[string]any {
 		vars[name] = cell.V
 	}
 	return vars
+}
+
+// scopeMagic reports a slot the runtime fills for a magic constant or a
+// method's class, none of which php holds as a variable.
+func scopeMagic(name string) bool {
+	switch name {
+	case "__class__", "__parent__", "__FILE__", "__DIR__":
+		return true
+	}
+	return false
 }
 
 // contextWithScope returns a context holding one binding's frame, file and line.
