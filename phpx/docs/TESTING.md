@@ -512,16 +512,16 @@ A checkout that installs phpunit in its own vendor tree is a suite `phpx test` r
 
 ### Coverage cost on a phpunit suite
 
-The fork's phpunit tree (60 tests, 173 assertions) is the arm below. Each run is pinned to one core, best of three. php 8.4.28 answers in 0.08 s and phpx in 1.55 s; the collector adds about 3%, and atomic and count are within noise of each other. Both modes write the same 12,843 profile lines for this suite.
+The fork's phpunit tree (60 tests, 173 assertions) is the arm below. Each run is pinned to one core, best of three. php 8.4.28 answers in 0.08 s and phpx in 1.35 s; the collector adds about 4%, and atomic and count are within noise of each other. Both modes write the same 12,843 profile lines for this suite.
 
 | Arm                       | Wall   |
 |---------------------------|-------:|
 | php 8.4.28, no coverage   | 0.08 s |
-| phpx, no collector        | 1.55 s |
-| phpx, `--cover` atomic    | 1.61 s |
-| phpx, `--cover` count     | 1.60 s |
+| phpx, no collector        | 1.35 s |
+| phpx, `--cover` atomic    | 1.40 s |
+| phpx, `--cover` count     | 1.39 s |
 
-A coverage run selects the bytecode engine when the program installs no error handler: `CompileCovered` records counters in the compiled program and `RecordCounts` folds them into the collector at the end. The phpunit suite installs an error handler, so it runs interpreted and the gap to php is the interpreter's, not the collector's. On `phpx/bench/loop/app_loop.php`, which installs none, the covered run falls from 554 ms interpreted to 195 ms compiled (2.8x) with byte-identical profiles in both modes; [coverage_parity_test.go](../tests/flatstack/coverage_parity_test.go) pins that the compiled and interpreted runs mark the same blocks with the same counts.
+A coverage run selects the bytecode engine: `CompileCovered` records counters in the compiled program and `RecordCounts` folds them into the collector at the end. A host that installs an error handler with `OnError` keeps the interpreter, because it recovers per statement where the VM returns the first error; a script's `set_error_handler` does not take that path, so the phpunit suite compiles. It costs about 4% over the plain run, and both modes mark the same blocks with the same statement counts, differing in the counter column and the mode header alone; [coverage_parity_test.go](../tests/flatstack/coverage_parity_test.go) pins that the compiled and interpreted runs mark the same blocks with the same counts. On `phpx/bench/loop/app_loop.php` the same command answers 555 ms interpreted and 167 ms with `--cover` (3.3x).
 
 Open in phpunit: `createMock()` and `partialMock()` need `eval`; a Go error's `getTrace()` is empty, and its file and line come from the statement that raised it; `serialize` is process isolation only. `phpx/scripts/phpunit.sh` remains the comparison runner over php and phpx.
 
