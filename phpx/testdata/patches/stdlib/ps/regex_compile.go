@@ -309,6 +309,10 @@ func compilePCRE(source string) (*pattern, error) {
 			return nil, fmt.Errorf("unknown modifier %q", flags[i])
 		}
 	}
+	body, utf8 := phpxStartVerbs(body)
+	if utf8 && !strings.ContainsRune(flags, 'u') {
+		flags += "u"
+	}
 	extended := strings.ContainsRune(flags, 'x')
 	body = phpxSubroutines(body, extended)
 	body = phpxSkipVerbs(body, extended)

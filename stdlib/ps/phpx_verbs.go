@@ -5,6 +5,31 @@ import (
 	"strings"
 )
 
+// phpxStartVerbs strips the PCRE start-of-pattern verbs and answers whether the pattern asked for UTF-8 mode.
+func phpxStartVerbs(body string) (string, bool) {
+	utf8 := false
+	for {
+		switch {
+		case strings.HasPrefix(body, "(*UTF8)"):
+			body, utf8 = body[len("(*UTF8)"):], true
+		case strings.HasPrefix(body, "(*UTF)"):
+			body, utf8 = body[len("(*UTF)"):], true
+		case strings.HasPrefix(body, "(*UCP)"):
+			body, utf8 = body[len("(*UCP)"):], true
+		case strings.HasPrefix(body, "(*NO_AUTO_POSSESS)"):
+			body = body[len("(*NO_AUTO_POSSESS)"):]
+		case strings.HasPrefix(body, "(*NO_DOTSTAR_ANCHOR)"):
+			body = body[len("(*NO_DOTSTAR_ANCHOR)"):]
+		case strings.HasPrefix(body, "(*NO_JIT)"):
+			body = body[len("(*NO_JIT)"):]
+		case strings.HasPrefix(body, "(*NO_START_OPT)"):
+			body = body[len("(*NO_START_OPT)"):]
+		default:
+			return body, utf8
+		}
+	}
+}
+
 // phpxSkipPrefix names the group phpxSkipVerbs wraps around the text before a
 // (*SKIP)(*F) pair.
 const phpxSkipPrefix = "__phpx_skip"
