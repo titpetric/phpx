@@ -3576,6 +3576,304 @@ function http_clear_last_response_headers(): mixed
 function http_get_last_response_headers(): mixed
 ```
 
+### Runtime\PX\Intl
+
+#### Runtime\PX\Intl
+
+```php
+IntlTimeZone::createTimeZone(mixed ...$args): IntlTimeZone
+```
+
+```php
+IntlTimeZone::fromDateTimeZone(mixed $zone): IntlTimeZone
+```
+
+```php
+Locale::acceptFromHttp(string $header): mixed
+```
+
+```php
+Locale::canonicalize(string $locale): mixed
+```
+
+```php
+Locale::composeLocale(mixed $parts): mixed
+```
+
+```php
+Locale::getAllVariants(string $locale): mixed
+```
+
+```php
+Locale::getDefault(): string
+```
+
+```php
+Locale::getDisplayLanguage(string $locale, mixed ...$rest): mixed
+```
+
+```php
+Locale::getDisplayName(string $locale, mixed ...$rest): mixed
+```
+
+```php
+Locale::getDisplayRegion(string $locale, mixed ...$rest): mixed
+```
+
+```php
+Locale::getPrimaryLanguage(string $locale): mixed
+```
+
+```php
+Locale::getRegion(string $locale): mixed
+```
+
+```php
+Locale::getScript(string $locale): mixed
+```
+
+```php
+Locale::parseLocale(string $locale): mixed
+```
+
+```php
+Locale::setDefault(string $locale): bool
+```
+
+```php
+function idn_to_ascii(string $domain, mixed ...$rest): mixed
+```
+
+```php
+function idn_to_utf8(string $domain, mixed ...$rest): mixed
+```
+
+```php
+function intl_error_name(int $code): string
+```
+
+```php
+function intl_get_error_code(): int
+```
+
+```php
+function intl_get_error_message(): string
+```
+
+```php
+function intl_is_failure(int $code): bool
+```
+
+```php
+function locale_accept_from_http(string $header): mixed
+```
+
+```php
+function locale_canonicalize(string $locale): mixed
+```
+
+```php
+function locale_compose(mixed $parts): mixed
+```
+
+```php
+function locale_filter_matches(string $unused1, string $unused2, mixed ...$unused3): bool
+```
+
+```php
+function locale_get_all_variants(string $locale): mixed
+```
+
+```php
+function locale_get_default(): string
+```
+
+```php
+function locale_get_display_language(string $locale, mixed ...$rest): mixed
+```
+
+```php
+function locale_get_display_name(string $locale, mixed ...$rest): mixed
+```
+
+```php
+function locale_get_display_region(string $locale, mixed ...$rest): mixed
+```
+
+```php
+function locale_get_primary_language(string $locale): mixed
+```
+
+```php
+function locale_get_region(string $locale): mixed
+```
+
+```php
+function locale_get_script(string $locale): mixed
+```
+
+```php
+function locale_parse(string $locale): mixed
+```
+
+```php
+function locale_set_default(string $locale): bool
+```
+
+#### Runtime\PX\Intl\Collate
+
+```php
+Collator::create(string $locale): Collator
+```
+
+```php
+Normalizer::isNormalized(string $value, mixed ...$form): bool
+```
+
+```php
+Normalizer::normalize(string $value, mixed ...$form): mixed
+```
+
+```php
+function collator_asort(mixed $c, mixed $array, mixed ...$rest): bool
+```
+
+```php
+function collator_compare(mixed $c, string $a, string $b): int
+```
+
+```php
+function collator_create(mixed ...$args): Collator
+```
+
+```php
+function collator_get_error_code(mixed $c): int
+```
+
+```php
+function collator_get_error_message(mixed $c): string
+```
+
+```php
+function collator_get_sort_key(mixed $c, string $value): string
+```
+
+```php
+function collator_sort(mixed $c, mixed $array, mixed ...$rest): bool
+```
+
+```php
+function normalizer_is_normalized(string $value, mixed ...$form): bool
+```
+
+```php
+function normalizer_normalize(string $value, mixed ...$form): mixed
+```
+
+```php
+function transliterator_transliterate(string $id, string $subject, mixed ...$rest): mixed
+```
+
+#### Runtime\PX\Intl\Date
+
+```php
+IntlDateFormatter::create(string $locale, int $date_type, int $time_type, mixed ...$rest): IntlDateFormatter
+```
+
+```php
+function datefmt_create(mixed ...$args): IntlDateFormatter
+```
+
+```php
+function datefmt_format(mixed $d, mixed $value): mixed
+```
+
+```php
+function datefmt_get_error_code(mixed $d): int
+```
+
+```php
+function datefmt_get_error_message(mixed $d): string
+```
+
+```php
+function datefmt_get_locale(mixed $d, mixed ...$rest): string
+```
+
+```php
+function datefmt_get_pattern(mixed $d): string
+```
+
+```php
+function datefmt_parse(mixed $d, string $value): mixed
+```
+
+```php
+function datefmt_set_pattern(mixed $d, string $pattern): bool
+```
+
+#### Runtime\PX\Intl\Number
+
+```php
+NumberFormatter::create(string $locale, int $style, mixed ...$rest): NumberFormatter
+```
+
+```php
+function numfmt_create(mixed ...$args): NumberFormatter
+```
+
+```php
+function numfmt_format(mixed $f, mixed $value, mixed ...$rest): mixed
+```
+
+```php
+function numfmt_format_currency(mixed $f, mixed $value, string $currency): mixed
+```
+
+```php
+function numfmt_get_attribute(mixed $f, int $attr): mixed
+```
+
+```php
+function numfmt_get_error_code(mixed $f): int
+```
+
+```php
+function numfmt_get_error_message(mixed $f): string
+```
+
+```php
+function numfmt_get_locale(mixed $f, mixed ...$rest): string
+```
+
+```php
+function numfmt_get_pattern(mixed $f): string
+```
+
+```php
+function numfmt_get_symbol(mixed $f, int $symbol): mixed
+```
+
+```php
+function numfmt_open(mixed ...$args): NumberFormatter
+```
+
+```php
+function numfmt_parse(mixed $f, string $value, mixed ...$rest): mixed
+```
+
+```php
+function numfmt_set_attribute(mixed $f, int $attr, int $value): bool
+```
+
+```php
+function numfmt_set_pattern(mixed $f, string $pattern): bool
+```
+
+```php
+function numfmt_set_symbol(mixed $f, int $symbol, string $value): bool
+```
+
 ### Runtime\PX\JSON
 
 ```php
@@ -4956,6 +5254,52 @@ class Auth\Storage\PasswordFile
 }
 ```
 
+### `Collator`
+
+Registered from `stdlib/px/phpx`.
+
+Area `Runtime\PX\Intl\Collate`.
+
+```php
+class Collator
+{
+    public function __construct(mixed ...$args) {}
+
+    // asort answers Collator::asort(), ordering values and keeping their keys.
+    public function asort(mixed $array, mixed ...$rest): bool {}
+
+    // compare answers Collator::compare(): less than, equal or greater than zero.
+    public function compare(string $a, string $b): int {}
+
+    // get_attribute answers Collator::getAttribute().
+    public function get_attribute(int $id): mixed {}
+
+    // get_error_code answers Collator::getErrorCode().
+    public function get_error_code(): int {}
+
+    // get_error_message answers Collator::getErrorMessage().
+    public function get_error_message(): string {}
+
+    // get_locale answers Collator::getLocale().
+    public function get_locale(mixed ...$rest): string {}
+
+    // get_sort_key answers Collator::getSortKey().
+    public function get_sort_key(string $value): string {}
+
+    // get_strength answers Collator::getStrength().
+    public function get_strength(): int {}
+
+    // set_attribute answers Collator::setAttribute().
+    public function set_attribute(int $id, int $value): bool {}
+
+    // set_strength answers Collator::setStrength().
+    public function set_strength(int $strength): bool {}
+
+    // sort answers Collator::sort(), ordering values and renumbering their keys.
+    public function sort(mixed $array, mixed ...$rest): bool {}
+}
+```
+
 ### `DOMComment`
 
 Registered from `stdlib/px/phpx`.
@@ -5712,6 +6056,90 @@ class HTTP\Server
 }
 ```
 
+### `IntlDateFormatter`
+
+Registered from `stdlib/px/phpx`.
+
+Area `Runtime\PX\Intl\Date`.
+
+```php
+class IntlDateFormatter
+{
+    public function __construct(mixed ...$args) {}
+
+    // format answers IntlDateFormatter::format().
+    public function format(mixed $value): mixed {}
+
+    // get_error_code answers IntlDateFormatter::getErrorCode().
+    public function get_error_code(): int {}
+
+    // get_error_message answers IntlDateFormatter::getErrorMessage().
+    public function get_error_message(): string {}
+
+    // get_locale answers IntlDateFormatter::getLocale().
+    public function get_locale(mixed ...$rest): string {}
+
+    /**
+     * get_pattern answers IntlDateFormatter::getPattern(), the ICU pattern the
+     * widths resolve to.
+     */
+    public function get_pattern(): string {}
+
+    // get_time_zone answers IntlDateFormatter::getTimeZone().
+    public function get_time_zone(): IntlTimeZone {}
+
+    // parse answers IntlDateFormatter::parse().
+    public function parse(string $value): mixed {}
+
+    // set_pattern answers IntlDateFormatter::setPattern().
+    public function set_pattern(string $pattern): bool {}
+
+    // set_time_zone answers IntlDateFormatter::setTimeZone().
+    public function set_time_zone(mixed $zone): bool {}
+}
+```
+
+### `IntlException`
+
+Registered from `stdlib/px/phpx`.
+
+Area `Runtime\PX\Intl`.
+
+```php
+class IntlException
+{
+    public function __construct() {}
+}
+```
+
+### `IntlTimeZone`
+
+Registered from `stdlib/px/phpx`.
+
+Area `Runtime\PX\Intl`.
+
+```php
+class IntlTimeZone
+{
+    public function __construct(mixed ...$args) {}
+
+    // get_id answers IntlTimeZone::getID().
+    public function get_id(): string {}
+
+    // get_name answers IntlTimeZone::getName(), the identifier for both display types.
+    public function get_name(mixed ...$rest): string {}
+
+    // get_offset answers IntlTimeZone::getOffset() for a millisecond timestamp.
+    public function get_offset(int $millis, mixed ...$rest): int {}
+
+    // get_raw_offset answers IntlTimeZone::getRawOffset() in milliseconds.
+    public function get_raw_offset(): int {}
+
+    // to_date_time_zone answers IntlTimeZone::toDateTimeZone().
+    public function to_date_time_zone(): DateTimeZone {}
+}
+```
+
 ### `JSON\Decoder`
 
 Registered from `stdlib/ps`.
@@ -5761,6 +6189,58 @@ class JSON\Encoder
 }
 ```
 
+### `Locale`
+
+Registered from `stdlib/px/phpx`.
+
+Area `Runtime\PX\Intl`.
+
+```php
+class Locale
+{
+    public function __construct() {}
+
+    // accept_from_http answers Locale::acceptFromHttp().
+    public function accept_from_http(string $header): mixed {}
+
+    // canonicalize answers Locale::canonicalize().
+    public function canonicalize(string $locale): mixed {}
+
+    // compose_locale answers Locale::composeLocale().
+    public function compose_locale(mixed $parts): mixed {}
+
+    // get_all_variants answers Locale::getAllVariants().
+    public function get_all_variants(string $locale): mixed {}
+
+    // get_default answers Locale::getDefault().
+    public function get_default(): string {}
+
+    // get_display_language answers Locale::getDisplayLanguage().
+    public function get_display_language(string $locale, mixed ...$rest): mixed {}
+
+    // get_display_name answers Locale::getDisplayName().
+    public function get_display_name(string $locale, mixed ...$rest): mixed {}
+
+    // get_display_region answers Locale::getDisplayRegion().
+    public function get_display_region(string $locale, mixed ...$rest): mixed {}
+
+    // get_primary_language answers Locale::getPrimaryLanguage().
+    public function get_primary_language(string $locale): mixed {}
+
+    // get_region answers Locale::getRegion().
+    public function get_region(string $locale): mixed {}
+
+    // get_script answers Locale::getScript().
+    public function get_script(string $locale): mixed {}
+
+    // parse_locale answers Locale::parseLocale().
+    public function parse_locale(string $locale): mixed {}
+
+    // set_default answers Locale::setDefault().
+    public function set_default(string $locale): bool {}
+}
+```
+
 ### `Mail`
 
 Registered from `stdlib/ps`.
@@ -5786,6 +6266,83 @@ class Mail
 
     // send sends an email via the server this client names.
     public function send(string $recipient, string $subject, string $body, string $html, string $reply_to): void {}
+}
+```
+
+### `Normalizer`
+
+Registered from `stdlib/px/phpx`.
+
+Area `Runtime\PX\Intl\Collate`.
+
+```php
+class Normalizer
+{
+    public function __construct() {}
+
+    // get_error_code answers Normalizer::getErrorCode().
+    public function get_error_code(): int {}
+
+    // get_error_message answers Normalizer::getErrorMessage().
+    public function get_error_message(): string {}
+
+    // is_normalized answers Normalizer::isNormalized().
+    public function is_normalized(string $value, mixed ...$form): bool {}
+
+    // normalize answers Normalizer::normalize().
+    public function normalize(string $value, mixed ...$form): mixed {}
+}
+```
+
+### `NumberFormatter`
+
+Registered from `stdlib/px/phpx`.
+
+Area `Runtime\PX\Intl\Number`.
+
+```php
+class NumberFormatter
+{
+    public function __construct(mixed ...$args) {}
+
+    // format answers NumberFormatter::format().
+    public function format(mixed $value, mixed ...$rest): mixed {}
+
+    // format_currency answers NumberFormatter::formatCurrency().
+    public function format_currency(mixed $value, string $currency): mixed {}
+
+    // get_attribute answers NumberFormatter::getAttribute().
+    public function get_attribute(int $attr): mixed {}
+
+    // get_error_code answers NumberFormatter::getErrorCode().
+    public function get_error_code(): int {}
+
+    // get_error_message answers NumberFormatter::getErrorMessage().
+    public function get_error_message(): string {}
+
+    // get_locale answers NumberFormatter::getLocale().
+    public function get_locale(mixed ...$rest): string {}
+
+    // get_pattern answers NumberFormatter::getPattern().
+    public function get_pattern(): string {}
+
+    // get_symbol answers NumberFormatter::getSymbol().
+    public function get_symbol(int $symbol): mixed {}
+
+    // parse answers NumberFormatter::parse().
+    public function parse(string $value, mixed ...$rest): mixed {}
+
+    // set_attribute answers NumberFormatter::setAttribute().
+    public function set_attribute(int $attr, int $value): bool {}
+
+    /**
+     * set_pattern answers NumberFormatter::setPattern() and reads only the digits it
+     * carries, which is what a currency or decimal pattern spells.
+     */
+    public function set_pattern(string $pattern): bool {}
+
+    // set_symbol answers NumberFormatter::setSymbol().
+    public function set_symbol(int $symbol, string $value): bool {}
 }
 ```
 

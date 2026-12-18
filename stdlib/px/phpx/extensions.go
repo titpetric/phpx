@@ -41,6 +41,7 @@ var extensionMarkers = map[string]extensionMarker{
 	"dom":       {symbol: "DOMDocument", class: true},
 	"simplexml": {symbol: "simplexml_load_string"},
 	"xmlwriter": {symbol: "XMLWriter", class: true},
+	"intl":      {symbol: "intl_get_error_code"},
 	// xml's expat parser is not bound; its two encoding functions are what
 	// an older phpunit's entry gate names, as tokenizer and xmlwriter are.
 	"xml": {symbol: "utf8_encode"},

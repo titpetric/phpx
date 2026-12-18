@@ -67,6 +67,11 @@
         "code"
       ]
     },
+    "Collator": {
+      "params": [
+        "args"
+      ]
+    },
     "CompileError": {
       "comment": [
         "Exception is PHP's base exception class; the SPL exception and Error",
@@ -286,6 +291,16 @@
         "workers"
       ]
     },
+    "IntlDateFormatter": {
+      "params": [
+        "args"
+      ]
+    },
+    "IntlTimeZone": {
+      "params": [
+        "args"
+      ]
+    },
     "InvalidArgumentException": {
       "comment": [
         "Exception is PHP's base exception class; the SPL exception and Error",
@@ -368,6 +383,11 @@
       ],
       "params": [
         "names"
+      ]
+    },
+    "NumberFormatter": {
+      "params": [
+        "args"
       ]
     },
     "OutOfBoundsException": {
@@ -1112,6 +1132,93 @@
         }
       }
     },
+    "github.com/titpetric/phpx/stdlib/px/phpx.Collator": {
+      "methods": {
+        "Asort": {
+          "comment": [
+            "asort answers Collator::asort(), ordering values and keeping their keys."
+          ],
+          "params": [
+            "array",
+            "rest"
+          ]
+        },
+        "Compare": {
+          "comment": [
+            "compare answers Collator::compare(): less than, equal or greater than zero."
+          ],
+          "params": [
+            "a",
+            "b"
+          ]
+        },
+        "GetAttribute": {
+          "comment": [
+            "get_attribute answers Collator::getAttribute()."
+          ],
+          "params": [
+            "id"
+          ]
+        },
+        "GetErrorCode": {
+          "comment": [
+            "get_error_code answers Collator::getErrorCode()."
+          ]
+        },
+        "GetErrorMessage": {
+          "comment": [
+            "get_error_message answers Collator::getErrorMessage()."
+          ]
+        },
+        "GetLocale": {
+          "comment": [
+            "get_locale answers Collator::getLocale()."
+          ],
+          "params": [
+            "rest"
+          ]
+        },
+        "GetSortKey": {
+          "comment": [
+            "get_sort_key answers Collator::getSortKey()."
+          ],
+          "params": [
+            "value"
+          ]
+        },
+        "GetStrength": {
+          "comment": [
+            "get_strength answers Collator::getStrength()."
+          ]
+        },
+        "SetAttribute": {
+          "comment": [
+            "set_attribute answers Collator::setAttribute()."
+          ],
+          "params": [
+            "id",
+            "value"
+          ]
+        },
+        "SetStrength": {
+          "comment": [
+            "set_strength answers Collator::setStrength()."
+          ],
+          "params": [
+            "strength"
+          ]
+        },
+        "Sort": {
+          "comment": [
+            "sort answers Collator::sort(), ordering values and renumbering their keys."
+          ],
+          "params": [
+            "array",
+            "rest"
+          ]
+        }
+      }
+    },
     "github.com/titpetric/phpx/stdlib/px/phpx.DOMComment": {
       "methods": {
         "AppendChild": {
@@ -1819,6 +1926,168 @@
         }
       }
     },
+    "github.com/titpetric/phpx/stdlib/px/phpx.IntlDateFormatter": {
+      "methods": {
+        "Format": {
+          "comment": [
+            "format answers IntlDateFormatter::format()."
+          ],
+          "params": [
+            "value"
+          ]
+        },
+        "GetErrorCode": {
+          "comment": [
+            "get_error_code answers IntlDateFormatter::getErrorCode()."
+          ]
+        },
+        "GetErrorMessage": {
+          "comment": [
+            "get_error_message answers IntlDateFormatter::getErrorMessage()."
+          ]
+        },
+        "GetLocale": {
+          "comment": [
+            "get_locale answers IntlDateFormatter::getLocale()."
+          ],
+          "params": [
+            "rest"
+          ]
+        },
+        "GetPattern": {
+          "comment": [
+            "get_pattern answers IntlDateFormatter::getPattern(), the ICU pattern the",
+            "widths resolve to."
+          ]
+        },
+        "GetTimeZone": {
+          "comment": [
+            "get_time_zone answers IntlDateFormatter::getTimeZone()."
+          ]
+        },
+        "Parse": {
+          "comment": [
+            "parse answers IntlDateFormatter::parse()."
+          ],
+          "params": [
+            "value"
+          ]
+        },
+        "SetPattern": {
+          "comment": [
+            "set_pattern answers IntlDateFormatter::setPattern()."
+          ],
+          "params": [
+            "pattern"
+          ]
+        },
+        "SetTimeZone": {
+          "comment": [
+            "set_time_zone answers IntlDateFormatter::setTimeZone()."
+          ],
+          "params": [
+            "zone"
+          ]
+        }
+      }
+    },
+    "github.com/titpetric/phpx/stdlib/px/phpx.NumberFormatter": {
+      "methods": {
+        "Format": {
+          "comment": [
+            "format answers NumberFormatter::format()."
+          ],
+          "params": [
+            "value",
+            "rest"
+          ]
+        },
+        "FormatCurrency": {
+          "comment": [
+            "format_currency answers NumberFormatter::formatCurrency()."
+          ],
+          "params": [
+            "value",
+            "currency"
+          ]
+        },
+        "GetAttribute": {
+          "comment": [
+            "get_attribute answers NumberFormatter::getAttribute()."
+          ],
+          "params": [
+            "attr"
+          ]
+        },
+        "GetErrorCode": {
+          "comment": [
+            "get_error_code answers NumberFormatter::getErrorCode()."
+          ]
+        },
+        "GetErrorMessage": {
+          "comment": [
+            "get_error_message answers NumberFormatter::getErrorMessage()."
+          ]
+        },
+        "GetLocale": {
+          "comment": [
+            "get_locale answers NumberFormatter::getLocale()."
+          ],
+          "params": [
+            "rest"
+          ]
+        },
+        "GetPattern": {
+          "comment": [
+            "get_pattern answers NumberFormatter::getPattern()."
+          ]
+        },
+        "GetSymbol": {
+          "comment": [
+            "get_symbol answers NumberFormatter::getSymbol()."
+          ],
+          "params": [
+            "symbol"
+          ]
+        },
+        "Parse": {
+          "comment": [
+            "parse answers NumberFormatter::parse()."
+          ],
+          "params": [
+            "value",
+            "rest"
+          ]
+        },
+        "SetAttribute": {
+          "comment": [
+            "set_attribute answers NumberFormatter::setAttribute()."
+          ],
+          "params": [
+            "attr",
+            "value"
+          ]
+        },
+        "SetPattern": {
+          "comment": [
+            "set_pattern answers NumberFormatter::setPattern() and reads only the digits it",
+            "carries, which is what a currency or decimal pattern spells."
+          ],
+          "params": [
+            "pattern"
+          ]
+        },
+        "SetSymbol": {
+          "comment": [
+            "set_symbol answers NumberFormatter::setSymbol()."
+          ],
+          "params": [
+            "symbol",
+            "value"
+          ]
+        }
+      }
+    },
     "github.com/titpetric/phpx/stdlib/px/phpx.PDO": {
       "methods": {
         "BeginTransaction": {
@@ -2262,6 +2531,182 @@
           ],
           "params": [
             "flags"
+          ]
+        }
+      }
+    },
+    "github.com/titpetric/phpx/stdlib/px/phpx.intlLocale": {
+      "methods": {
+        "AcceptFromHttp": {
+          "comment": [
+            "accept_from_http answers Locale::acceptFromHttp()."
+          ],
+          "params": [
+            "header"
+          ]
+        },
+        "Canonicalize": {
+          "comment": [
+            "canonicalize answers Locale::canonicalize()."
+          ],
+          "params": [
+            "locale"
+          ]
+        },
+        "ComposeLocale": {
+          "comment": [
+            "compose_locale answers Locale::composeLocale()."
+          ],
+          "params": [
+            "parts"
+          ]
+        },
+        "GetAllVariants": {
+          "comment": [
+            "get_all_variants answers Locale::getAllVariants()."
+          ],
+          "params": [
+            "locale"
+          ]
+        },
+        "GetDefault": {
+          "comment": [
+            "get_default answers Locale::getDefault()."
+          ]
+        },
+        "GetDisplayLanguage": {
+          "comment": [
+            "get_display_language answers Locale::getDisplayLanguage()."
+          ],
+          "params": [
+            "locale",
+            "rest"
+          ]
+        },
+        "GetDisplayName": {
+          "comment": [
+            "get_display_name answers Locale::getDisplayName()."
+          ],
+          "params": [
+            "locale",
+            "rest"
+          ]
+        },
+        "GetDisplayRegion": {
+          "comment": [
+            "get_display_region answers Locale::getDisplayRegion()."
+          ],
+          "params": [
+            "locale",
+            "rest"
+          ]
+        },
+        "GetPrimaryLanguage": {
+          "comment": [
+            "get_primary_language answers Locale::getPrimaryLanguage()."
+          ],
+          "params": [
+            "locale"
+          ]
+        },
+        "GetRegion": {
+          "comment": [
+            "get_region answers Locale::getRegion()."
+          ],
+          "params": [
+            "locale"
+          ]
+        },
+        "GetScript": {
+          "comment": [
+            "get_script answers Locale::getScript()."
+          ],
+          "params": [
+            "locale"
+          ]
+        },
+        "ParseLocale": {
+          "comment": [
+            "parse_locale answers Locale::parseLocale()."
+          ],
+          "params": [
+            "locale"
+          ]
+        },
+        "SetDefault": {
+          "comment": [
+            "set_default answers Locale::setDefault()."
+          ],
+          "params": [
+            "locale"
+          ]
+        }
+      }
+    },
+    "github.com/titpetric/phpx/stdlib/px/phpx.intlNormalizer": {
+      "methods": {
+        "GetErrorCode": {
+          "comment": [
+            "get_error_code answers Normalizer::getErrorCode()."
+          ]
+        },
+        "GetErrorMessage": {
+          "comment": [
+            "get_error_message answers Normalizer::getErrorMessage()."
+          ]
+        },
+        "IsNormalized": {
+          "comment": [
+            "is_normalized answers Normalizer::isNormalized()."
+          ],
+          "params": [
+            "value",
+            "form"
+          ]
+        },
+        "Normalize": {
+          "comment": [
+            "normalize answers Normalizer::normalize()."
+          ],
+          "params": [
+            "value",
+            "form"
+          ]
+        }
+      }
+    },
+    "github.com/titpetric/phpx/stdlib/px/phpx.intlTimeZone": {
+      "methods": {
+        "GetID": {
+          "comment": [
+            "get_id answers IntlTimeZone::getID()."
+          ]
+        },
+        "GetName": {
+          "comment": [
+            "get_name answers IntlTimeZone::getName(), the identifier for both display types."
+          ],
+          "params": [
+            "rest"
+          ]
+        },
+        "GetOffset": {
+          "comment": [
+            "get_offset answers IntlTimeZone::getOffset() for a millisecond timestamp."
+          ],
+          "params": [
+            "millis",
+            "rest"
+          ]
+        },
+        "GetRawOffset": {
+          "comment": [
+            "get_raw_offset answers IntlTimeZone::getRawOffset() in milliseconds."
+          ]
+        },
+        "ToDateTimeZone": {
+          "comment": [
+            "to_date_time_zone answers IntlTimeZone::toDateTimeZone()."
           ]
         }
       }
