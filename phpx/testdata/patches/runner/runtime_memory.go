@@ -12,10 +12,12 @@ import (
 
 const (
 	// memSampleCost is the walk cost above which a usage read reuses the last
-	// estimate instead of walking again.
-	memSampleCost = time.Millisecond
+	// estimate instead of walking again. A suite checkpoints memory every 256
+	// statements, and a sub-millisecond walk at that cadence is most of the
+	// run, so the threshold reads a tenth of a millisecond.
+	memSampleCost = 100 * time.Microsecond
 	// memSampleFloor is the shortest gap between two walks of an expensive heap.
-	memSampleFloor = 100 * time.Millisecond
+	memSampleFloor = 10 * time.Millisecond
 	// memSampleFactor scales that gap with the walk's own cost, so an expensive
 	// heap spends a small and bounded share of its time being measured.
 	memSampleFactor = 32
@@ -142,7 +144,9 @@ func (rt *Runtime) checkMemory() error {
 	if rt.opts.MemoryLimit <= 0 {
 		return nil
 	}
-	if usage := rt.MemoryWalk(); rt.opts.MemoryLimit.Exceeds(usage) {
+	// The limit reads the sampled estimate: a heap expensive enough to walk
+	// pays for it at most once per gap, and the check keeps the same cadence.
+	if usage := rt.sampleMemory(); rt.opts.MemoryLimit.Exceeds(usage) {
 		return NewRuntimeException(fmt.Sprintf("Allowed memory size of %d bytes exhausted (%d bytes in use)", rt.opts.MemoryLimit.Bytes(), usage), 0)
 	}
 	return nil
