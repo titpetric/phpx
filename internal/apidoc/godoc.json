@@ -470,6 +470,11 @@
         "expr"
       ]
     },
+    "ResourceBundle": {
+      "params": [
+        "args"
+      ]
+    },
     "RuntimeException": {
       "comment": [
         "Exception is PHP's base exception class; the SPL exception and Error",
@@ -2192,6 +2197,42 @@
             "name",
             "callable",
             "nargs"
+          ]
+        }
+      }
+    },
+    "github.com/titpetric/phpx/stdlib/px/phpx.ResourceBundle": {
+      "methods": {
+        "Count": {
+          "comment": [
+            "count answers ResourceBundle::count()."
+          ]
+        },
+        "Get": {
+          "comment": [
+            "get answers ResourceBundle::get() with php's missing-resource failure: null,",
+            "and the error state the getError pair reads."
+          ],
+          "params": [
+            "index"
+          ]
+        },
+        "GetErrorCode": {
+          "comment": [
+            "get_error_code answers ResourceBundle::getErrorCode()."
+          ]
+        },
+        "GetErrorMessage": {
+          "comment": [
+            "get_error_message answers ResourceBundle::getErrorMessage()."
+          ]
+        },
+        "GetLocales": {
+          "comment": [
+            "get_locales answers the instance form the class also carries."
+          ],
+          "params": [
+            "bundle"
           ]
         }
       }

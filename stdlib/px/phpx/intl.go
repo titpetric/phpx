@@ -3,6 +3,7 @@
 package phpx
 
 import (
+	"fmt"
 	"strings"
 	"sync"
 
@@ -120,6 +121,7 @@ func registerPhpxIntl(rt *runner.Runtime) {
 	})
 	registerPhpxLocale(rt, state)
 	registerPhpxLocaleClass(rt, state)
+	registerPhpxResourceBundle(rt)
 }
 
 // intlException is php's IntlException, an Exception a formatter raises.
@@ -644,4 +646,68 @@ func intlDisplayName(locale string) any {
 		return name + " (" + regionName + ")"
 	}
 	return name
+}
+
+// ResourceBundle is php's resource bundle handle. The fork carries php's
+// locale list and answers an empty bundle otherwise: a consumer reads the
+// list to membership-test a locale, which is what the applications do.
+type ResourceBundle struct {
+	rt     *runner.Runtime
+	locale string
+	code   int64
+	msg    string
+}
+
+// Count answers ResourceBundle::count().
+func (b *ResourceBundle) Count() int64 { return 0 }
+
+// Get answers ResourceBundle::get() with php's missing-resource failure: null,
+// and the error state the getError pair reads.
+func (b *ResourceBundle) Get(index any) any {
+	b.code = 2
+	b.msg = fmt.Sprintf("Cannot load resource element '%v': U_MISSING_RESOURCE_ERROR", index)
+	return nil
+}
+
+// GetLocales answers the instance form the class also carries.
+func (b *ResourceBundle) GetLocales(bundle string) any { return intlLocaleList() }
+
+// GetErrorCode answers ResourceBundle::getErrorCode().
+func (b *ResourceBundle) GetErrorCode() int64 { return b.code }
+
+// GetErrorMessage answers ResourceBundle::getErrorMessage().
+func (b *ResourceBundle) GetErrorMessage() string {
+	if b.msg == "" {
+		return "U_ZERO_ERROR"
+	}
+	return b.msg
+}
+
+func registerPhpxResourceBundle(rt *runner.Runtime) {
+	created := func(args ...any) *ResourceBundle {
+		locale := intlStateOf(rt).defaultLocale()
+		if len(args) > 0 {
+			if name, ok := args[0].(string); ok && name != "" {
+				locale = intlCanonical(name)
+			}
+		}
+		return &ResourceBundle{rt: rt, locale: locale}
+	}
+	rt.RegisterConstructor("ResourceBundle", created)
+	rt.RegisterFunc("ResourceBundle::create", created)
+	rt.RegisterFunc("ResourceBundle::getLocales", func(_ string) any { return intlLocaleList() })
+	rt.RegisterFunc("ResourceBundle::get", func(bundle *ResourceBundle, index any) any {
+		return bundle.Get(index)
+	})
+	rt.RegisterFunc("ResourceBundle::count", func(_ *ResourceBundle) int64 { return 0 })
+}
+
+// intlLocaleList answers php's ResourceBundle::getLocales("") as an ordered
+// array, so a script appends to it and membership-tests it as php's.
+func intlLocaleList() *model.Array {
+	out := model.NewArraySize(len(intlLocales))
+	for _, locale := range intlLocales {
+		out.Append(locale)
+	}
+	return out
 }

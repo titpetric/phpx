@@ -459,6 +459,7 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
     - [`PDO`](extensions/implemented-apis.md#pdo)
     - [`Regexp\Compile`](extensions/implemented-apis.md#regexpcompile)
     - [`Regexp\CompilePOSIX`](extensions/implemented-apis.md#regexpcompileposix)
+    - [`ResourceBundle`](extensions/implemented-apis.md#resourcebundle)
     - [`SensitiveParameterValue`](extensions/implemented-apis.md#sensitiveparametervalue)
     - [`Session\Manager`](extensions/implemented-apis.md#sessionmanager)
     - [`Session\Storage\Disk`](extensions/implemented-apis.md#sessionstoragedisk)

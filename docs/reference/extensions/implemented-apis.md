@@ -3641,6 +3641,22 @@ Locale::setDefault(string $locale): bool
 ```
 
 ```php
+ResourceBundle::count(mixed $unused): int
+```
+
+```php
+ResourceBundle::create(mixed ...$args): ResourceBundle
+```
+
+```php
+ResourceBundle::get(mixed $bundle, mixed $index): mixed
+```
+
+```php
+ResourceBundle::getLocales(string $unused): mixed
+```
+
+```php
 function idn_to_ascii(string $domain, mixed ...$rest): mixed
 ```
 
@@ -6595,6 +6611,37 @@ class Regexp\CompilePOSIX
     public function subexp_names(): array {}
 
     public function unmarshal_text(string $string): void {}
+}
+```
+
+### `ResourceBundle`
+
+Registered from `stdlib/px/phpx`.
+
+Area `Runtime\PX\Intl`.
+
+```php
+class ResourceBundle
+{
+    public function __construct(mixed ...$args) {}
+
+    // count answers ResourceBundle::count().
+    public function count(): int {}
+
+    /**
+     * get answers ResourceBundle::get() with php's missing-resource failure: null,
+     * and the error state the getError pair reads.
+     */
+    public function get(mixed $index): mixed {}
+
+    // get_error_code answers ResourceBundle::getErrorCode().
+    public function get_error_code(): int {}
+
+    // get_error_message answers ResourceBundle::getErrorMessage().
+    public function get_error_message(): string {}
+
+    // get_locales answers the instance form the class also carries.
+    public function get_locales(string $bundle): mixed {}
 }
 ```
 
