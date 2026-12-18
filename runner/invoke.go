@@ -341,6 +341,9 @@ func coerceArg(want reflect.Type, v any) (reflect.Value, bool) {
 	if want.Kind() == reflect.String {
 		return reflect.ValueOf(phpString(v)).Convert(want), true
 	}
+	if cv, ok := phpxCoerceScalar(want, v); ok {
+		return cv, true
+	}
 	if rv.Type().ConvertibleTo(want) {
 		return rv.Convert(want), true
 	}
