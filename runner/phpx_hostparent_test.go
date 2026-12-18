@@ -29,6 +29,15 @@ func TestPhpxExtendsHost(t *testing.T) {
 	}
 }
 
+func TestPhpxScriptValueLeavesInterpreterValues(t *testing.T) {
+	if !phpxScriptValue(model.NewArray()) || !phpxScriptValue(model.NewObject(&model.Class{Name: "X"})) {
+		t.Fatal("an array and an object are the interpreter's own values")
+	}
+	if phpxScriptValue("x") || phpxScriptValue(&bytes.Buffer{}) {
+		t.Fatal("a scalar and a host value are not script values")
+	}
+}
+
 func TestPhpxHostHasMethod(t *testing.T) {
 	if !phpxHostHasMethod(&bytes.Buffer{}, "writestring") || phpxHostHasMethod(&bytes.Buffer{}, "nope") {
 		t.Fatal("methods are found without regard to case")

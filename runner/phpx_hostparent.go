@@ -133,7 +133,7 @@ func (rt *Runtime) phpxWrapHostStatic(written, resolved string, out any, scope *
 	if out == nil {
 		return out
 	}
-	if _, isObject := out.(*model.Object); isObject {
+	if phpxScriptValue(out) {
 		return out
 	}
 	rv := reflect.ValueOf(out)
@@ -165,6 +165,19 @@ func (rt *Runtime) phpxWrapHostStatic(written, resolved string, out any, scope *
 	_ = rt.phpxSeedShadow(obj, c, scope)
 	obj.PhpxHost = out
 	return obj
+}
+
+// phpxScriptValue reports whether a binding answered a value the interpreter
+// already holds: an array, an object, a closure or a cell. A host static that
+// answers one, as DateTime::getLastErrors() answers a *model.Array, keeps the
+// value it returned; wrapping it would hand the caller an object of the
+// class that made the call.
+func phpxScriptValue(v any) bool {
+	switch v.(type) {
+	case *model.Object, *model.Array, *model.Func, *model.Cell, *Callable:
+		return true
+	}
+	return false
 }
 
 // phpxExtendsHost reports whether the script class has the host class among
