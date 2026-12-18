@@ -220,17 +220,39 @@ func (f *NumberFormatter) Parse(value string, rest ...any) any {
 		text = strings.TrimSpace(text)
 	}
 	text = strings.ReplaceAll(text, f.symbol(nfPercentSymbol, data.percent), "")
-	text = strings.ReplaceAll(text, f.symbol(nfGroupSeparator, data.group), "")
-	text = strings.ReplaceAll(text, " ", "")
-	text = strings.ReplaceAll(text, " ", "")
-	text = strings.ReplaceAll(text, f.symbol(nfDecimalSeparator, data.decimal), ".")
-	text = strings.TrimSpace(text)
-	for end := len(text); end > 0; end-- {
-		if number, err := strconv.ParseFloat(text[:end], 64); err == nil {
-			return sign * number
+	text = strings.NewReplacer(" ", "", "\u00a0", "", "\u202f", "").Replace(text)
+	// A lenient parse reads a prefix: digits, one decimal marker, and a group
+	// separator before the decimal. php's en_US answers 1.234 for "1.234,56"
+	// and de_DE 1234.56 for the same text, so the marker's position decides.
+	decimal := f.symbol(nfDecimalSeparator, data.decimal)
+	var number strings.Builder
+	seenDecimal := false
+	for _, r := range text {
+		if r >= '0' && r <= '9' {
+			number.WriteRune(r)
+			continue
+		}
+		spelling := string(r)
+		if !seenDecimal && spelling == decimal {
+			number.WriteByte('.')
+			seenDecimal = true
+			continue
+		}
+		if !seenDecimal && (spelling == "." || spelling == "," || spelling == data.group || spelling == data.moneyGroup) {
+			continue
+		}
+		if number.Len() > 0 {
+			break
 		}
 	}
-	return false
+	if number.Len() == 0 {
+		return false
+	}
+	parsed, err := strconv.ParseFloat(number.String(), 64)
+	if err != nil {
+		return false
+	}
+	return sign * parsed
 }
 
 // SetAttribute answers NumberFormatter::setAttribute().
@@ -457,8 +479,12 @@ func (f *NumberFormatter) render(value any, style int64, currency string) any {
 		integer = strings.Repeat("0", int(value)-len(integer)) + integer
 	}
 	grouped := integer
+	groupSep := data.group
+	if style == nfCurrency && data.moneyGroup != "" {
+		groupSep = data.moneyGroup
+	}
 	if F.groupingUsed(data) {
-		grouped = nfGroupDigits(integer, data.groupSize, F.symbol(nfGroupSeparator, data.group))
+		grouped = nfGroupDigits(integer, data.groupSize, F.symbol(nfGroupSeparator, groupSep))
 	}
 	separator := data.decimal
 	if style == nfCurrency && data.moneyDecimal != "" {
@@ -471,10 +497,18 @@ func (f *NumberFormatter) render(value any, style int64, currency string) any {
 	number := grouped + decimal
 	if style == nfCurrency {
 		symbol := F.symbol(nfCurrencySymbol, data.currencySymbol(currency))
+		gap := data.currencyGap
+		if !data.currencyAfter && gap == "" && intlLettersOnly(symbol) {
+			// ICU separates a multi-letter code from the digits it precedes.
+			gap = " "
+		}
 		if data.currencyAfter {
-			number = number + data.currencyGap + symbol
+			number = number + gap + symbol
+		} else if negative && data.signAfterCurrency {
+			number = symbol + F.symbol(nfMinusSymbol, "-") + number
+			negative = false
 		} else {
-			number = symbol + data.currencyGap + number
+			number = symbol + gap + number
 		}
 	}
 	if style == nfPercent {
@@ -502,6 +536,7 @@ func (f *NumberFormatter) roundingMode() int64 {
 
 // intlNumberLocale is the CLDR data one locale formats with.
 type intlNumberLocale struct {
+	locale        string
 	decimal       string
 	group         string
 	groupSize     []int
@@ -513,38 +548,42 @@ type intlNumberLocale struct {
 	noGrouping    bool
 	usd           string
 	moneyDecimal  string
+	moneyGroup    string
+	// signAfterCurrency puts the minus between the currency symbol and the
+	// digits, as php's de_CH currency pattern does.
+	signAfterCurrency bool
 }
 
 var intlNumberLocales = map[string]intlNumberLocale{
-	"en_us":       intlNumberLocale{decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "USD"},
-	"en_us_posix": intlNumberLocale{decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "USD", currencyGap: " ", noGrouping: true},
-	"en_gb":       intlNumberLocale{decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "GBP", usd: "US$"},
-	"en_in":       intlNumberLocale{decimal: ".", group: ",", groupSize: []int{3, 2}, percent: "%", currency: "INR"},
-	"en_au":       intlNumberLocale{decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "AUD"},
-	"en_ca":       intlNumberLocale{decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "CAD"},
-	"en_nz":       intlNumberLocale{decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "NZD"},
-	"en_za":       intlNumberLocale{decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "ZAR"},
-	"en_sg":       intlNumberLocale{decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "SGD"},
-	"en_ph":       intlNumberLocale{decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "PHP"},
-	"de_de":       intlNumberLocale{decimal: ",", group: ".", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "EUR", currencyAfter: true, currencyGap: " "},
-	"de_at":       intlNumberLocale{decimal: ",", group: " ", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "EUR", currencyAfter: true, currencyGap: " "},
-	"de_ch":       intlNumberLocale{decimal: ".", group: "’", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "CHF", currencyAfter: true, currencyGap: " "},
-	"fr_fr":       intlNumberLocale{decimal: ",", group: " ", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "EUR", currencyAfter: true, currencyGap: " ", usd: "$US"},
-	"fr_ch":       intlNumberLocale{decimal: ",", moneyDecimal: ".", group: " ", groupSize: []int{3}, percent: "%", currency: "CHF", currencyAfter: true, currencyGap: " ", usd: "$US"},
-	"fr_ca":       intlNumberLocale{decimal: ",", group: " ", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "CAD", currencyAfter: true, currencyGap: " ", usd: "$ US"},
-	"fr_be":       intlNumberLocale{decimal: ",", group: ".", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "EUR", currencyAfter: true, currencyGap: " "},
-	"es_es":       intlNumberLocale{decimal: ",", group: ".", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "EUR", currencyAfter: true, currencyGap: " ", usd: "US$"},
-	"it_it":       intlNumberLocale{decimal: ",", group: ".", groupSize: []int{3}, percent: "%", currency: "EUR", currencyAfter: true, currencyGap: " "},
-	"nl_nl":       intlNumberLocale{decimal: ",", group: ".", groupSize: []int{3}, percent: "%", currency: "EUR", currencyGap: " ", usd: "US$"},
-	"pt_br":       intlNumberLocale{decimal: ",", group: ".", groupSize: []int{3}, percent: "%", currency: "BRL", currencyGap: " ", usd: "US$"},
-	"pt_pt":       intlNumberLocale{decimal: ",", group: ".", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "EUR", currencyAfter: true, currencyGap: " "},
-	"sv_se":       intlNumberLocale{decimal: ",", group: " ", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "SEK", currencyAfter: true, currencyGap: " ", usd: "US$"},
-	"pl_pl":       intlNumberLocale{decimal: ",", group: " ", groupSize: []int{3}, percent: "%", currency: "PLN", currencyAfter: true, currencyGap: " "},
-	"ru_ru":       intlNumberLocale{decimal: ",", group: " ", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "RUB", currencyAfter: true, currencyGap: " "},
-	"ja_jp":       intlNumberLocale{decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "JPY", currencyGap: ""},
-	"ko_kr":       intlNumberLocale{decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "KRW"},
-	"zh_cn":       intlNumberLocale{decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "CNY"},
-	"xh_za":       intlNumberLocale{decimal: ".", group: " ", groupSize: []int{3}, percent: "%", currency: "ZAR"},
+	"en_us":       intlNumberLocale{locale: "en_us", decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "USD"},
+	"en_us_posix": intlNumberLocale{locale: "en_us_posix", decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "USD", currencyGap: " ", noGrouping: true},
+	"en_gb":       intlNumberLocale{locale: "en_gb", decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "GBP", usd: "US$"},
+	"en_in":       intlNumberLocale{locale: "en_in", decimal: ".", group: ",", groupSize: []int{3, 2}, percent: "%", currency: "INR"},
+	"en_au":       intlNumberLocale{locale: "en_au", decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "AUD"},
+	"en_ca":       intlNumberLocale{locale: "en_ca", decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "CAD"},
+	"en_nz":       intlNumberLocale{locale: "en_nz", decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "NZD"},
+	"en_za":       intlNumberLocale{locale: "en_za", decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "ZAR"},
+	"en_sg":       intlNumberLocale{locale: "en_sg", decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "SGD"},
+	"en_ph":       intlNumberLocale{locale: "en_ph", decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "PHP"},
+	"de_de":       intlNumberLocale{locale: "de_de", decimal: ",", group: ".", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "EUR", currencyAfter: true, currencyGap: " "},
+	"de_at":       intlNumberLocale{locale: "de_at", decimal: ",", group: " ", moneyGroup: ".", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "EUR", currencyGap: " "},
+	"de_ch":       intlNumberLocale{locale: "de_ch", signAfterCurrency: true, decimal: ".", group: "’", groupSize: []int{3}, percent: "%", currency: "CHF", currencyGap: " "},
+	"fr_fr":       intlNumberLocale{locale: "fr_fr", decimal: ",", group: " ", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "EUR", currencyAfter: true, currencyGap: " ", usd: "$US"},
+	"fr_ch":       intlNumberLocale{locale: "fr_ch", decimal: ",", moneyDecimal: ".", group: " ", groupSize: []int{3}, percent: "%", currency: "CHF", currencyAfter: true, currencyGap: " ", usd: "$US"},
+	"fr_ca":       intlNumberLocale{locale: "fr_ca", decimal: ",", group: " ", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "CAD", currencyAfter: true, currencyGap: " ", usd: "$ US"},
+	"fr_be":       intlNumberLocale{locale: "fr_be", decimal: ",", group: " ", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "EUR", currencyAfter: true, currencyGap: " "},
+	"es_es":       intlNumberLocale{locale: "es_es", decimal: ",", group: ".", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "EUR", currencyAfter: true, currencyGap: " ", usd: "US$"},
+	"it_it":       intlNumberLocale{locale: "it_it", decimal: ",", group: ".", groupSize: []int{3}, percent: "%", currency: "EUR", currencyAfter: true, currencyGap: " "},
+	"nl_nl":       intlNumberLocale{locale: "nl_nl", decimal: ",", group: ".", groupSize: []int{3}, percent: "%", currency: "EUR", currencyGap: " ", usd: "US$"},
+	"pt_br":       intlNumberLocale{locale: "pt_br", decimal: ",", group: ".", groupSize: []int{3}, percent: "%", currency: "BRL", currencyGap: " ", usd: "US$"},
+	"pt_pt":       intlNumberLocale{locale: "pt_pt", decimal: ",", group: ".", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "EUR", currencyAfter: true, currencyGap: " "},
+	"sv_se":       intlNumberLocale{locale: "sv_se", decimal: ",", group: " ", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "SEK", currencyAfter: true, currencyGap: " ", usd: "US$"},
+	"pl_pl":       intlNumberLocale{locale: "pl_pl", decimal: ",", group: " ", groupSize: []int{3}, percent: "%", currency: "PLN", currencyAfter: true, currencyGap: " "},
+	"ru_ru":       intlNumberLocale{locale: "ru_ru", decimal: ",", group: " ", groupSize: []int{3}, percent: "%", percentGap: " ", currency: "RUB", currencyAfter: true, currencyGap: " "},
+	"ja_jp":       intlNumberLocale{locale: "ja_jp", decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "JPY", currencyGap: ""},
+	"ko_kr":       intlNumberLocale{locale: "ko_kr", decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "KRW"},
+	"zh_cn":       intlNumberLocale{locale: "zh_cn", decimal: ".", group: ",", groupSize: []int{3}, percent: "%", currency: "CNY"},
+	"xh_za":       intlNumberLocale{locale: "xh_za", decimal: ".", group: " ", groupSize: []int{3}, percent: "%", currency: "ZAR"},
 }
 
 func intlNumberLocaleOf(locale string) intlNumberLocale {
@@ -578,9 +617,32 @@ var intlCurrencySymbols = map[string]string{
 	"ILS": "₪", "AED": "AED", "SAR": "SAR", "CZK": "Kč", "HUF": "Ft",
 }
 
+// intlCurrencySymbolLocale overrides the global symbol map where ICU uses the
+// currency code or a different narrow symbol, keyed by the locale the table
+// names. The values are php 8.4.28's for the currencies its consumers format.
+var intlCurrencySymbolLocale = map[string]map[string]string{
+	"en_us": {"CHF": "CHF", "RUB": "RUB", "SEK": "SEK", "PLN": "PLN", "ZAR": "ZAR", "SGD": "SGD"},
+	"en_gb": {"CHF": "CHF", "RUB": "RUB", "SEK": "SEK", "PLN": "PLN", "ZAR": "ZAR", "SGD": "SGD", "JPY": "JP¥"},
+	"en_in": {"CHF": "CHF", "RUB": "RUB", "SEK": "SEK", "PLN": "PLN", "ZAR": "ZAR", "SGD": "SGD", "JPY": "JP¥"},
+	"de_de": {"RUB": "RUB", "SEK": "SEK", "PLN": "PLN", "ZAR": "ZAR", "SGD": "SGD", "PHP": "PHP", "AUD": "AU$"},
+	"de_at": {"RUB": "RUB", "SEK": "SEK", "PLN": "PLN", "ZAR": "ZAR", "SGD": "SGD", "PHP": "PHP", "AUD": "AU$"},
+	"de_ch": {"EUR": "EUR", "RUB": "RUB", "SEK": "SEK", "PLN": "PLN", "ZAR": "ZAR", "SGD": "SGD", "JPY": "¥", "INR": "₹", "GBP": "£", "BRL": "R$", "CNY": "CN¥", "CAD": "CA$", "AUD": "AU$", "NZD": "NZ$", "PHP": "PHP"},
+	"fr_fr": {"JPY": "JPY", "GBP": "£GB", "CAD": "$CA", "AUD": "$AU", "NZD": "$NZ", "SGD": "$SG", "CNY": "CNY", "RUB": "RUB", "SEK": "SEK", "PLN": "PLN", "PHP": "PHP"},
+	"fr_ch": {"JPY": "JPY", "GBP": "£GB", "CAD": "$CA", "AUD": "$AU", "NZD": "$NZ", "SGD": "$SG", "CNY": "CNY", "RUB": "RUB", "SEK": "SEK", "PLN": "PLN", "PHP": "PHP"},
+	"fr_be": {"USD": "$US", "JPY": "JPY", "GBP": "£GB", "CAD": "$CA", "AUD": "$AU", "NZD": "$NZ", "SGD": "$SG", "CNY": "CNY", "RUB": "RUB", "SEK": "SEK", "PLN": "PLN", "PHP": "PHP"},
+	"es_es": {"CHF": "CHF", "JPY": "JPY", "INR": "INR", "GBP": "GBP", "BRL": "BRL", "CNY": "CNY", "RUB": "RUB", "SEK": "SEK", "PLN": "PLN", "ZAR": "ZAR", "CAD": "CAD", "AUD": "AUD", "NZD": "NZD", "SGD": "SGD", "PHP": "PHP"},
+	"it_it": {"USD": "USD", "CHF": "CHF", "JPY": "JPY", "INR": "INR", "BRL": "BRL", "RUB": "RUB", "SEK": "SEK", "PLN": "PLN", "ZAR": "ZAR", "SGD": "SGD", "CNY": "CN¥", "CAD": "CA$", "AUD": "A$", "NZD": "NZ$"},
+	"fr_ca": {"USD": "$\u00a0US", "INR": "INR", "CAD": "$", "AUD": "$\u00a0AU", "NZD": "$\u00a0NZ", "SGD": "$\u00a0SG", "CNY": "CN¥", "RUB": "RUB", "SEK": "SEK", "PLN": "PLN", "PHP": "PHP"},
+}
+
 func (data intlNumberLocale) currencySymbol(code string) string {
 	if code == "" {
 		code = data.currency
+	}
+	if symbols := intlCurrencySymbolLocale[data.locale]; symbols != nil {
+		if symbol, ok := symbols[code]; ok {
+			return symbol
+		}
 	}
 	if code == "JPY" && data.currency == "JPY" && data.decimal == "." && data.group == "," && data.currencyGap == "" {
 		return "￥"
@@ -599,6 +661,20 @@ func (data intlNumberLocale) currencySymbol(code string) string {
 		return symbol
 	}
 	return code
+}
+
+// intlLettersOnly reports a symbol made of letters alone, the currency code
+// ICU separates from a number with a space.
+func intlLettersOnly(symbol string) bool {
+	if symbol == "" {
+		return false
+	}
+	for _, r := range symbol {
+		if (r < 'A' || r > 'Z') && (r < 'a' || r > 'z') {
+			return false
+		}
+	}
+	return true
 }
 
 func intlCurrencyDigits(code string) int {
