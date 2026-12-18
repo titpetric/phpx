@@ -68,6 +68,9 @@ var arrayWriteArgs = map[string]map[int]bool{
 	"array_splice":         {0: true},
 	"array_walk":           {0: true},
 	"array_walk_recursive": {0: true},
+	// stream_select rewrites each of its three arrays in place to the handles
+	// that are ready, which the call site cannot name.
+	"stream_select": {0: true, 1: true, 2: true},
 }
 
 // arrayWriteEveryArg names the builtins whose every array argument is written

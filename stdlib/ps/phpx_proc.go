@@ -42,6 +42,7 @@ func (p *Process) PhpxResource() {}
 func installPhpxProc(rt *runner.Runtime) { registerPhpxProc(rt, pExecRoot{rt: rt}) }
 
 func registerPhpxProc(rt *runner.Runtime, r pExecRoot) {
+	registerPhpxStreamSelect(rt)
 	rt.RegisterFunc("proc_open", func(command any, spec any, pipes func(any), rest ...any) (any, error) {
 		var cmd *exec.Cmd
 		var text string
