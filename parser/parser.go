@@ -1454,10 +1454,12 @@ func (p *parser) parseClassBody(cd *model.ClassDecl) error {
 			fd.Static = isStatic
 			p.spans[fd] = model.SourceSpan{Start: memberStart, End: p.toks[p.i-1].line}
 			cd.Methods = append(cd.Methods, fd)
-		case p.cur().kind == tVar || p.cur().kind == tIdent || p.isOp("?") || p.isOp("\\") || p.atGoSlice() || p.atGoPointer():
+		case p.cur().kind == tVar || p.cur().kind == tIdent || p.isOp("?") || p.isOp("\\") || p.isOp("(") || p.atGoSlice() || p.atGoPointer():
 			// Property declared without `var`, with or without a type hint
 			// (`protected $stack = array();`, `private ?string $dir = null;`,
 			// `private \stdClass $providers;`,
+			// `protected (A&B)|null $parent = null;` where php 8.2's DNF type
+			// opens with a parenthesis,
 			// `public []int64 $counts;` where the file imported go's types).
 			fieldType := p.parseTypeHint()
 			if p.cur().kind != tVar {
