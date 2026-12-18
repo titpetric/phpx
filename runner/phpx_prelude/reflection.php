@@ -188,6 +188,9 @@ class ReflectionMethod extends ReflectionFunctionAbstract {
     const IS_ABSTRACT = 64;
     const IS_FINAL = 32;
     public string $class = '';
+    // The class the reflection was made for; a static invoke binds late static
+    // binding to it, as php does, while $class keeps the declaring class.
+    private string $reflect = '';
     public function __construct($objectOrMethod, ?string $method = null) {
         if ($method === null && is_string($objectOrMethod) && strpos($objectOrMethod, '::') !== false) {
             [$objectOrMethod, $method] = explode('::', $objectOrMethod, 2);
@@ -196,6 +199,7 @@ class ReflectionMethod extends ReflectionFunctionAbstract {
         if ($cls === false) {
             throw new ReflectionException('Class "' . (is_object($objectOrMethod) ? get_class($objectOrMethod) : $objectOrMethod) . '" does not exist');
         }
+        $this->reflect = $cls['name'];
         foreach ($cls['methods'] as $name => $m) {
             if (strtolower($name) === strtolower($method)) {
                 $this->info = $m;
@@ -226,11 +230,16 @@ class ReflectionMethod extends ReflectionFunctionAbstract {
     }
     public function invoke($object = null, ...$args) { return $this->invokeArgs($object, $args); }
     public function invokeArgs($object = null, array $args = []) {
-        if ($this->info['static'] || $object === null) { return call_user_func_array([$this->class, $this->name], $args); }
+        if ($this->info['static'] || $object === null) { return call_user_func_array([$this->reflect, $this->name], $args); }
         return call_user_func_array([$object, $this->name], $args);
     }
     public function getClosure($object = null) {
         $self = $this;
+        // A static method's closure binds the declaring class, where invoke()
+        // binds late static binding to the class the reflection was made for.
+        if ($this->info['static']) {
+            return function (...$args) use ($self) { return call_user_func_array([$self->class, $self->name], $args); };
+        }
         return function (...$args) use ($self, $object) { return $self->invokeArgs($object, $args); };
     }
 }
