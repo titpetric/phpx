@@ -200,7 +200,8 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		}
 		return simpleXMLAttributeIndex(simpleXMLFirstAttrs(set.nodes), simpleXMLKeyString(offset)) >= 0
 	})
-	// phpx_simplexml_count counts the children, as php's count does.
+	// phpx_simplexml_count answers php's count: the number of elements in a
+	// set, one for a lone element, and the children of the document element.
 	rt.RegisterFunc("phpx_simplexml_count", func(value any) int64 {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {
@@ -212,16 +213,10 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		if len(set.nodes) != 1 {
 			return int64(len(set.nodes))
 		}
-		// php counts the children of a lone element, and one for a element
-		// with none; the document element counts its children alone.
-		n := set.nodes[0]
-		if n.root {
-			return int64(len(n.children))
+		if set.nodes[0].root {
+			return int64(len(set.nodes[0].children))
 		}
-		if len(n.children) == 0 {
-			return 1
-		}
-		return int64(len(n.children))
+		return 1
 	})
 	// phpx_simplexml_list builds the array foreach walks.
 	rt.RegisterFunc("phpx_simplexml_list", func(value any) *model.Array {

@@ -35,6 +35,8 @@ function takes(SimpleXMLElement $e): string
 echo takes($xml->item[0]), "\n";
 $v = simplexml_load_string('<r><v>7</v><v>8</v></r>');
 echo (int) $v->v, " ", (int) $v->v[1], " ", (float) $v->v, "\n";
+$c = simplexml_load_string('<r><a><x/><y/></a><b/><b><z/></b></r>');
+echo count($c), " ", count($c->a), " ", count($c->a->children()), " ", count($c->b), " ", count($c->a->x), " ", count($c->missing), "\n";
 ---
 bool(true)
 two
@@ -54,3 +56,4 @@ bool(false)
 item id
 two
 7 8 7
+3 1 2 2 1 0
