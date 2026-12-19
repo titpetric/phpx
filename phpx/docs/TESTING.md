@@ -8,7 +8,7 @@ This run re-measured the statement coverage of every app's whole test tree at th
 |---|---|---|
 | simple-cms's coverage union, over the whole `tests` tree | 326 of 390 `app/` statements (83.6%), measured before the Filament admin panel ran | **350 of 390 (89.7%)**, 62 of 71 `app/` files, in the same 254-test run that passes 236 |
 | erpsaas's coverage union | 992 of 7,213 (13.8%), measured before the sprint 62 fixes | **1,396 of 7,213 (19.4%)**, 139 of 400 `app/` files |
-| akaunting's `tests/Feature/Commands` | not measured | **10 tests measured**: 9 pass and 1 fails on a date-mode recurrence after the eight that stopped on `DateTime::setDate()` were unblocked |
+| akaunting's `tests/Feature/Commands` | not measured | **10 tests, 1,390 of 21,245 statements (6.5%) across 137 files**: 9 pass and 1 fails on a date-mode recurrence after the eight that stopped on `DateTime::setDate()` were unblocked |
 | urlhub's suite | 351 of 357, measured 2026-12-12 | **355 of 357** at 985 assertions in 12:59: intl is bound and the Livewire walls are closed |
 | akaunting's two intl dashboard cases | 2 errors in the 2026-12-15 run of `Common` | **both pass at php's totals**, since intl is bound |
 | a sixth app, `travel-agency-crm` | not measured | **qualified as a candidate**: 710 tests pass under php in 1:51, every file parses and every class loads, and its suite starts under phpx since `stream_select()` is bound |
@@ -71,7 +71,7 @@ One row per app: the five consumer tests in short, the app's own suite, its unio
 | `erpsaas` | 8,246 of 8,246 | 399 of 399 | stage 9, 102 routes | php's 302 | 41 of 49 under `--cover` (8 fail, 288 assertions); 42 of 49 plain | **1,396 of 7,213 (19.4%)**, 139 of 400 files | answers php's request. The 8 left mount a Filament action and read Livewire's synthetic tuple instead of the value |
 | `dewakoding-project-management` | 7,176 of 7,176 | 95 of 95 | stage 9, 51 routes | php's 200 | 13 of 13 (Pest 3.8), 14 assertions, 23.55 s | **90 of 1,779 (5.1%)**, 20 of 95 files | the suite passes at php's totals; its coverage is small because the suite is |
 | `urlhub` | 6,182 of 6,182 | 51 of 51 | stage 9, 58 routes | php's 500, same wall | 355 of 357 (PHPUnit 13.4), 985 assertions in 12:59 | **526 of 538 (97.8%)**, 50 of 52 files | the app whose suite passes tests; the two left are a GD-rendered page and the key generator php fails too |
-| `akaunting` | 6,588 of 6,588 | 1,085 of 1,085 | stage 9, 613 routes | php's 302 | `ReportsTest` 9 of 9, `ItemsTest` 10 of 10, `Document` 24 of 24, `Settings` 20 of 20, `Wizard` 7 of 8, `Auth` 14 of 15, `Common` 51 of 53 (the two dashboards pass alone), `Commands` 9 of 10 | **4,124 of 21,245 (19.4%)** for `Common`; `Commands` 1,289 (6.1%) before this run's fix | list, create, update, delete, the XLSX export and the PDF render run end to end; intl dashboards pass now; the GD logo crop stays out of scope |
+| `akaunting` | 6,588 of 6,588 | 1,085 of 1,085 | stage 9, 613 routes | php's 302 | `ReportsTest` 9 of 9, `ItemsTest` 10 of 10, `Document` 24 of 24, `Settings` 20 of 20, `Wizard` 7 of 8, `Auth` 14 of 15, `Common` 51 of 53 (the two dashboards pass alone), `Commands` 9 of 10 | **4,124 of 21,245 (19.4%)** for `Common`; `Commands` **1,390 (6.5%)** across 137 files | list, create, update, delete, the XLSX export and the PDF render run end to end; intl dashboards pass now; the GD logo crop stays out of scope |
 
 ## Per-project verdicts
 
@@ -141,7 +141,7 @@ One table per app: the five tests, the app's own suite, the statements its suite
 | Own suite | `ReportsTest` 9 of 9 (7:24), `ItemsTest` 10 of 10 (9:09), `Document` 24 of 24 at php's 74 assertions, `Settings` 20 of 20 at php's 53, `Wizard` 7 of 8, `Auth` 14 of 15, `Common` 51 of 53 | the XLSX export, the report download, the PDF render, the money component and the MIME guess run end to end | the GD logo crop and the invite-link failure stay; the two intl dashboards pass alone |
 | intl dashboards | `CompaniesTest::testItShouldSeeCompanyInDashboard` and `DashboardsTest::testItShouldSeeDashboard` pass 2 of 2 at php's 5 assertions in 2:04 at 1.37 GB | the 2026-12-15 intl errors are gone since intl is bound | none |
 | `Commands` | 10 tests, 14 assertions: 9 pass and 1 fails; php passes 10 of 10 in 0:19 | the recurring-invoice, bill-reminder and invoice-reminder commands execute; the eight cases that stopped on `DateTime::setDate()` with a numeric string run now | the failure is `testItShouldCreateCorrectNumberOfRecurringExpensesByDate`: the date-mode schedule creates 2 transaction rows where php creates 8, while the count-mode cases pass |
-| Suite coverage | **`Common` 4,124 of 21,245 (19.4%)** across 313 files; `Settings` 2,376 (11.2%); `Document` 1,328 (6.3%); `Wizard` 1,198 (5.6%); `Auth` 2,089 (9.8%); `Commands` 1,289 (6.1%) across 131 files | the passing directories execute list, create, update, delete, the export, the PDF and the settings forms | reported |
+| Suite coverage | **`Common` 4,124 of 21,245 (19.4%)** across 313 files; `Settings` 2,376 (11.2%); `Document` 1,328 (6.3%); `Wizard` 1,198 (5.6%); `Auth` 2,089 (9.8%); `Commands` 1,390 (6.5%) across 137 files | the passing directories execute list, create, update, delete, the export, the PDF, the settings forms and the three commands | reported |
 | **Verdict** | **the report path passes, and the two suites that reach it print php's totals** | a large modular Laravel 10 app runs its report, document and settings paths, and its dashboards now | GD and the invite link remain; every other wall named is closed |
 
 ### akaunting's feature directories, measured one at a time
@@ -157,7 +157,7 @@ A directory is one `--cover` process, so its union counts a statement its cases 
 | `tests/Feature/Sales` | 34 tests, 105 assertions, OK in 58 s | 34 tests, 85 assertions: 8 errors in 48:33 | 4,481 (21.1%) | 340 / 1,086 | the 8 errors are the customers and invoices views; measured before intl was bound |
 | `tests/Feature/Wizard` | 8 tests, 23 assertions, OK in 13.8 s | 7 of 8, 16 assertions, 1 error in 5:57 | 1,198 (5.6%) | 131 / 1,086 | the error crops the company logo through GD |
 | `tests/Feature/Auth` | 15 tests, 42 assertions, OK in 24.8 s | 14 of 15, 42 assertions in 11:21 | 2,089 (9.8%) | 215 / 1,086 | the pending-users page renders no invite URL |
-| `tests/Feature/Commands` | 10 tests, 14 assertions, OK in 0:19 | 9 of 10, 14 assertions | 1,289 (6.1%), measured before the fix | 131 / 1,086 | the eight cases that stopped at `setDate()` run; the date-mode expense schedule creates 2 rows where php creates 8 |
+| `tests/Feature/Commands` | 10 tests, 14 assertions, OK in 0:19 | 9 of 10, 14 assertions | 1,390 (6.5%) | 137 / 1,086 | the eight cases that stopped at `setDate()` run; the date-mode expense schedule creates 2 rows where php creates 8 |
 
 ## What a pass means
 
@@ -214,7 +214,7 @@ How to qualify an app of your own, in the order that costs least:
 | `erpsaas` | `tests` (union) | 49 | 41 pass, 8 fail, 288 assertions in 3:37 | **1,396 of 7,213** | 24.5% | **19.4%** | 139 / 400 | 7,595 of 23,193 (32.7%) | 26,026 of 81,536 (31.9%) |
 | `dewakoding-project-management` | `tests` (union) | 13 | 13 pass, 14 assertions in 23.55 s | **90 of 1,779** | 6.6% | **5.1%** | 20 / 95 | 6,437 of 22,412 (28.7%) | 18,576 of 72,024 (25.8%) |
 | `akaunting` | `tests/Feature/Common` | 53 | 51 pass, 2 errors (2026-12-15); the 2 dashboards pass alone | **4,124 of 21,245** | 43.5% | **19.4%** | 313 / 1,086 | 8,041 of 21,774 (36.9%) | 33,114 of 108,270 (30.6%) |
-| `akaunting` | `tests/Feature/Commands` | 10 | 9 pass, 1 fail at 14 assertions | 1,289 of 21,245 | 24.0% | 6.1% | 131 / 1,086 | 6,041 of 19,723 (30.6%) | 19,170 of 72,762 (26.3%) |
+| `akaunting` | `tests/Feature/Commands` | 10 | 9 pass, 1 fail at 14 assertions | **1,390 of 21,245** | 25.6% | **6.5%** | 137 / 1,086 | 6,082 of 19,729 (30.8%) | 19,453 of 73,026 (26.6%) |
 
 The whole-app denominator, from `allstmts.sh`:
 
