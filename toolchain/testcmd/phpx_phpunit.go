@@ -16,9 +16,13 @@ type vendoredSuite struct {
 	Entry string
 }
 
-// vendoredSuitesFor answers the runner each named directory installs: a directory argument counts, not a fixture path or a tree walked below one, and --json suppresses it.
+// vendoredSuitesFor answers the runner each named directory installs: a
+// directory argument counts, not a fixture path, and a recursive root counts
+// for the directory itself and not the trees below it. --json and --matrix
+// suppress it: a matrix run compares fixtures across runtimes, so a fixture
+// tree that ships a vendor/bin entry is not a suite to start.
 func vendoredSuitesFor(opts Options, args []string) []vendoredSuite {
-	if opts.JSON {
+	if opts.JSON || opts.Matrix {
 		return nil
 	}
 	dirs := args
