@@ -11,7 +11,7 @@ This run re-measured the statement coverage of every app's whole test tree at th
 | akaunting's `tests/Feature/Commands` | not measured | **10 tests, 1,390 of 21,245 statements (6.5%) across 137 files**: 9 pass and 1 fails on a date-mode recurrence after the eight that stopped on `DateTime::setDate()` were unblocked |
 | urlhub's suite | 351 of 357, measured 2026-12-12 | **355 of 357** at 985 assertions in 12:59: intl is bound and the Livewire walls are closed |
 | akaunting's two intl dashboard cases | 2 errors in the 2026-12-15 run of `Common` | **both pass at php's totals**, since intl is bound |
-| a sixth app, `travel-agency-crm` | not measured | **qualified as a candidate**: 710 tests pass under php in 1:51, every file parses and every class loads, and its suite starts under phpx since `stream_select()` is bound |
+| a sixth app, `travel-agency-crm` | not measured | **qualified as a candidate**: 710 tests pass under php in 1:51, every file parses and every class loads, and its suite starts under phpx since `stream_select()` is bound, 28 of its first 658 passing |
 
 Upstream has not moved past `ef2da152`. The fork's fixture tree passes 336 of 336 on all three runtimes, the upstream `tests/` matrix 322 of 322, and `go test ./...` and `go test -tags phpx ./...` pass. A suite row divides by two denominators: the statements in the files the run loaded, and every executable statement in `app/`, which `allstmts.sh` counts by requiring every file under `--cover`. The union profile runs the app's whole `tests` tree in one `--cover` process, so a statement two directories both ran is counted once. The list is capped at five: a sixth means dropping one, and a replacement qualifies by the same table below.
 
@@ -232,12 +232,12 @@ A candidate is measured with the same five tests before it can replace a row, an
 
 | Candidate | Stack | Commit | Parse | Class load | Boot | First request | Own suite | Qualifies |
 |---|---|---|---|---|---|---|---|---|
-| `travel-agency-crm` | Laravel 13, Filament 5.7, Livewire 4, Pest 5.1 | `1d43c3e` | 9,494 of 9,494 after the DNF fix; 433 `app/`, 96 `tests/`, 1,761 framework, 5,112 Filament, 1,687 Symfony | 433 of 433 on both runtimes | stage 9, 200 | 200, php's status; 115 of 1,532 loaded `app/` statements at boot | php: 710 tests, 3,207 assertions, all pass in 1:51; phpx: the whole tree stops at the Filament admin tests (row below) | **no**: a candidate only, the list stays five |
+| `travel-agency-crm` | Laravel 13, Filament 5.7, Livewire 4, Pest 5.1 | `1d43c3e` | 9,494 of 9,494 after the DNF fix; 433 `app/`, 96 `tests/`, 1,761 framework, 5,112 Filament, 1,687 Symfony | 433 of 433 on both runtimes | stage 9, 200 | 200, php's status; 115 of 1,532 loaded `app/` statements at boot | php: 710 tests, 3,207 assertions, all pass in 1:51; phpx: 28 pass and 630 fail of the 658 tests it reported before the run died with `Premature end of PHP process` in `TenantIsolationTest` | **no**: a candidate only, the list stays five |
 | `filamentphp/demo` | Laravel 12, Filament 4 | `7e8f789` | 7,699 of 7,699 | 110 of 110 | stage 9, 49 routes | 302, php's status | the Laravel scaffold: one `GET /login` | no: measures the framework |
 | `snipe-it` | Laravel 12 | `21ce8f9` | 12,727 of 12,727 | 923 of 923 | stage 9 | 503, php's status | `tests/Unit/Codebase` 3 of 3; `tests/Feature/Uploads` starts, 1 passes and 2 error | no: a plain Laravel 12 shape the five already carry |
 | `cachethq/cachet` | Laravel | `9de56b6` | reviewed without installing | — | — | — | one `SmokeTest` | no: measures the framework |
 
-`travel-agency-crm` is a real application: tenants, bookings, invoices, a staff Filament panel and a customer portal. Its 710 tests pass under php 8.4 once `.env` is copied from `.env.example`, which is the app's own install step. Under phpx the suite starts, and this run's `stream_select()` and DNF fixes are the two surfaces it needed to reach the runner: the first file that fails is the Filament admin panel. The five apps stay as they are: the cap is the workflow's, and a candidate replaces a row only when it carries more evidence than the row it would displace.
+`travel-agency-crm` is a real application: tenants, bookings, invoices, a staff Filament panel and a customer portal. Its 710 tests pass under php 8.4 once `.env` is copied from `.env.example`, which is the app's own install step. Under phpx the suite starts, and this run's `stream_select()` and DNF fixes are the two surfaces it needed to reach the runner: of the 658 tests it reported, 28 pass and 630 fail, concentrated in the Filament admin panel, the money display and the portal, and the run ends with `Premature end of PHP process` in `TenantIsolationTest`. The five apps stay as they are: the cap is the workflow's, and a candidate replaces a row only when it carries more evidence than the row it would displace.
 
 ## Open
 
@@ -253,7 +253,7 @@ A candidate is measured with the same five tests before it can replace a row, an
 | `akaunting`'s `CompaniesTest` in file order | the case passes alone and after the dashboard error; the full file ends with a duplicate `role_permissions` insert | the app's test isolation |
 | `akaunting`'s `Commands` date-mode expense case | `testItShouldCreateCorrectNumberOfRecurringExpensesByDate` creates 2 transaction rows where php creates 8, while the count-mode cases create php's number | simshaun/recurr's date recurrence, open |
 | `akaunting`'s `Purchases` and `Sales` directories | both measured before intl was bound; their 13 errors are `NumberFormatter` views | re-measure with intl bound |
-| `travel-agency-crm`'s Filament admin tests | the candidate's suite reaches the panel and fails there; the first wall names the next surface | candidate, open |
+| `travel-agency-crm`'s suite | 28 of the 658 reported tests pass; the failures sit in the Filament admin panel and the money display, and the run ends with `Premature end of PHP process` in `TenantIsolationTest` | candidate, open |
 | php 8.4's lazy objects | `newLazyProxy()`/`newLazyGhost()` answer an eager instance because the fork holds no uninitialised object | `runner/phpx_prelude/reflection.php`, recorded divergence |
 | a warning's site on the bytecode engine | the engine carries no statement spans, so a warning reaches a handler with line 0 | `runner/flatstack.go`, open |
 | a by-reference binding through an `ArrayAccess` element (`$r = &$object[$k]`) | binding the element to a variable still gives the variable a value | `runner/phpx_refs.go`, open |
