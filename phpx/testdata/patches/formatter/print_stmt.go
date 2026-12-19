@@ -296,7 +296,28 @@ func (p *printer) printTry(n *model.Try) {
 func (p *printer) printSwitch(n *model.Switch) {
 	p.line("switch (" + p.expr(n.Cond) + ") {")
 	p.depth++
-	for _, c := range n.Cases {
+	hasDefault := n.HasDefault || len(n.Default) > 0
+	// Default sits where the source wrote it, which matters when an empty
+	// case falls through into it. An AST built before DefaultAt existed
+	// prints the default last, where php reads a trailing one.
+	defaultAt := n.DefaultAt
+	if !n.HasDefault {
+		defaultAt = len(n.Cases)
+	}
+	for i := 0; i <= len(n.Cases); i++ {
+		if hasDefault && i == defaultAt {
+			if n.DefaultLine > 0 {
+				p.flushComments(n.DefaultLine)
+				p.blankFor(n.DefaultLine)
+				p.lastLine = n.DefaultLine
+			}
+			p.line("default:")
+			p.body(n.Default, 0)
+		}
+		if i == len(n.Cases) {
+			break
+		}
+		c := n.Cases[i]
 		if c.Line > 0 {
 			p.flushComments(c.Line)
 			p.blankFor(c.Line)
@@ -306,10 +327,6 @@ func (p *printer) printSwitch(n *model.Switch) {
 		// A comment between two arms belongs to the arm below it and the
 		// bodies leave their trailing comments to the flush above.
 		p.body(c.Body, 0)
-	}
-	if len(n.Default) > 0 {
-		p.line("default:")
-		p.body(n.Default, 0)
 	}
 	p.flushComments(p.stmtEnd(n))
 	p.depth--

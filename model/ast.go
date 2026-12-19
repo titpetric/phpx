@@ -354,6 +354,15 @@ type Switch struct {
 	Cond    Expr
 	Cases   []SwitchCase
 	Default []Stmt
+	// HasDefault tells an empty `default:` apart from no default at all. An
+	// empty default body still catches every value, as php's does.
+	HasDefault bool
+	// DefaultAt is the number of case arms written before `default`, so a
+	// matched case that falls through reaches the default body where the
+	// source wrote it. DefaultLine is the `default` keyword's source line,
+	// which the formatter places its comments by.
+	DefaultAt   int
+	DefaultLine int
 }
 
 // SwitchCase holds a `case Value:` arm of a Switch. Line is the source line of

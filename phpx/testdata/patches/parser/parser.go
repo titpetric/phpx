@@ -1063,6 +1063,7 @@ func (p *parser) parseSwitch() (model.Stmt, error) {
 			}
 			sw.Cases = append(sw.Cases, model.SwitchCase{Value: val, Body: body, Line: caseLine})
 		case p.isKw("default"):
+			defaultLine := p.cur().line
 			p.next()
 			if p.isOp(":") {
 				p.next()
@@ -1074,6 +1075,9 @@ func (p *parser) parseSwitch() (model.Stmt, error) {
 				return nil, err
 			}
 			sw.Default = body
+			sw.HasDefault = true
+			sw.DefaultAt = len(sw.Cases)
+			sw.DefaultLine = defaultLine
 		default:
 			return nil, fmt.Errorf("line %d: unexpected token in switch: %s", p.cur().line, p.cur())
 		}

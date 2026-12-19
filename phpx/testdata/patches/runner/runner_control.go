@@ -355,26 +355,61 @@ func (rt *Runtime) execSwitch(n *model.Switch, scope *Scope) (any, flow, error) 
 	if err != nil {
 		return nil, flowNormal, err
 	}
-	matched := false
-	for _, c := range n.Cases {
-		if !matched {
-			cv, err := rt.Eval(c.Value, scope)
-			if err != nil {
-				return nil, flowNormal, err
-			}
-			equal, err := phpLooseEqualErr(cond, cv)
-			if err != nil {
-				return nil, flowNormal, err
-			}
-			if !equal {
-				continue
-			}
-			matched = true
-		}
-		val, fl, err := rt.exec(c.Body, scope)
+
+	// php places `default` among the case labels rather than after them: a
+	// matched case whose body is empty falls into the next label in source
+	// order, which is the default body when the source wrote it there. A
+	// switch with no matching case starts at the default label and falls
+	// through the cases written after it.
+	arms := len(n.Cases)
+	if n.HasDefault {
+		arms++
+	}
+	start := -1
+	if n.HasDefault {
+		start = n.DefaultAt
+	}
+	for i, c := range n.Cases {
+		cv, err := rt.Eval(c.Value, scope)
 		if err != nil {
 			return nil, flowNormal, err
 		}
+		equal, err := phpLooseEqualErr(cond, cv)
+		if err != nil {
+			return nil, flowNormal, err
+		}
+		if equal {
+			// A default arm at or before this case shifts the source
+			// position by one; a case after it never falls back into it.
+			start = i
+			if n.HasDefault && i >= n.DefaultAt {
+				start++
+			}
+			break
+		}
+	}
+	if start < 0 {
+		return nil, flowNormal, nil
+	}
+
+	for a := start; a < arms; a++ {
+		var body []model.Stmt
+		switch {
+		case n.HasDefault && a == n.DefaultAt:
+			body = n.Default
+		default:
+			i := a
+			if n.HasDefault && a > n.DefaultAt {
+				i = a - 1
+			}
+			body = n.Cases[i].Body
+		}
+		val, fl, err := rt.exec(body, scope)
+		if err != nil {
+			return nil, flowNormal, err
+		}
+		// A break or continue with levels left to go, and a goto, pass out
+		// of the switch; a one-level break ends it here.
 		if rt.phpxLeave(fl) {
 			return nil, fl, nil
 		}
@@ -385,21 +420,8 @@ func (rt *Runtime) execSwitch(n *model.Switch, scope *Scope) (any, flow, error) 
 			return nil, flowNormal, nil
 		case flowContinue:
 			return nil, flowContinue, nil
-		}
-	}
-	if !matched && n.Default != nil {
-		val, fl, err := rt.exec(n.Default, scope)
-		if err != nil {
-			return nil, flowNormal, err
-		}
-		if rt.phpxLeave(fl) {
+		case flowGoto:
 			return nil, fl, nil
-		}
-		switch fl {
-		case flowReturn:
-			return val, flowReturn, nil
-		case flowContinue:
-			return nil, flowContinue, nil
 		}
 	}
 	return nil, flowNormal, nil

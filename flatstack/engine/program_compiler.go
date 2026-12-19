@@ -633,15 +633,27 @@ func (c *compiler) switchStmt(node *model.Switch, path string) error {
 	}
 	defaultJump := c.emit(instruction{op: opJump, target: -1})
 	c.loops = append(c.loops, loopContext{continueTarget: -1})
-	for i, switchCase := range node.Cases {
+	// Emit the arms in source order so an empty case falls through to the
+	// label the source put next, which is `default` when it is written there.
+	// DefaultAt is the number of case arms before `default`; a switch without
+	// one jumps past every arm.
+	for i := 0; i <= len(node.Cases); i++ {
+		if node.HasDefault && i == node.DefaultAt {
+			c.program.code[defaultJump].target = len(c.program.code)
+			if err := c.block(node.Default, path+".default"); err != nil {
+				return err
+			}
+		}
+		if i == len(node.Cases) {
+			break
+		}
 		c.program.code[caseJumps[i]].target = len(c.program.code)
-		if err := c.block(switchCase.Body, fmt.Sprintf("%s.case[%d].body", path, i)); err != nil {
+		if err := c.block(node.Cases[i].Body, fmt.Sprintf("%s.case[%d].body", path, i)); err != nil {
 			return err
 		}
 	}
-	c.program.code[defaultJump].target = len(c.program.code)
-	if err := c.block(node.Default, path+".default"); err != nil {
-		return err
+	if !node.HasDefault {
+		c.program.code[defaultJump].target = len(c.program.code)
 	}
 	endPC := len(c.program.code)
 	control := &c.loops[len(c.loops)-1]
