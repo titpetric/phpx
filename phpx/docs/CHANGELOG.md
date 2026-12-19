@@ -2,6 +2,19 @@
 
 User requests and the work in flight, newest first. The upstream follows and the migration steps are in the root [CHANGELOG.md](../../CHANGELOG.md); the measure each entry cites is in [TESTING.md](TESTING.md), and the areas and sprints are in [AREAS.md](AREAS.md).
 
+## 2026-12-19 - sprint 64
+
+Standing request: pick up maintenance and implementation work for the fork. Keep a list of project integrations and the internal and external surface the tree tests, refreshed from the repository and never stale. Answer "Is my application compatible?" in the root README with a table of frameworks and example apps whose sources are linked. Log requests and work in this file. Keep every area and one sprint row with previous and next. Work on `main`, commit and push, group commits by area, update dependencies with `go get -u ./...`, and benchmark the interpreter and the bytecode engine.
+
+The request for this run: keep the maintenance going, refresh the integration list and its measure from the tree, and take the next wall a consumer suite names.
+
+- **`SimpleXMLElement::count()` answers php's count on a lone element.** `count($xml->channel->item)` answered the item's five children where php answers one, so simple-cms's RSS feed test read five items from a one-item feed and failed. php counts the elements of a set, one for a lone element, and the element's children for the document element; the binding follows that now. [simplexml.phpt](../testdata/functions/simplexml.phpt) records php's answer for a lone element with children, an element without one, a two-element set and a missing child. The RSS case passes, and simple-cms's suite is 237 of 254 where it was 236.
+- **A fixture matrix does not start a vendored suite.** `phpx test --matrix ./dir/...` trimmed the recursive suffix and ran the `vendor/bin/phpunit` the directory installs, so the documented matrix command over [phpx/testdata/phpunit/](../testdata/phpunit/) ran that tree's deliberately failing comparison tests after a green fixture matrix and exited 2. A matrix run compares fixtures across runtimes and leaves the runner alone; `phpx test ./dir` without `--matrix` still runs the suite the directory installs. `toolchain/testcmd` carries the regression test.
+- **Dependencies tidied.** `go get -u ./...` wrote no version change; `golang.org/x/sys` moved to the direct requirements because a fork file imports it.
+- **The loop answers 560.9 ms** (min 551.0) against sprint 63's 554.5 ms, ten runs pinned to one core with php's median at 45.9 ms. No changed path is one the loop reaches, so the difference is the machine's noise.
+- **The fixture matrix is green.** 336 of 336 fork fixtures pass on the flatstack column, the interpreter and php; the upstream `tests/` matrix is 322 of 322; `go test ./...`, `go test -tags phpx ./...` and `go vet -tags phpx ./...` pass.
+- **Upstream did not move.** `upstream/main` is `ef2da152`, the commit sprint 61 followed.
+
 ## 2026-12-19 - sprint 63
 
 Standing request: pick up maintenance and implementation work for the fork. Keep a list of project integrations and the internal and external surface the tree tests, refreshed from the repository and never stale. Answer "Is my application compatible?" in the root README with a table of frameworks and example apps whose sources are linked. Log requests and work in this file. Keep every area and one sprint row with previous and next. Work on `main`, commit and push, group commits by area, update dependencies with `go get -u ./...`, and benchmark the interpreter and the bytecode engine.
