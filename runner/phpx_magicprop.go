@@ -66,6 +66,19 @@ func (rt *Runtime) phpxMagicGet(obj *model.Object, name string, hidden bool, sco
 	return v, true, err
 }
 
+// helperGetFinal reads the property an isset() argument ends on. php answers
+// that read from __isset alone, so it is final even inside a quiet chain whose
+// earlier reads needed their values.
+func (rt *Runtime) helperGetFinal(ref *scopeRef) func(base any, name string) any {
+	get := rt.helperGet(ref)
+	return func(base any, name string) any {
+		quiet, final := rt.phpxQuiet, rt.phpxQuietFinal
+		rt.phpxQuietFinal = true
+		defer func() { rt.phpxQuiet, rt.phpxQuietFinal = quiet, final }()
+		return get(base, name)
+	}
+}
+
 // phpxMagicSet routes a write of a property that is not there through __set.
 func (rt *Runtime) phpxMagicSet(obj *model.Object, name string, val any, scope *Scope) (bool, error) {
 	if obj.Class == nil {
@@ -132,6 +145,13 @@ func (rt *Runtime) phpxQuietSuspend() func() {
 	return func() {
 		rt.phpxQuiet, rt.phpxQuietFinal = quiet, final
 	}
+}
+
+// phpxQuietMark saves the quiet state while an operand php reads the ordinary
+// way evaluates, such as an index key inside an isset() argument.
+type phpxQuietMark struct {
+	quiet int
+	final bool
 }
 
 // phpxQuietEnter and phpxQuietLeave bracket the evaluation of an isset() or

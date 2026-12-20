@@ -138,6 +138,10 @@ func (dc *directCompiler) compile(e model.Expr) (closure, error) {
 				return nil, err
 			}
 		}
+		// php reads the left operand through __isset first: a property the
+		// class does not hold answers the right operand without a __get, and
+		// __get runs only when __isset answers true.
+		l = phpxQuietRead(l)
 		r, err := dc.compile(n.Right)
 		if err != nil {
 			return nil, err
@@ -312,13 +316,23 @@ func (dc *directCompiler) compile(e model.Expr) (closure, error) {
 		}, nil
 
 	case *model.PropAccess:
+		// The read an isset() argument ends on is answered by __isset alone,
+		// so the compiler marks it and it reads through __getfinal. The base
+		// compiles with the mark cleared: a property read on the way needs
+		// its value.
+		tail := dc.quietTail
+		dc.quietTail = false
 		base, err := dc.compile(n.Base)
+		var name closure
+		if err == nil {
+			name, err = dc.nameOrExpr(n.Name, n.NameExpr)
+		}
+		dc.quietTail = tail
 		if err != nil {
 			return nil, err
 		}
-		name, err := dc.nameOrExpr(n.Name, n.NameExpr)
-		if err != nil {
-			return nil, err
+		if tail {
+			return baseCall("__getfinal", []closure{base, name}), nil
 		}
 		return baseCall("__get", []closure{base, name}), nil
 
@@ -488,13 +502,17 @@ func (dc *directCompiler) compileCall(n *model.Call) (closure, error) {
 			args[i] = rc
 			continue
 		}
+		if isQuietCall(n.Name) {
+			dc.quietTail = phpxQuietTail(n.Name, a)
+		}
 		c, err := dc.compile(a)
+		dc.quietTail = false
 		if err != nil {
 			return nil, err
 		}
 		args[i] = c
 		if isQuietCall(n.Name) {
-			args[i] = phpxQuietMagic(quietOnRefusal(c), n.Name, a)
+			args[i] = phpxQuietMagic(quietOnRefusal(c))
 		}
 	}
 	if isQuietCall(n.Name) && strings.EqualFold(baseCallName(n.Name), "isset") {

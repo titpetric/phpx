@@ -31,51 +31,47 @@ func (dc *directCompiler) phpxQuietIndex(call string, arg model.Expr) (closure, 
 	if err != nil {
 		return nil, true, err
 	}
+	// The key is an expression php evaluates the ordinary way: a property read
+	// there calls __get with no __isset before it, unlike the base read.
 	key, err := dc.compile(idx.Index)
 	if err != nil {
 		return nil, true, err
 	}
-	plain, err := dc.compile(arg)
-	if err != nil {
-		return nil, true, err
-	}
+	key = phpxPlain(key)
+	okFn := dc.h.IndexOK
 	isEmpty := strings.EqualFold(call[strings.LastIndexByte(call, '\\')+1:], "empty")
-	// The bracket covers the whole read, the base and the key it evaluates to
-	// reach the branch as well as the read itself: isset($a['x']['y']) reads
-	// $a['x'] first, and php raises nothing for either.
+	// One evaluation of the base and one of the key, then the read. php raises
+	// nothing for the base a chain passes through, and the answer is the
+	// offset's existence, not its value, unless empty() asks for it.
 	read := func(env *Env) (any, error) {
 		b, err := base(env)
 		if err != nil {
 			return nil, err
 		}
-		obj, isObj := b.(*model.Object)
-		if str, isStr := b.(string); isStr {
-			k, err := key(env)
-			if err != nil {
-				return nil, err
-			}
-			if !phpxStringOffsetSet(str, k) {
-				return nil, nil
-			}
-			return plain(env)
-		}
-		if !isObj {
-			return plain(env)
-		}
 		k, err := key(env)
 		if err != nil {
 			return nil, err
 		}
-		exists, err := phpxOffsetCall(env, "exists", obj, k)
-		if err != nil || exists == nil || exists == false {
-			return nil, err
+		if obj, isObj := b.(*model.Object); isObj {
+			exists, err := phpxOffsetCall(env, "exists", obj, k)
+			if err != nil || exists == nil || exists == false {
+				return nil, err
+			}
+			if !isEmpty {
+				return true, nil
+			}
+			return phpxOffsetCall(env, "get", obj, k)
 		}
-		if !isEmpty {
-			return true, nil
+		if str, isStr := b.(string); isStr && !phpxStringOffsetSet(str, k) {
+			return nil, nil
 		}
-		return phpxOffsetCall(env, "get", obj, k)
+		if okFn == nil {
+			return nil, nil
+		}
+		v, _ := okFn(b, k)
+		return v, nil
 	}
-	return phpxQuietMagic(read, call, arg), true, nil
+	return phpxQuietMagic(read), true, nil
 }
 
 // phpxCoalesceIndex compiles `$base[$k] ?? $r` for an ArrayAccess object, an
@@ -97,9 +93,10 @@ func (dc *directCompiler) phpxCoalesceIndex(idx *model.Index) (closure, bool, er
 	}
 	fn := dc.h.Index
 	okFn := dc.h.IndexOK
-	// The base and the key are reads ?? never warns about: $a['x']['y'] ?? $d
-	// reads $a['x'] on the way, and php raises nothing for it.
-	base, key = phpxQuietRead(base), phpxQuietRead(key)
+	// The base is a read ?? never warns about and asks __isset first, as php
+	// does: $a['x']['y'] ?? $d reads $a['x'] on the way. The key is an
+	// ordinary read, so a property there calls __get alone.
+	base, key = phpxQuietRead(base), phpxPlain(key)
 	return func(env *Env) (any, error) {
 		b, err := base(env)
 		if err != nil {

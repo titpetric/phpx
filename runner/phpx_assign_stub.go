@@ -2,5 +2,8 @@
 
 package runner
 
-// phpxInstallEnv adds nothing untagged.
-func (rt *Runtime) phpxInstallEnv(_ map[string]any, _ *scopeRef) {}
+// phpxInstallEnv answers the untagged build's helper set: the tail read of an
+// isset() argument is the ordinary property read there.
+func (rt *Runtime) phpxInstallEnv(env map[string]any, ref *scopeRef) {
+	env["__getfinal"] = adapt(rt.helperGet(ref))
+}

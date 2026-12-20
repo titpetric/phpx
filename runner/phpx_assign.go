@@ -9,6 +9,7 @@ import (
 // phpxInstallEnv adds the helpers the fork's compiled expressions call.
 func (rt *Runtime) phpxInstallEnv(env map[string]any, ref *scopeRef) {
 	env["__phpx_assign"] = adapt(rt.phpxHelperAssign(ref))
+	env["__getfinal"] = adapt(rt.helperGetFinal(ref))
 	rt.phpxInstallRefAssign(env, ref)
 	rt.phpxInstallRefArg(env, ref)
 	rt.phpxInstallSplitBase(env, ref)

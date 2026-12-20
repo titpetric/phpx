@@ -54,6 +54,19 @@ func (rt *Runtime) phpxInstallSPL(env map[string]any) {
 		}
 		return nil
 	})
+	// The hold/drop pair clears the flag for one operand php reads the
+	// ordinary way, an index key, and restores the caller's state after it.
+	env["__phpx_quiet_hold"] = adapt(func() any {
+		saved := phpxQuietMark{quiet: rt.phpxQuiet, final: rt.phpxQuietFinal}
+		rt.phpxQuiet, rt.phpxQuietFinal = 0, false
+		return saved
+	})
+	env["__phpx_quiet_drop"] = adapt(func(saved any) any {
+		if mark, ok := saved.(phpxQuietMark); ok {
+			rt.phpxQuiet, rt.phpxQuietFinal = mark.quiet, mark.final
+		}
+		return nil
+	})
 }
 
 // phpxOffset runs one ArrayAccess operation: get, exists, set, unset.

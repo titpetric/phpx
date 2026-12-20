@@ -114,7 +114,13 @@ func (c *compiler) index(node *model.Index, flag int, path string) error {
 	if err := c.expr(node.Base, path+".base"); err != nil {
 		return err
 	}
-	if err := c.expr(node.Index, path+".index"); err != nil {
+	// An index key is an expression php reads the ordinary way, with no
+	// __isset before a __get, even inside an isset() or ?? argument.
+	enclosingQuiet, enclosingFinal := c.quiet, c.quietFinal
+	c.quiet, c.quietFinal = false, false
+	err := c.expr(node.Index, path+".index")
+	c.quiet, c.quietFinal = enclosingQuiet, enclosingFinal
+	if err != nil {
 		return err
 	}
 	c.emit(instruction{op: opIndex, a: flag})
@@ -985,18 +991,21 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 		c.emit(instruction{op: opUnary, name: node.Op})
 	case *model.Coalesce:
 		// Left stays on the stack when it is set; a null is dropped for Right.
-		// A left that is an index reads without the undefined-key warning php's
-		// ?? suppresses, and its base and key are reads php suppresses too:
+		// The left compiles under the quiet flag: php asks __isset first and
+		// calls __get only when it answers true, and every read on the way and
+		// the read itself need the value, so none is the marked tail. An index
+		// reads without the undefined-key warning php's ?? suppresses too:
 		// $a['x']['y'] ?? $d evaluates $a['x'] on the way.
+		enclosingQuiet, enclosingFinal := c.quiet, c.quietFinal
+		c.quiet, c.quietFinal = true, false
+		var err error
 		if idx, ok := modelutil.UnwrapParenthesized(node.Left).(*model.Index); ok && idx.Index != nil {
-			enclosingQuiet, enclosingFinal := c.quiet, c.quietFinal
-			c.quiet, c.quietFinal = true, false
-			err := c.index(idx, 2, path+".left")
-			c.quiet, c.quietFinal = enclosingQuiet, enclosingFinal
-			if err != nil {
-				return err
-			}
-		} else if err := c.expr(node.Left, path+".left"); err != nil {
+			err = c.index(idx, 2, path+".left")
+		} else {
+			err = c.expr(node.Left, path+".left")
+		}
+		c.quiet, c.quietFinal = enclosingQuiet, enclosingFinal
+		if err != nil {
 			return err
 		}
 		c.emit(instruction{op: opDup})
@@ -1225,10 +1234,16 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 		if node.NameExpr != nil {
 			return unsupported(path, "dynamic property name")
 		}
-		if err := c.expr(node.Base, path+".base"); err != nil {
+		// The tail read the quiet flag marks is this one, and a property read
+		// on the way to it needs its value, so the base chain compiles unmarked.
+		final := c.quietFinal
+		c.quietFinal = false
+		err := c.expr(node.Base, path+".base")
+		c.quietFinal = final
+		if err != nil {
 			return err
 		}
-		c.emit(instruction{op: opGetProperty, name: node.Name, b: boolInt(c.quiet), c: boolInt(c.quietFinal)})
+		c.emit(instruction{op: opGetProperty, name: node.Name, b: boolInt(c.quiet), c: boolInt(final)})
 	case *model.ClassConst:
 		class, err := c.resolveClass(node.Class)
 		if err != nil {
@@ -1548,12 +1563,8 @@ func quietCallName(name string) (quiet, isset bool) {
 	return false, false
 }
 
-// quietFinalProp reports whether arg is one property read on a variable.
+// quietFinalProp reports whether arg ends on one property read, which isset() answers from __isset alone.
 func quietFinalProp(arg model.Expr) bool {
 	prop, ok := modelutil.UnwrapParenthesized(arg).(*model.PropAccess)
-	if !ok || prop.NameExpr != nil {
-		return false
-	}
-	_, ok = modelutil.UnwrapParenthesized(prop.Base).(*model.Var)
-	return ok
+	return ok && prop.NameExpr == nil
 }
