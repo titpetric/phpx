@@ -2,18 +2,22 @@
 
 phpx runs PHP on Go. This report measures what a team that wants to put a Laravel or Filament application on phpx can rely on today, and what each number does and does not mean. It runs five open-source consumer apps, at the commits below, through five consumer tests and each app's own test suite. The reference is `php 8.4.28`, and every expected output comes from php.
 
-This run re-measured the statement coverage of every app's whole test tree at this tree, and extended the measurement to two surfaces the apps reached:
+This run re-measured every app's whole test tree at the sprint-65 tree, the switch fix included, and re-measured akaunting's `Purchases` and `Sales` directories now that intl is bound. `Common`'s re-run was stopped after 15 of its 53 tests, so its row is the 2026-12-18 full run, labeled as such; every other row re-ran at this tree:
 
 | What moved | Before | After |
 |---|---|---|
-| simple-cms's coverage union, over the whole `tests` tree | 326 of 390 `app/` statements (83.6%), measured before the Filament admin panel ran | **350 of 390 (89.7%)**, 62 of 71 `app/` files, in the same 254-test run that passes 237 |
-| erpsaas's coverage union | 992 of 7,213 (13.8%), measured before the sprint 62 fixes | **1,396 of 7,213 (19.4%)**, 139 of 400 `app/` files |
-| akaunting's `tests/Feature/Commands` | not measured | **10 tests, 1,390 of 21,245 statements (6.5%) across 137 files**: 9 pass and 1 fails on a date-mode recurrence after the eight that stopped on `DateTime::setDate()` were unblocked |
-| urlhub's suite | 351 of 357, measured 2026-12-12 | **355 of 357** at 985 assertions in 12:59: intl is bound and the Livewire walls are closed |
-| akaunting's two intl dashboard cases | 2 errors in the 2026-12-15 run of `Common` | **both pass at php's totals**, since intl is bound |
-| a sixth app, `travel-agency-crm` | not measured | **qualified as a candidate**: 710 tests pass under php in 1:51, every file parses and every class loads, and its suite starts under phpx since `stream_select()` is bound, 28 of its first 658 passing |
+| simple-cms's suite, after the `SimpleXMLElement::count()` and switch fixes | 236 of 254, 17 fail; union 350 of 390 | **238 of 254, 16 fail** at 600 assertions; the union holds at **350 of 390 (89.7%)**, 62 of 71 files |
+| urlhub's suite | 351 of 357, measured 2026-12-12; union 526 of 538 | **355 of 357** at 985 assertions; the union holds at **526 of 538 (97.8%)**, 50 of 52 files |
+| erpsaas's union | 992 of 7,213 (13.8%), measured before the sprint 62 fixes | **1,396 of 7,213 (19.4%)**, 139 of 400 files; 41 pass and 8 fail at 288 assertions |
+| dewakoding-project-management's union | 90 of 1,779 (5.1%) | **90 of 1,779 (5.1%)**, 20 of 95 files, 13 of 13 tests |
+| akaunting's `tests/Feature/Commands` | 1,390 of 21,245 (6.5%) across 137 files, 9 of 10 tests | **1,394 of 21,245 (6.6%)** across 137 files, **10 of 10 tests** after the switch fix |
+| akaunting's `tests/Feature/Purchases` | 5 intl errors in 2026-12-17; 4,284 of 21,245 (20.2%), 316 files | **27 of 28, one GD error** at 83 assertions; **4,481 (21.1%)**, 310 files |
+| akaunting's `tests/Feature/Sales` | 8 intl errors in 2026-12-17; 4,481 (21.1%), 340 files | **33 of 34, one GD error** at 103 assertions; **5,039 (23.7%)**, 361 files |
+| akaunting's `tests/Feature/Common` | 51 of 53, the 2026-12-15 run; 4,124 (19.4%), 313 files | **51 of 53, the 2026-12-18 run**, 4,124 (19.4%), 313 files; the two intl dashboards pass alone. The sprint-65 re-run was stopped at 15 of 53 |
 
-Upstream has not moved past `ef2da152`. The fork's fixture tree passes 336 of 336 on all three runtimes, the upstream `tests/` matrix 322 of 322, and `go test ./...` and `go test -tags phpx ./...` pass. A suite row divides by two denominators: the statements in the files the run loaded, and every executable statement in `app/`, which `allstmts.sh` counts by requiring every file under `--cover`. The union profile runs the app's whole `tests` tree in one `--cover` process, so a statement two directories both ran is counted once. The list is capped at five: a sixth means dropping one, and a replacement qualifies by the same table below.
+The candidate `travel-agency-crm` is unchanged: 710 tests pass under php in 1:51, every file parses and every class loads, and its suite starts under phpx, 28 of its first 658 passing.
+
+Upstream has not moved past `ef2da152`. The fork's fixture tree passes 337 of 337 on all three runtimes, the upstream `tests/` matrix 322 of 322, and `go test ./...` and `go test -tags phpx ./...` pass; the loop's 50 ms bound saw one run while a suite profiled and passes on its own. A suite row divides by two denominators: the statements in the files the run loaded, and every executable statement in `app/`, which `allstmts.sh` counts by requiring every file under `--cover`. The union profile runs the app's whole `tests` tree in one `--cover` process, so a statement two directories both ran is counted once. The list is capped at five: a sixth means dropping one, and a replacement qualifies by the same table below.
 
 ## What this report answers
 
@@ -31,8 +35,8 @@ phpx is **not yet a drop-in runtime for a Laravel or Filament application**, but
 
 - **Parse and class load pass on all five.** 36,441 of 36,441 files parse and 1,692 of 1,692 classes php loads load; the counts stand from the 2026-12-16/18 re-runs at the same app commits. phpx loads 9 more than php 8.4, which php refuses at class composition.
 - **Boot passes on all five, and the request matches on all five.** All five reach stage 9. erpsaas and akaunting answer php's 302, dewakoding-project-management php's 200, urlhub and simple-cms php's 500 on the same wall php reaches.
-- **All five suites start and report a result, and one passes every test.** dewakoding-project-management's Pest 3.8 tree passes 13 of 13 at php's 14 assertions; urlhub's PHPUnit 13.4 tree passes 355 of 357 at 985 assertions in 12:59, where sprint 58 measured 351; erpsaas's Pest 3.8 tree passes 42 of 49 at 293 assertions; akaunting's PHPUnit 10.5 tree passes `ReportsTest` 9 of 9, `ItemsTest` 10 of 10, `Document` 24 of 24, `Settings` 20 of 20, `Wizard` 7 of 8 and `Auth` 14 of 15, and its `Commands` directory passes 9 of 10; simple-cms's Pest 5.3 tree runs all 254 with 237 passing, 16 failing and one warning.
-- **The union statement coverage rose where the walls came down.** simple-cms's whole tree runs 350 of its 390 `app/` statements (89.7%) across 62 of 71 files, where the 2026-12-17 profile ran 326 (83.6%) before the panel worked. erpsaas runs 1,396 of 7,213 (19.4%) across 139 of 400, where the wall left it at 992 (13.8%) across 125. urlhub's union is the widest at 526 of 538 (97.8%) across 50 of 52 files, and dewakoding-project-management's 13 tests run 90 of 1,779 (5.1%) across 20 of 95.
+- **All five suites start and report a result, and one passes every test.** dewakoding-project-management's Pest 3.8 tree passes 13 of 13 at php's 14 assertions; urlhub's PHPUnit 13.4 tree passes 355 of 357 at 985 assertions, where sprint 58 measured 351; erpsaas's Pest 3.8 tree passes 42 of 49 at 293 assertions; akaunting's PHPUnit 10.5 tree passes `ReportsTest` 9 of 9, `ItemsTest` 10 of 10, `Document` 24 of 24, `Settings` 20 of 20, `Wizard` 7 of 8, `Auth` 14 of 15, `Purchases` 27 of 28 and `Sales` 33 of 34, and its `Commands` directory passes 10 of 10; simple-cms's Pest 5.3 tree runs all 254 with 238 passing and 16 failing.
+- **The union statement coverage rose where the walls came down.** simple-cms's whole tree runs 350 of its 390 `app/` statements (89.7%) across 62 of 71 files, where the 2026-12-17 profile ran 326 (83.6%) before the panel worked. urlhub's union is the widest at 526 of 538 (97.8%) across 50 of 52 files. erpsaas runs 1,396 of 7,213 (19.4%) across 139 of 400; dewakoding-project-management's 13 tests run 90 of 1,779 (5.1%) across 20 of 95. akaunting's `Purchases` and `Sales` directories, measured again with intl bound, run 4,481 of 21,245 (21.1%) across 310 files and 5,039 (23.7%) across 361.
 - **akaunting's dashboards pass now that intl is bound.** The two cases the 2026-12-15 `Common` run counted as intl errors, `CompaniesTest::testItShouldSeeCompanyInDashboard` and `DashboardsTest::testItShouldSeeDashboard`, pass 2 of 2 at php's 5 assertions in 2:04 at 1.37 GB. The other 51 `Common` cases passed in that run, so the directory is php's totals bar its own test isolation.
 - **A closure is equal only to itself, so Livewire's listener bookkeeping holds.** php compares two `Closure` objects by identity; the fork compared them through their string form, where both are `""`. With identity, akaunting's `TabPinTest` passes 1 test and 7 assertions.
 - **The heap a suite keeps fits the box.** One akaunting case holds 280 MB live after `runtime.GC()` and each extra case adds about 30 MB, so the 53 `Common` cases fit this 15 GB box.
@@ -67,11 +71,11 @@ One row per app: the five consumer tests in short, the app's own suite, its unio
 
 | App | Parse | Class load | Boot | First request | Own suite under phpx | Union coverage | Verdict |
 |---|---|---|---|---|---|---|---|
-| `simple-cms` | 8,249 of 8,249 | 71 of 71 | stage 9, 45 routes | php's 500 | 237 of 254 (Pest 5.3), 16 fail and 1 warning in 8:27 | **350 of 390 (89.7%)**, 62 of 71 files | the suite runs and the Filament admin panel renders. The 16 left are a row delete, five bulk deletes, one restore and two slug collisions |
+| `simple-cms` | 8,249 of 8,249 | 71 of 71 | stage 9, 45 routes | php's 500 | 238 of 254 (Pest 5.3), 16 fail in 8:27 | **350 of 390 (89.7%)**, 62 of 71 files | the suite runs and the Filament admin panel renders. The 16 left are eight delete/restore cases that leave the row, six Livewire `PropertyNotFoundException` cases and two slug collisions |
 | `erpsaas` | 8,246 of 8,246 | 399 of 399 | stage 9, 102 routes | php's 302 | 41 of 49 under `--cover` (8 fail, 288 assertions); 42 of 49 plain | **1,396 of 7,213 (19.4%)**, 139 of 400 files | answers php's request. The 8 left mount a Filament action and read Livewire's synthetic tuple instead of the value |
-| `dewakoding-project-management` | 7,176 of 7,176 | 95 of 95 | stage 9, 51 routes | php's 200 | 13 of 13 (Pest 3.8), 14 assertions, 23.55 s | **90 of 1,779 (5.1%)**, 20 of 95 files | the suite passes at php's totals; its coverage is small because the suite is |
+| `dewakoding-project-management` | 7,176 of 7,176 | 95 of 95 | stage 9, 51 routes | php's 200 | 13 of 13 (Pest 3.8), 14 assertions, 23.66 s | **90 of 1,779 (5.1%)**, 20 of 95 files | the suite passes at php's totals; its coverage is small because the suite is |
 | `urlhub` | 6,182 of 6,182 | 51 of 51 | stage 9, 58 routes | php's 500, same wall | 355 of 357 (PHPUnit 13.4), 985 assertions in 12:59 | **526 of 538 (97.8%)**, 50 of 52 files | the app whose suite passes tests; the two left are a GD-rendered page and the key generator php fails too |
-| `akaunting` | 6,588 of 6,588 | 1,085 of 1,085 | stage 9, 613 routes | php's 302 | `ReportsTest` 9 of 9, `ItemsTest` 10 of 10, `Document` 24 of 24, `Settings` 20 of 20, `Wizard` 7 of 8, `Auth` 14 of 15, `Common` 51 of 53 (the two dashboards pass alone), `Commands` 9 of 10 | **4,124 of 21,245 (19.4%)** for `Common`; `Commands` **1,390 (6.5%)** across 137 files | list, create, update, delete, the XLSX export and the PDF render run end to end; intl dashboards pass now; the GD logo crop stays out of scope |
+| `akaunting` | 6,588 of 6,588 | 1,085 of 1,085 | stage 9, 613 routes | php's 302 | `ReportsTest` 9 of 9, `ItemsTest` 10 of 10, `Document` 24 of 24, `Settings` 20 of 20, `Wizard` 7 of 8, `Auth` 14 of 15, `Purchases` 27 of 28, `Sales` 33 of 34, `Common` 51 of 53 (2026-12-18), `Commands` 10 of 10 | **Common 4,124 (19.4%)** (2026-12-18), **Purchases 4,481 (21.1%)**, **Sales 5,039 (23.7%)**, **Commands 1,394 (6.6%)** across 137 files | list, create, update, delete, the XLSX and PDF exports and the purchases and sales pages run end to end; intl dashboards pass now; the GD logo crop stays out of scope |
 
 ## Per-project verdicts
 
@@ -86,8 +90,8 @@ One table per app: the five tests, the app's own suite, the statements its suite
 | 3 Boot | stage 9: 45 routes, console kernel, providers booted | the bootstrap reaches a response | none |
 | 4 First request | HTTP 500, php's status | phpx answers the status php answers, on the same missing table | no: the checkout is not installed |
 | 5 Measure at boot | 42 of 212 loaded `app/` statements, 42 of 390 (10.8%); 4,102 of 17,349 framework; 8,060 of 41,327 vendor | the request runs the app's route code | reported, not gated |
-| Own suite | 254 tests, 600 assertions: 237 pass, 16 fail, 1 warning in 8:27 | the model, frontend, security and Filament admin paths run; a failing assertion names a wall | the 16: a row delete that leaves the record, five bulk deletes raising `PropertyNotFoundException`, one restore and two slug-collision inserts |
-| Suite coverage | **350 of 390 `app/` statements (89.7%)**, 62 of 71 files; 8,679 of 26,615 framework (32.6%); 35,606 of 105,872 vendor (33.6%) | the suite executes the model, frontend, security and admin-panel code; 28 statements are left | reported |
+| Own suite | 254 tests, 600 assertions: 238 pass, 16 fail in 8:27 | the model, frontend, security and Filament admin paths run; a failing assertion names a wall | the 16: eight delete/restore cases that leave the row, six `PropertyNotFoundException` cases (five bulk deletes and the trashed filter) and two slug-collision inserts |
+| Suite coverage | **350 of 390 `app/` statements (89.7%)**, 62 of 71 files; 8,686 of 26,615 framework (32.6%); 35,498 of 105,852 vendor (33.5%) | the suite executes the model, frontend, security and admin-panel code; 28 statements are left | reported |
 | **Verdict** | **the Filament 5 row that runs its suite, panel included** | a Filament 5 admin app is measurable and mostly working under phpx | every failure is the fork's to fix |
 
 ### `erpsaas` — Laravel 12, Filament 3
@@ -99,7 +103,7 @@ One table per app: the five tests, the app's own suite, the statements its suite
 | 3 Boot | stage 9: 102 routes | the bootstrap reaches a response | none |
 | 4 First request | HTTP 302, php's status | the cookie-encryption path works | none |
 | 5 Measure at boot | 145 of 2,949 loaded `app/` statements, 145 of 7,213 (2.0%); 2,863 of 14,128 framework | the redirect runs the app's middleware and providers | reported, not gated |
-| Own suite | 49 tests: 41 pass, 8 fail at 288 assertions in 3:37 under `--cover`; the plain run is 42 of 49 at 293 | intl, the Blade component, the Eloquent boot and the closure rule are settled | the 8 mount a Filament action and read the data it set; the component holds Livewire's synthetic tuple `[value, {"s": "arr"}]` where php stores the value |
+| Own suite | 49 tests: 41 pass, 8 fail at 288 assertions in 3:34 under `--cover`; the plain run is 42 of 49 at 293 | intl, the Blade component, the Eloquent boot and the closure rule are settled | the 8 mount a Filament action and read the data it set; the component holds Livewire's synthetic tuple `[value, {"s": "arr"}]` where php stores the value |
 | Suite coverage | **1,396 of 7,213 (19.4%)**, 139 of 400 files; 7,595 of 23,193 framework (32.7%); 26,026 of 81,536 vendor (31.9%) | the suite executes the localization, accounting, transaction and report code | reported; 21 of 49 became 42 across the last two runs |
 | **Verdict** | **answers php's redirect, and its Pest suite runs the app's own code** | a Filament 3 accounting platform boots, redirects and runs nearly its whole suite | the Livewire tuple is the fork's next wall |
 
@@ -112,8 +116,8 @@ One table per app: the five tests, the app's own suite, the statements its suite
 | 3 Boot | stage 9: Laravel 12.35.0 | the bootstrap reaches a response | none |
 | 4 First request | HTTP 200, php's status | the panel's landing page renders | none |
 | 5 Measure at boot | 21 of 1,213 loaded `app/` statements, 21 of 1,779 (1.2%); 2,876 of 13,722 framework | the request answers before more app code runs | reported, not gated |
-| Own suite | 13 tests, 14 assertions: 13 pass in 23.55 s under `--cover`, 20.07 s plain | php answers the same in 0.61 s; every test passes at php's totals | none |
-| Suite coverage | **90 of 1,779 (5.1%)**, 20 of 95 files; 90 of 1,361 loaded (6.6%); 6,437 of 22,412 framework (28.7%); 18,576 of 72,024 vendor (25.8%) | the suite exercises the panel's policies, board membership and access rules | reported; the CRUD pages are unmeasured |
+| Own suite | 13 tests, 14 assertions: 13 pass in 23.66 s under `--cover`, 20.07 s plain | php answers the same in 0.61 s; every test passes at php's totals | none |
+| Suite coverage | **90 of 1,779 (5.1%)**, 20 of 95 files; 90 of 1,361 loaded (6.6%); 6,437 of 22,412 framework (28.7%); 18,581 of 72,024 vendor (25.8%) | the suite exercises the panel's policies, board membership and access rules | reported; the CRUD pages are unmeasured |
 | **Verdict** | **the app whose suite passes every test at php's totals** | a Filament 4 panel's access rules run end to end under phpx | none on these 13 tests |
 
 ### `urlhub` — Laravel 13, Fortify
@@ -126,7 +130,7 @@ One table per app: the five tests, the app's own suite, the statements its suite
 | 4 First request | HTTP 500, php's status | both runtimes stop on the same dev-only facade | no: the production install's dev-dependency gap |
 | 5 Measure at boot | 32 of 81 loaded `app/` statements, 32 of 538 (5.9%); 3,518 of 17,438 framework | the exception is rendered from the same wall on both sides | reported, not gated |
 | Own suite | 357 tests, 985 assertions: 355 pass, 2 fail, 1 warning in 12:59 at 4.79 GB | the Feature and Unit trees run; intl and the Livewire walls are gone | the two left are `DetailPageTest::showDetail`, a GD-rendered image, and `disallowedKeywordSpaceUsed()`, where the estimate is 4 and the test expects 8 under php too |
-| Suite coverage | **526 of 538 (97.8%)**, 50 of 52 files; 9,501 of 27,618 framework (34.4%); 28,480 of 102,115 vendor (27.9%) | the suite executes the app's route, Livewire and service code | reported; `Controller.php` and `AuthServiceProvider.php` carry no executed statement |
+| Suite coverage | **526 of 538 (97.8%)**, 50 of 52 files; 9,501 of 27,618 framework (34.4%); 28,479 of 102,115 vendor (27.9%) | the suite executes the app's route, Livewire and service code | reported; `Controller.php` and `AuthServiceProvider.php` carry no executed statement |
 | **Verdict** | **the app whose suite passes tests, and the widest coverage** | a plain Laravel 13 app runs 355 of its 357 tests under phpx at 97.8% of its statements | GD stays out of scope; the key generator is php's own failure |
 
 ### `akaunting` — Laravel 10, modules
@@ -138,11 +142,12 @@ One table per app: the five tests, the app's own suite, the statements its suite
 | 3 Boot | stage 9: 613 routes | the bootstrap reaches a response | none |
 | 4 First request | HTTP 302, php's status | the redirect is php's | none |
 | 5 Measure at boot | 235 of 3,165 loaded `app/` statements, 235 of 21,245 (1.1%); 2,960 of 13,275 framework | the redirect runs the app's middleware | reported, not gated |
-| Own suite | `ReportsTest` 9 of 9 (7:24), `ItemsTest` 10 of 10 (9:09), `Document` 24 of 24 at php's 74 assertions, `Settings` 20 of 20 at php's 53, `Wizard` 7 of 8, `Auth` 14 of 15, `Common` 51 of 53 | the XLSX export, the report download, the PDF render, the money component and the MIME guess run end to end | the GD logo crop and the invite-link failure stay; the two intl dashboards pass alone |
+| Own suite | `ReportsTest` 9 of 9 (7:24), `ItemsTest` 10 of 10 (9:09), `Document` 24 of 24 at php's 74 assertions, `Settings` 20 of 20 at php's 53, `Wizard` 7 of 8, `Auth` 14 of 15, `Purchases` 27 of 28 at 83 assertions, `Sales` 33 of 34 at 103, `Common` 51 of 53 (2026-12-18), `Commands` 10 of 10 | the XLSX export, the report download, the PDF render, the purchases and sales pages, the recurring commands, the money component and the MIME guess run end to end | the GD logo crop and the invite-link failure stay; the two intl dashboards pass alone |
 | intl dashboards | `CompaniesTest::testItShouldSeeCompanyInDashboard` and `DashboardsTest::testItShouldSeeDashboard` pass 2 of 2 at php's 5 assertions in 2:04 at 1.37 GB | the 2026-12-15 intl errors are gone since intl is bound | none |
-| `Commands` | 10 tests, 14 assertions: 9 pass and 1 fails; php passes 10 of 10 in 0:19 | the recurring-invoice, bill-reminder and invoice-reminder commands execute; the eight cases that stopped on `DateTime::setDate()` with a numeric string run now | the failure is `testItShouldCreateCorrectNumberOfRecurringExpensesByDate`: the date-mode schedule creates 2 transaction rows where php creates 8, while the count-mode cases pass |
-| Suite coverage | **`Common` 4,124 of 21,245 (19.4%)** across 313 files; `Settings` 2,376 (11.2%); `Document` 1,328 (6.3%); `Wizard` 1,198 (5.6%); `Auth` 2,089 (9.8%); `Commands` 1,390 (6.5%) across 137 files | the passing directories execute list, create, update, delete, the export, the PDF, the settings forms and the three commands | reported |
-| **Verdict** | **the report path passes, and the two suites that reach it print php's totals** | a large modular Laravel 10 app runs its report, document and settings paths, and its dashboards now | GD and the invite link remain; every other wall named is closed |
+| `Purchases` and `Sales` | `Purchases` 27 of 28 at 83 assertions in 27:46 at 2.13 GB; `Sales` 33 of 34 at 103 in 42:18 at 2.34 GB; php passes 28 of 28 at 85 and 34 of 34 at 105 | the five and eight intl errors the 2026-12-17 runs met are gone; every list, form and export case in both directories passes | the one error in each is the GD logo crop on the bill and invoice show pages, out of scope |
+| `Commands` | 10 tests, 14 assertions: 10 pass in 17:05 at 1.58 GB; php passes 10 of 10 in 0:20 | the recurring-invoice, bill-reminder and invoice-reminder commands execute; the eight cases that stopped on `DateTime::setDate()` with a numeric string run now, and the date-mode recurrence creates php's 8 transaction rows since a falling `case` reaches `default` | none |
+| Suite coverage | **`Common` 4,124 of 21,245 (19.4%)** across 313 files; `Purchases` 4,481 (21.1%) across 310; `Sales` 5,039 (23.7%) across 361; `Settings` 2,376 (11.2%); `Document` 1,328 (6.3%); `Wizard` 1,198 (5.6%); `Auth` 2,089 (9.8%); `Commands` 1,394 (6.6%) across 137 files | the passing directories execute list, create, update, delete, the export, the PDF, the purchase and sale flows, the settings forms and the three commands | reported |
+| **Verdict** | **the report, purchases and sales paths pass php's totals bar GD** | a large modular Laravel 10 app runs its report, document, settings, purchase and sale paths, and its dashboards now | GD and the invite link remain; every other wall named is closed |
 
 ### akaunting's feature directories, measured one at a time
 
@@ -150,14 +155,14 @@ A directory is one `--cover` process, so its union counts a statement its cases 
 
 | Directory | php | phpx | `app/` statements | Files hit / all | Verdict |
 |---|---|---|---|---|---|
-| `tests/Feature/Common` | 53 tests, 285 assertions, OK in 1:31 | 51 of 53 in 42:17 at 2.92 GB; the two intl dashboards pass alone, 2:04 | 4,124 (19.4%) | 313 / 1,086 | runs; intl is bound now, the directory is php's totals bar its own test order |
+| `tests/Feature/Common` | 53 tests, 285 assertions, OK in 1:31 | 51 of 53 in 42:17 at 2.92 GB, the 2026-12-18 run; the two intl dashboards pass alone, 2:04 | 4,124 (19.4%) | 313 / 1,086 | runs; intl is bound now, the directory is php's totals bar its own test order; the sprint-65 re-run was stopped at 15 of 53 |
 | `tests/Feature/Document` | 24 tests, 74 assertions, OK in 45 s | 24 of 24 in 21:31 at 2.49 GB | 1,328 (6.3%) | 129 / 1,086 | passes at php's totals |
 | `tests/Feature/Settings` | 20 tests, 53 assertions, OK in 38 s | 20 of 20 in 16:17 at 1.88 GB | 2,376 (11.2%) | 227 / 1,086 | passes at php's totals |
-| `tests/Feature/Purchases` | 28 tests, 85 assertions, OK in 47 s | 28 tests, 75 assertions: 5 errors in 43:35 | 4,284 (20.2%) | 316 / 1,086 | the 5 errors are the bills and vendors views; measured before intl was bound |
-| `tests/Feature/Sales` | 34 tests, 105 assertions, OK in 58 s | 34 tests, 85 assertions: 8 errors in 48:33 | 4,481 (21.1%) | 340 / 1,086 | the 8 errors are the customers and invoices views; measured before intl was bound |
+| `tests/Feature/Purchases` | 28 tests, 85 assertions, OK in 48 s | 27 of 28, 83 assertions, 1 GD error in 27:46 at 2.13 GB | 4,481 (21.1%) | 310 / 1,086 | passes php's totals bar the GD logo crop on the bill show page |
+| `tests/Feature/Sales` | 34 tests, 105 assertions, OK in 58 s | 33 of 34, 103 assertions, 1 GD error in 42:18 at 2.34 GB | 5,039 (23.7%) | 361 / 1,086 | passes php's totals bar the GD logo crop on the invoice show page |
 | `tests/Feature/Wizard` | 8 tests, 23 assertions, OK in 13.8 s | 7 of 8, 16 assertions, 1 error in 5:57 | 1,198 (5.6%) | 131 / 1,086 | the error crops the company logo through GD |
 | `tests/Feature/Auth` | 15 tests, 42 assertions, OK in 24.8 s | 14 of 15, 42 assertions in 11:21 | 2,089 (9.8%) | 215 / 1,086 | the pending-users page renders no invite URL |
-| `tests/Feature/Commands` | 10 tests, 14 assertions, OK in 0:19 | 9 of 10, 14 assertions | 1,390 (6.5%) | 137 / 1,086 | the eight cases that stopped at `setDate()` run; the date-mode expense schedule creates 2 rows where php creates 8 |
+| `tests/Feature/Commands` | 10 tests, 14 assertions, OK in 0:20 | 10 of 10, 14 assertions in 17:05 at 1.58 GB | 1,394 (6.6%) | 137 / 1,086 | the eight cases that stopped at `setDate()` run, and the date-mode recurrence creates php's 8 rows since a falling case reaches `default` |
 
 ## What a pass means
 
@@ -185,7 +190,7 @@ Today phpx is a supported runtime for libraries and plain PHP logic, and a close
 |---|---|---|
 | shipping a library (PSR, Guzzle, Monolog, Symfony components) | supported: nine libraries run their own tests with php's results | run the library's phpunit suite under phpx; a difference in totals is a bug, file it with a fixture |
 | embedding PHP business logic in a Go service | supported for plain PHP and the OOP baseline | write against the fixtures' feature list; avoid `eval`, references and scalar type coercion |
-| running a Laravel or Filament application | close: every file parses, every class loads, every app boots, all five answer php's status, and all five suites start. dewakoding-project-management passes 13 of 13 at php's totals; simple-cms passes 237 of 254 with its Filament 5 admin panel and covers 350 of 390 statements (89.7%); urlhub passes 355 of 357 and covers 526 of 538 (97.8%); erpsaas passes 42 of 49 and covers 1,396 of 7,213 (19.4%); akaunting's report, document and settings paths pass at php's totals | run the app's `GET /`, then a feature directory, and `cover.sh bin/phpx <app> <feature dir>`; file a fixture for the first wall, not the whole app |
+| running a Laravel or Filament application | close: every file parses, every class loads, every app boots, all five answer php's status, and all five suites start. dewakoding-project-management passes 13 of 13 at php's totals; simple-cms passes 238 of 254 with its Filament 5 admin panel and covers 350 of 390 statements (89.7%); urlhub passes 355 of 357 and covers 526 of 538 (97.8%); erpsaas passes 42 of 49 and covers 1,396 of 7,213 (19.4%); akaunting's report, document, settings, purchases and sales paths pass at php's totals bar GD | run the app's `GET /`, then a feature directory, and `cover.sh bin/phpx <app> <feature dir>`; file a fixture for the first wall, not the whole app |
 | running your app's own PHPUnit suite | works for PHPUnit 13.4 (urlhub), 10.5 (akaunting) and 9.5 (a retired row), which print php's totals | run the suite with the env `testdata/apps/suite.sh` passes; a total that differs from php names a wall |
 | running your app's Pest suite | works: simple-cms's Pest 5.3, erpsaas's Pest 3.8 and dewakoding-project-management's Pest 3.8 suites all run; Pest 5.1 starts now that `stream_select()` is bound | run the suite; a test that stops before its first assertion names an extension or a binding, not Pest |
 | using `symfony/process` or another subprocess driver | supported for `proc_open()` pipes: `stream_select()` waits on readiness, and the candidate app's subprocess path starts | a driver that reaches an unbound stream or socket call names the next surface |
@@ -194,7 +199,7 @@ Today phpx is a supported runtime for libraries and plain PHP logic, and a close
 | depending on PDO | supported over sqlite, mysql and pgsql, with the limits `Test 5` names | `testdata/pdo/` settles the modes the apps call |
 | passing a numeric string where php declares an int | supported since this run: `DateTime::setDate("2027", 1, 1)` and `str_repeat("x", "3")` answer php's values | a string that is not numeric still raises php's TypeError, without the parameter name |
 | declaring php 8.2's DNF types | supported since this run, in a property, a parameter and a return type | the runtime keeps dynamic types; the spelling reaches reflection as php writes it |
-| wanting a percentage to quote | quote the union: urlhub 526 of 538 (97.8%) across 50 of 52 files, simple-cms 350 of 390 (89.7%) across 62 of 71, akaunting's `Common` 4,124 of 21,245 (19.4%) across 313 of 1,086 | do not quote a loaded-file percentage alone |
+| wanting a percentage to quote | quote the union: urlhub 526 of 538 (97.8%) across 50 of 52 files, simple-cms 350 of 390 (89.7%) across 62 of 71, akaunting's `Common` 4,124 of 21,245 (19.4%) across 313 of 1,086, `Purchases` 4,481 (21.1%) across 310 and `Sales` 5,039 (23.7%) across 361 | do not quote a loaded-file percentage alone |
 
 How to qualify an app of your own, in the order that costs least:
 
@@ -205,16 +210,18 @@ How to qualify an app of your own, in the order that costs least:
 
 ## Coverage measured
 
-`cover.sh <phpx> <app> <test path>` runs a suite under `--cover` and tallies the statements that ran and the files they ran in. A path that names the app's whole `tests` tree profiles every test in one process: that is the union row. `allstmts.sh <phpx> <app>` requires every `app/` file under `--cover`, so its total is every executable statement on disk. Every row below re-ran at this tree on 2026-12-19 unless dated otherwise.
+`cover.sh <phpx> <app> <test path>` runs a suite under `--cover` and tallies the statements that ran and the files they ran in. A path that names the app's whole `tests` tree profiles every test in one process: that is the union row. `allstmts.sh <phpx> <app>` requires every `app/` file under `--cover`, so its total is every executable statement on disk. Every row below re-ran at the sprint-65 tree on 2026-12-20. The urlhub and simple-cms union rows ran side by side, so their durations are longer than the plain-suite timings quoted beside them; akaunting's three directory rows shared the box too.
 
 | App | Suite | Tests | Result | `app/` statements | of loaded | of all `app/` | Files hit / all | `laravel/framework` | all vendor |
 |---|---|---|---|---|---|---|---|---|---|
-| `urlhub` | `tests` (union) | 357 | 355 pass, 2 fail, 985 assertions in 12:59 | **526 of 538** | **97.8%** | **97.8%** | 50 / 52 | 9,501 of 27,618 (34.4%) | 28,480 of 102,115 (27.9%) |
-| `simple-cms` | `tests` (union) | 254 | 237 pass, 16 fail, 1 warning in 10:11 | **350 of 390** | **89.7%** | **89.7%** | 62 / 71 | 8,679 of 26,615 (32.6%) | 35,606 of 105,872 (33.6%) |
-| `erpsaas` | `tests` (union) | 49 | 41 pass, 8 fail, 288 assertions in 3:37 | **1,396 of 7,213** | 24.5% | **19.4%** | 139 / 400 | 7,595 of 23,193 (32.7%) | 26,026 of 81,536 (31.9%) |
-| `dewakoding-project-management` | `tests` (union) | 13 | 13 pass, 14 assertions in 23.55 s | **90 of 1,779** | 6.6% | **5.1%** | 20 / 95 | 6,437 of 22,412 (28.7%) | 18,576 of 72,024 (25.8%) |
-| `akaunting` | `tests/Feature/Common` | 53 | 51 pass, 2 errors (2026-12-15); the 2 dashboards pass alone | **4,124 of 21,245** | 43.5% | **19.4%** | 313 / 1,086 | 8,041 of 21,774 (36.9%) | 33,114 of 108,270 (30.6%) |
-| `akaunting` | `tests/Feature/Commands` | 10 | 9 pass, 1 fail at 14 assertions | **1,390 of 21,245** | 25.6% | **6.5%** | 137 / 1,086 | 6,082 of 19,729 (30.8%) | 19,453 of 73,026 (26.6%) |
+| `urlhub` | `tests` (union) | 357 | 355 pass, 2 fail, 985 assertions in 22:07 beside another profiled suite (12:59 plain) | **526 of 538** | **97.8%** | **97.8%** | 50 / 52 | 9,501 of 27,618 (34.4%) | 28,479 of 102,115 (27.9%) |
+| `simple-cms` | `tests` (union) | 254 | 238 pass, 16 fail in 21:13 beside another profiled suite (8:27 plain) | **350 of 390** | **89.7%** | **89.7%** | 62 / 71 | 8,686 of 26,615 (32.6%) | 35,498 of 105,852 (33.5%) |
+| `erpsaas` | `tests` (union) | 49 | 41 pass, 8 fail, 288 assertions in 3:34 | **1,396 of 7,213** | 24.5% | **19.4%** | 139 / 400 | 7,595 of 23,193 (32.7%) | 26,026 of 81,536 (31.9%) |
+| `dewakoding-project-management` | `tests` (union) | 13 | 13 pass, 14 assertions in 23.66 s | **90 of 1,779** | 6.6% | **5.1%** | 20 / 95 | 6,437 of 22,412 (28.7%) | 18,581 of 72,024 (25.8%) |
+| `akaunting` | `tests/Feature/Common` | 53 | 51 pass, 2 errors (2026-12-18); the two intl dashboards pass alone | **4,124 of 21,245** | 43.5% | **19.4%** | 313 / 1,086 | 8,041 of 21,774 (36.9%) | 33,114 of 108,270 (30.6%) |
+| `akaunting` | `tests/Feature/Purchases` | 28 | 27 pass, 1 GD error, 83 assertions in 27:46 | **4,481 of 21,245** | 42.6% | **21.1%** | 310 / 1,086 | 8,148 of 21,877 (37.2%) | 25,117 of 83,533 (30.1%) |
+| `akaunting` | `tests/Feature/Sales` | 34 | 33 pass, 1 GD error, 103 assertions in 42:18 | **5,039 of 21,245** | 45.0% | **23.7%** | 361 / 1,086 | 8,421 of 22,077 (38.1%) | 25,866 of 83,785 (30.9%) |
+| `akaunting` | `tests/Feature/Commands` | 10 | 10 pass, 14 assertions in 17:05 | **1,394 of 21,245** | 25.6% | **6.6%** | 137 / 1,086 | 6,081 of 19,729 (30.8%) | 19,270 of 72,151 (26.7%) |
 
 The whole-app denominator, from `allstmts.sh`:
 
@@ -250,8 +257,6 @@ A candidate is measured with the same five tests before it can replace a row, an
 | `akaunting`'s `Wizard` logo crop | the app crops the uploaded logo through Intervention Image, which needs GD | GD, out of scope |
 | `akaunting`'s `Auth` invite link | the pending-users page carries no `route('users.invite')` URL where php's row carries it | the users table, open |
 | `akaunting`'s `CompaniesTest` in file order | the case passes alone and after the dashboard error; the full file ends with a duplicate `role_permissions` insert | the app's test isolation |
-| `akaunting`'s `Commands` date-mode expense case | `testItShouldCreateCorrectNumberOfRecurringExpensesByDate` creates 2 transaction rows where php creates 8, while the count-mode cases create php's number | simshaun/recurr's date recurrence, open |
-| `akaunting`'s `Purchases` and `Sales` directories | both measured before intl was bound; their 13 errors are `NumberFormatter` views | re-measure with intl bound |
 | `travel-agency-crm`'s suite | 28 of the 658 reported tests pass; the failures sit in the Filament admin panel and the money display, and the run ends with `Premature end of PHP process` in `TenantIsolationTest` | candidate, open |
 | php 8.4's lazy objects | `newLazyProxy()`/`newLazyGhost()` answer an eager instance because the fork holds no uninitialised object | `runner/phpx_prelude/reflection.php`, recorded divergence |
 | a warning's site on the bytecode engine | the engine carries no statement spans, so a warning reaches a handler with line 0 | `runner/flatstack.go`, open |
@@ -266,7 +271,7 @@ The fork's fixture tree is the language's measure: every fixture's expected outp
 
 | Suite | Count | Result |
 |---|---|---|
-| `phpx test --matrix ./phpx/testdata/...` (the fork's tree) | 336 | 336 pass on flatstack, runtime and php, re-run 2026-12-19 at this tree |
+| `phpx test --matrix ./phpx/testdata/...` (the fork's tree) | 337 | 337 pass on flatstack, runtime and php, re-run 2026-12-20 at this tree |
 | `phpx test --matrix ./tests/...` (upstream) | 322 | 322 pass |
 | `go test ./...` / `go test -tags phpx ./...` | all packages | pass |
 | phpunit 11.5 from its source tree, `compare.sh` | 9 files | `same` for each |
@@ -321,5 +326,6 @@ Each fix lands with a fixture whose expected output was read from php first:
 | a class body took no member opening with `(`, so php 8.2's DNF type was refused | symfony/config's `NodeBuilder::__construct()`, every file of the candidate's Symfony tree parsed through the same path | [`dnf_property_type.phpt`](../testdata/classes/dnf_property_type.phpt) |
 | `stream_select()` was unbound, so a subprocess driver stopped before its first test | `symfony/process`'s `AbstractPipes::hasData()` and `UnixPipes::readAndWrite()`, and Pest 5.1's startup | [`stream_select_test.php`](../testdata/streams/stream_select_test.php), `phpx_select_test.go` |
 | a numeric string was refused where php declares an int, so a date command stopped | `simshaun/recurr`'s `DateUtil`, behind akaunting's `RecurringCheckTest` | [`coerce_numeric_string.phpt`](../testdata/functions/coerce_numeric_string.phpt) |
+| a matched `case` with an empty body did not reach `default` where the source wrote it, and a `default` before a case caught that case, so `getRecurringVirtualLimit()` answered 1 where php answers 739 and the date-mode recurrence created 2 transaction rows where php creates 8 | akaunting's `RecurringCheckTest`, the `case 'daily': default:` in `App\Traits\Recurring::getRecurringVirtualLimit()` | [`switch_default_fallthrough.phpt`](../testdata/syntax/switch_default_fallthrough.phpt) |
 
 The two walls the earlier runs recorded stay open and named: a prelude-invoked closure reached its body with the wrong argument on a reused runtime (the prelude calls through `__phpx_call` now, the engine seam is open), and lazy objects are eager. Four stale overlays were captured into [phpx/testdata/patches/](../testdata/patches/): `cmd/phpscript/run/run.go`, `model/array.go`, `modelutil/byref.go` and `parser/parser.go`.
