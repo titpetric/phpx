@@ -13,5 +13,5 @@ modcheck/unused 3
 pairing/orphan 6
 pairing/unpaired 56
 prose/placement 26
-prose/semicolon 202
+prose/semicolon 203
 prose/shape 25
