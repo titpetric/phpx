@@ -19,6 +19,7 @@ func (p *parser) phpxAltBody() (body []model.Stmt, ok bool, err error) {
 		return nil, false, nil
 	}
 	p.next()
+	p.altClosed = false
 	mark := p.stmts.mark()
 	for !p.atEOF() && !p.isKw(phpxAltEnds...) {
 		s, err := p.parseStmt()
@@ -34,6 +35,9 @@ func (p *parser) phpxAltBody() (body []model.Stmt, ok bool, err error) {
 	if p.isKw("endif", "endwhile", "endfor", "endforeach", "endswitch") {
 		p.next()
 		p.optSemi()
+		p.altClosed = true
+	} else {
+		p.altClosed = false
 	}
 	return body, true, nil
 }

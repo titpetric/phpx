@@ -191,27 +191,44 @@ func (rt *Runtime) assignProp(tgt *model.PropAccess, op string, value model.Expr
 	}
 	rhs = phpxCopyRead(value, rt.phpxOwned(rhs))
 	if obj, ok := base.(*model.Object); ok {
-		if op == "=" {
+		if op == "=" || op == "" {
 			if handled, err := rt.phpxHookSet(obj, name, rhs, scope); handled {
 				return rhs, err
 			}
 			if handled, err := rt.phpxMagicSet(obj, name, rhs, scope); handled {
 				return rhs, err
 			}
+			if err := rt.phpxPropAccess(obj, name, scope); err != nil {
+				return nil, err
+			}
+			// phpx: a private property an ancestor declared and the class
+			// redeclared is written in that ancestor's own slot when the running
+			// body is its.
+			slot := rt.phpxSlotKey(obj, name, scope)
+			next := rt.phpxCoerceProperty(obj, slot, rhs)
+			obj.SetProp(slot, next)
+			return next, nil
+		}
+		cur, err := rt.phpxReadProp(obj, name, scope)
+		if err != nil {
+			return nil, err
+		}
+		next, err := applyAssignOp(op, cur, rhs)
+		if err != nil {
+			return nil, err
+		}
+		if handled, err := rt.phpxHookSet(obj, name, next, scope); handled {
+			return next, err
+		}
+		if handled, err := rt.phpxMagicSet(obj, name, next, scope); handled {
+			return next, err
 		}
 		if err := rt.phpxPropAccess(obj, name, scope); err != nil {
 			return nil, err
 		}
-		// phpx: a private property an ancestor declared and the class
-		// redeclared is written in that ancestor's own slot when the running
-		// body is its.
-		name = rt.phpxSlotKey(obj, name, scope)
-		next, err := applyAssignOp(op, model.CellValue(obj.Props[name]), rhs)
-		if err != nil {
-			return nil, err
-		}
-		next = rt.phpxCoerceProperty(obj, name, next)
-		obj.SetProp(name, next)
+		slot := rt.phpxSlotKey(obj, name, scope)
+		next = rt.phpxCoerceProperty(obj, slot, next)
+		obj.SetProp(slot, next)
 		return next, nil
 	}
 	var stored any
@@ -278,10 +295,7 @@ func (rt *Runtime) readLValue(target model.Expr, scope *Scope) (any, error) {
 		if !ok {
 			return nil, fmt.Errorf("assign: %q is not an object property", name)
 		}
-		if err := rt.phpxPropAccess(obj, name, scope); err != nil {
-			return nil, err
-		}
-		return model.CellValue(obj.Props[rt.phpxSlotKey(obj, name, scope)]), nil
+		return rt.phpxReadProp(obj, name, scope)
 	case *model.StaticProp:
 		name, err := rt.phpxStaticName(tgt, scope)
 		if err != nil {
@@ -340,6 +354,9 @@ func (rt *Runtime) assignTo(target model.Expr, val any, scope *Scope) error {
 			return err
 		}
 		if obj, ok := base.(*model.Object); ok {
+			if handled, err := rt.phpxHookSet(obj, name, val, scope); handled {
+				return err
+			}
 			if handled, err := rt.phpxMagicSet(obj, name, val, scope); handled {
 				return err
 			}

@@ -310,7 +310,7 @@ func registerDateMore(rt *runner.Runtime) {
 		return func(format, input string, tz ...any) any {
 			loc := zoneOf(rt)
 			if len(tz) > 0 {
-				if z, ok := tz[0].(*DateTimeZone); ok && z != nil {
+				if z, ok := phpxDateTimeZone(tz[0]); ok {
 					loc = z.loc
 				}
 			}

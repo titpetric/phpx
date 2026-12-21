@@ -136,6 +136,23 @@ func phpxLocation(name string) (*time.Location, error) {
 	return time.LoadLocation(name)
 }
 
+// phpxDateTimeZone answers the zone a constructor or factory was given: a
+// DateTimeZone value, or a script subclass such as CarbonTimeZone whose host
+// value is the Go DateTimeZone behind it.
+func phpxDateTimeZone(v any) (*DateTimeZone, bool) {
+	switch z := v.(type) {
+	case *DateTimeZone:
+		return z, z != nil
+	case *model.Object:
+		if host, ok := runner.PhpxHostValue(z); ok {
+			if dz, ok := host.(*DateTimeZone); ok && dz != nil {
+				return dz, true
+			}
+		}
+	}
+	return nil, false
+}
+
 func phpxParseDate(args []any, defaults ...*time.Location) (time.Time, error) {
 	loc := time.UTC
 	if len(defaults) > 0 {
@@ -148,7 +165,7 @@ func phpxParseDate(args []any, defaults ...*time.Location) (time.Time, error) {
 		}
 	}
 	if len(args) > 1 {
-		if z, ok := args[1].(*DateTimeZone); ok && z != nil {
+		if z, ok := phpxDateTimeZone(args[1]); ok {
 			loc = z.loc
 		}
 	}

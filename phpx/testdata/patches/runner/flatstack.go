@@ -124,8 +124,35 @@ func (h flatHost) GetProperty(receiver any, name string) any {
 // SetProperty writes an object property or the struct field the name resolves to.
 func (h flatHost) SetProperty(receiver any, name string, value any, op string) error {
 	if object, ok := receiver.(*model.Object); ok {
-		next, err := applyAssignOp(op, model.CellValue(object.Props[name]), value)
+		if op == "=" || op == "" {
+			if handled, err := h.runtime.phpxHookSet(object, name, value, nil); handled {
+				return err
+			}
+			if handled, err := h.runtime.phpxMagicSet(object, name, value, nil); handled {
+				return err
+			}
+			if err := h.runtime.phpxPropAccess(object, name, nil); err != nil {
+				return err
+			}
+			next := h.runtime.phpxCoerceProperty(object, name, value)
+			object.SetProp(name, next)
+			return nil
+		}
+		cur, err := h.runtime.phpxReadProp(object, name, nil)
 		if err != nil {
+			return err
+		}
+		next, err := applyAssignOp(op, cur, value)
+		if err != nil {
+			return err
+		}
+		if handled, err := h.runtime.phpxHookSet(object, name, next, nil); handled {
+			return err
+		}
+		if handled, err := h.runtime.phpxMagicSet(object, name, next, nil); handled {
+			return err
+		}
+		if err := h.runtime.phpxPropAccess(object, name, nil); err != nil {
 			return err
 		}
 		next = h.runtime.phpxCoerceProperty(object, name, next)

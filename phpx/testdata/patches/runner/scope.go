@@ -123,9 +123,21 @@ func (s *Scope) Set(name string, val any) {
 
 // Unset removes name from the frame, keeping a static's value as PHP does.
 func (s *Scope) Unset(name string) {
+	if cell, ok := s.refs[name]; ok {
+		cell.ReleaseNamed()
+	}
 	delete(s.refs, name)
 	delete(s.statics, name)
 	delete(s.vars, name)
+}
+
+// releaseRefs drops every reference binding this frame holds, letting an
+// orphaned cell collapse as php's reference count does.
+func (s *Scope) releaseRefs() {
+	for name, cell := range s.refs {
+		cell.ReleaseNamed()
+		delete(s.refs, name)
+	}
 }
 
 // Defer registers a callback the frame's return runs, last in first out.

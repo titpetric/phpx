@@ -14,6 +14,12 @@ func (rt *Runtime) phpxMagicGet(_ *model.Object, _ string, _ bool, _ *Scope) (an
 	return nil, false, nil
 }
 
+// phpxReadProp reads a stored property untagged.
+func (rt *Runtime) phpxReadProp(obj *model.Object, name string, _ *Scope) (any, error) {
+	v, _ := obj.Prop(name)
+	return model.CellValue(v), nil
+}
+
 // phpxMagicSet answers the untagged build, which has no __set.
 func (rt *Runtime) phpxMagicSet(_ *model.Object, _ string, _ any, _ *Scope) (bool, error) {
 	return false, nil

@@ -123,6 +123,64 @@ func (a *Array) Split() {
 	if a.values != nil {
 		a.values = splitMap(a.values)
 	}
+	if a.cells {
+		a.registerCellSlots()
+	}
+}
+
+// registerCellSlots records every reference element of a freshly split handle
+// so an orphaned cell can find the arrays that still hold it.
+func (a *Array) registerCellSlots() {
+	if a.isList() {
+		for i, v := range a.list {
+			if cell, ok := v.(*Cell); ok {
+				cell.AddSlot(a, int64(i))
+			}
+		}
+		return
+	}
+	for _, k := range a.keys {
+		if cell, ok := a.values[k].(*Cell); ok {
+			cell.AddSlot(a, k)
+		}
+	}
+}
+
+// collapseCell replaces a reference element with the value its orphaned cell
+// holds.
+func (a *Array) collapseCell(key any, cell *Cell) {
+	if a.isList() {
+		if i, ok := key.(int64); ok && i >= 0 && i < int64(len(a.list)) && a.list[i] == cell {
+			a.list[i] = cell.V
+			a.version++
+		}
+		return
+	}
+	if cur, ok := a.values[key]; ok && cur == cell {
+		a.values[key] = cell.V
+		a.version++
+	}
+}
+
+// dropCellSlots releases the slot records of every reference element before
+// the entries are cleared or replaced.
+func (a *Array) dropCellSlots() {
+	if !a.cells {
+		return
+	}
+	if a.isList() {
+		for i, v := range a.list {
+			if cell, ok := v.(*Cell); ok {
+				cell.RemoveSlot(a, int64(i))
+			}
+		}
+		return
+	}
+	for _, k := range a.keys {
+		if cell, ok := a.values[k].(*Cell); ok {
+			cell.RemoveSlot(a, k)
+		}
+	}
 }
 
 // splitValues copies a list of entries into a slice of its own, giving each
@@ -160,6 +218,7 @@ func splitMap(in map[any]any) map[any]any {
 func (a *Array) Reset() {
 	a.version++
 	a.Split()
+	a.dropCellSlots()
 	clear(a.list)
 	a.list = a.list[:0]
 	clear(a.keys)
@@ -221,16 +280,26 @@ func (a *Array) Set(key, val any) {
 		if i, ok := key.(int64); ok && i >= 0 && i <= int64(len(a.list)) {
 			if i == int64(len(a.list)) {
 				a.list = append(a.list, val)
+				if cell, isCell := val.(*Cell); isCell {
+					cell.AddSlot(a, i)
+				}
 				a.nextID = i + 1
 			} else if a.cells {
 				if cell, isCell := a.list[i].(*Cell); isCell {
 					if bound, isBound := val.(*Cell); isBound {
-						a.list[i] = bound
+						if bound != cell {
+							cell.RemoveSlot(a, i)
+							a.list[i] = bound
+							bound.AddSlot(a, i)
+						}
 					} else {
 						cell.Set(val)
 					}
 				} else {
 					a.list[i] = val
+					if cell, isCell := val.(*Cell); isCell {
+						cell.AddSlot(a, i)
+					}
 				}
 			} else {
 				a.list[i] = val
@@ -246,7 +315,11 @@ func (a *Array) Set(key, val any) {
 		if cur, ok := a.values[key]; ok {
 			if cell, isCell := cur.(*Cell); isCell {
 				if bound, isBound := val.(*Cell); isBound {
-					a.values[key] = bound
+					if bound != cell {
+						cell.RemoveSlot(a, key)
+						a.values[key] = bound
+						bound.AddSlot(a, key)
+					}
 				} else {
 					cell.Set(val)
 				}
@@ -256,6 +329,9 @@ func (a *Array) Set(key, val any) {
 	}
 	size := len(a.values)
 	a.values[key] = val
+	if cell, isCell := val.(*Cell); isCell {
+		cell.AddSlot(a, key)
+	}
 	if len(a.values) != size {
 		a.keys = append(a.keys, key)
 	}
@@ -276,6 +352,9 @@ func (a *Array) Append(val any) {
 	}
 	if a.isList() {
 		a.list = append(a.list, val)
+		if cell, isCell := val.(*Cell); isCell {
+			cell.AddSlot(a, int64(len(a.list)-1))
+		}
 		// Assigned without increment, since a list's next index equals its
 		// length by definition. The counter may still hold the sentinel.
 		a.nextID = int64(len(a.list))
@@ -320,7 +399,14 @@ func (a *Array) AppendAll(items []any) {
 		}
 		return
 	}
+	start := len(a.list)
 	a.list = append(a.list, items...)
+	for i, item := range items {
+		if cell, isCell := item.(*Cell); isCell {
+			a.cells = true
+			cell.AddSlot(a, int64(start+i))
+		}
+	}
 	a.nextID = int64(len(a.list))
 }
 
@@ -384,6 +470,13 @@ func (a *Array) ElementCell(key any) *Cell {
 func (a *Array) Delete(key any) {
 	a.version++
 	a.Split()
+	if a.cells {
+		if cur, ok := a.raw(key); ok {
+			if cell, isCell := cur.(*Cell); isCell {
+				cell.RemoveSlot(a, key)
+			}
+		}
+	}
 	if a.isList() {
 		i, ok := key.(int64)
 		if !ok || i < 0 || i >= int64(len(a.list)) {
@@ -542,6 +635,7 @@ func (a *Array) Int64List() ([]int64, bool) {
 // ReplaceInt64List puts vals back as a dense int64 list.
 func (a *Array) ReplaceInt64List(vals []int64) {
 	a.version++
+	a.dropCellSlots()
 	a.keys = nil
 	a.values = nil
 	a.list = make([]any, len(vals))
@@ -560,6 +654,7 @@ func (a *Array) ReplaceInt64List(vals []int64) {
 // Clear removes all entries and returns the array to list mode.
 func (a *Array) Clear() {
 	a.version++
+	a.dropCellSlots()
 	a.list = nil
 	a.keys = nil
 	a.values = nil

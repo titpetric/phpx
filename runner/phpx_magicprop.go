@@ -79,6 +79,42 @@ func (rt *Runtime) helperGetFinal(ref *scopeRef) func(base any, name string) any
 	}
 }
 
+// phpxReadProp reads a property the way php evaluates the left side of a
+// compound assignment: the get hook, a visible stored property, or __get when
+// the property is absent or hidden. A plain assignment stores without reading,
+// so it never calls this.
+func (rt *Runtime) phpxReadProp(obj *model.Object, name string, scope *Scope) (any, error) {
+	if obj.Class == nil {
+		return model.CellValue(obj.Props[name]), nil
+	}
+	if v, handled, err := rt.phpxHookGet(obj, name, scope); handled {
+		return v, err
+	}
+	if v, ok := obj.Prop(rt.phpxSlotKey(obj, name, scope)); ok {
+		hidden, err := rt.phpxPropVerdict(obj, name, scope)
+		if err != nil {
+			if got, handled, merr := rt.phpxMagicGet(obj, name, true, scope); handled {
+				return got, merr
+			}
+			return nil, err
+		}
+		if hidden {
+			if got, handled, merr := rt.phpxMagicGet(obj, name, true, scope); handled {
+				return got, merr
+			}
+			return nil, nil
+		}
+		return v, nil
+	}
+	if got, handled, merr := rt.phpxMagicGet(obj, name, false, scope); handled {
+		return got, merr
+	}
+	if err := rt.phpxUninitializedRead(obj, name, scope); err != nil {
+		return nil, err
+	}
+	return nil, nil
+}
+
 // phpxMagicSet routes a write of a property that is not there through __set.
 func (rt *Runtime) phpxMagicSet(obj *model.Object, name string, val any, scope *Scope) (bool, error) {
 	if obj.Class == nil {

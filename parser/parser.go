@@ -96,7 +96,11 @@ type parser struct {
 	// `class Version`) must not resolve through it.
 	funcImports map[string]string
 	// sawYield is set by a `yield` in the function body being parsed.
-	sawYield  bool
+	sawYield bool
+	// altClosed records whether the alternative-syntax block just parsed
+	// ended with its end keyword; a nested `if (...) : ... endif;` must not
+	// take an enclosing `else` as its own.
+	altClosed bool
 	toks      []token
 	i         int
 	namespace string
@@ -738,11 +742,16 @@ func (p *parser) parseIf() (model.Stmt, error) {
 			return nil, err
 		}
 	}
+	p.altClosed = false
 	then, err := p.parseBlock()
 	if err != nil {
 		return nil, err
 	}
+	closed := p.altClosed
 	node := &model.If{Cond: cond, Then: then}
+	if closed {
+		return node, nil
+	}
 
 	switch {
 	case p.isKw("elseif"):
@@ -763,6 +772,7 @@ func (p *parser) parseIf() (model.Stmt, error) {
 			}
 			node.Else = []model.Stmt{nested}
 		} else {
+			p.altClosed = false
 			els, err := p.parseBlock()
 			if err != nil {
 				return nil, err
