@@ -16,6 +16,7 @@ func phpxCaptureRef(refs map[string]*model.Cell, use model.ClosureUse, scope *Sc
 		refs = map[string]*model.Cell{}
 	}
 	refs[use.Name] = scope.refCell(use.Name)
+	refs[use.Name].RetainNamed()
 	return refs
 }
 
@@ -57,5 +58,12 @@ func (s *Scope) bindRef(name string, cell *model.Cell) {
 	if s.refs == nil {
 		s.refs = map[string]*model.Cell{}
 	}
+	if old, ok := s.refs[name]; ok {
+		if old == cell {
+			return
+		}
+		old.ReleaseNamed()
+	}
 	s.refs[name] = cell
+	cell.RetainNamed()
 }

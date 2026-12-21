@@ -110,6 +110,7 @@ func (rt *Runtime) phpxCellOf(e model.Expr, scope *Scope) (*model.Cell, error) {
 		}
 		cell := &model.Cell{V: bag[name]}
 		bag[name] = cell
+		cell.RetainNamed()
 		return cell, nil
 	}
 	if idx, ok := modelutil.UnwrapParenthesized(e).(*model.Index); ok {

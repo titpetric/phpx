@@ -63,8 +63,19 @@ func (o *Object) SetProp(name string, v any) {
 		o.order = append(o.order, name)
 	}
 	if cell, ok := cur.(*Cell); ok {
+		if bound, isBound := v.(*Cell); isBound {
+			if bound != cell {
+				cell.ReleaseNamed()
+				bound.RetainNamed()
+				o.Props[name] = bound
+			}
+			return
+		}
 		cell.Set(v)
 		return
+	}
+	if bound, isBound := v.(*Cell); isBound {
+		bound.RetainNamed()
 	}
 	if !o.refs && refValue(v) {
 		o.refs = true
@@ -82,8 +93,12 @@ func (o *Object) BindProp(name string, cell *Cell) {
 	if _, exists := o.Props[name]; !exists {
 		o.order = append(o.order, name)
 	}
+	if cur, ok := o.Props[name].(*Cell); ok && cur != cell {
+		cur.ReleaseNamed()
+	}
 	o.refs = true
 	o.Props[name] = cell
+	cell.RetainNamed()
 }
 
 // PropCell answers the cell behind a property, making one around the current
@@ -102,6 +117,7 @@ func (o *Object) PropCell(name string) *Cell {
 	o.version++
 	o.refs = true
 	o.Props[name] = cell
+	cell.RetainNamed()
 	return cell
 }
 
@@ -119,6 +135,9 @@ func (o *Object) DeleteProp(name string) {
 		return
 	}
 	o.version++
+	if cell, ok := o.Props[name].(*Cell); ok {
+		cell.ReleaseNamed()
+	}
 	delete(o.Props, name)
 	for i, have := range o.order {
 		if have == name {

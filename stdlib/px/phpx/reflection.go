@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/titpetric/phpx/model"
+	"github.com/titpetric/phpx/modelutil"
 	"github.com/titpetric/phpx/runner"
 )
 
@@ -40,7 +41,9 @@ func registerPhpxReflection(rt *runner.Runtime) {
 		if !ok {
 			return nil, fmt.Errorf("ReflectionProperty::getValue(): Argument #1 ($object) must be provided for instance properties")
 		}
-		return runner.PhpxGetProp(o, name), nil
+		// getValue() answers the property by value, as php reads a property: a
+		// write to an array it returns leaves the object's own array alone.
+		return modelutil.CopyArrayValue(runner.PhpxGetProp(o, name)), nil
 	})
 	rt.RegisterFunc("__phpx_prop_set", func(obj any, name string, v any) error {
 		o, ok := obj.(*model.Object)
@@ -59,7 +62,11 @@ func registerPhpxReflection(rt *runner.Runtime) {
 		return has
 	})
 	rt.RegisterFunc("__phpx_static_prop", func(class, name string, rest ...any) (any, error) {
-		return rt.PhpxStaticProp(strings.TrimPrefix(class, "\\"), name, rest...)
+		v, err := rt.PhpxStaticProp(strings.TrimPrefix(class, "\\"), name, rest...)
+		if len(rest) != 2 {
+			v = modelutil.CopyArrayValue(v)
+		}
+		return v, err
 	})
 	// constant("Class::NAME") reads a class constant, inherited ones included.
 	if upstream, ok := rt.LookupFunc("constant"); ok {

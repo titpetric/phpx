@@ -15,6 +15,59 @@ type Cell struct {
 	// Mirror, when set, receives each value written through Set: a cell made
 	// around a `static` variable keeps the variable's persistent slot current.
 	Mirror func(any)
+	// named counts the named bindings that still alias the cell: scope
+	// variables, object properties, static bags and captured closure variables.
+	// A cell no longer aliased by a name is an orphan: when one array slot
+	// holds it, php collapses the reference to a value, so a copy of the
+	// array no longer writes through it.
+	named int
+	// slots records the array elements that hold the cell as a reference.
+	slots []cellSlot
+}
+
+// cellSlot names one array element holding a cell.
+type cellSlot struct {
+	arr *Array
+	key any
+}
+
+// RetainNamed records that another named binding aliases the cell.
+func (c *Cell) RetainNamed() { c.named++ }
+
+// ReleaseNamed drops a named alias and collapses the cell when it was the last
+// name and one array slot holds it, as php's reference count does.
+func (c *Cell) ReleaseNamed() {
+	if c.named > 0 {
+		c.named--
+	}
+	c.collapseOrphan()
+}
+
+// AddSlot records that arr key holds the cell as a reference.
+func (c *Cell) AddSlot(arr *Array, key any) {
+	c.slots = append(c.slots, cellSlot{arr: arr, key: key})
+}
+
+// RemoveSlot drops the record of arr key holding the cell.
+func (c *Cell) RemoveSlot(arr *Array, key any) {
+	for i := len(c.slots) - 1; i >= 0; i-- {
+		if c.slots[i].arr == arr && c.slots[i].key == key {
+			c.slots = append(c.slots[:i], c.slots[i+1:]...)
+			return
+		}
+	}
+}
+
+// collapseOrphan replaces the sole array element holding a cell no name aliases
+// with the cell's value. An array-to-array reference still counts two slots and
+// stays a reference, as php keeps it.
+func (c *Cell) collapseOrphan() {
+	if c.named != 0 || len(c.slots) != 1 {
+		return
+	}
+	slot := c.slots[0]
+	c.slots = nil
+	slot.arr.collapseCell(slot.key, c)
 }
 
 // Set writes the value the cell holds.

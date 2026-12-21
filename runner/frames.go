@@ -36,6 +36,7 @@ func (rt *Runtime) popFrameHolding(scope *Scope, extra any) {
 	}
 	popped := rt.frames[len(rt.frames)-1]
 	rt.frames = rt.frames[:len(rt.frames)-1]
+	popped.releaseRefs()
 	popped.phpxFrameID = 0
 	rt.phpxFramePopped(popped)
 	// A statement inside a frame only marks the bookkeeping dirty; the frame's
