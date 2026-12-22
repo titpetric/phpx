@@ -6,7 +6,7 @@ suite and the statements it executes are the measure beside them, and `cover.sh`
 
 ```sh
 mkdir -p /data/apps && cd /data/apps
-for r in relaticle/relaticle andrewdwallo/erpsaas devaslanphp/project-management realodix/urlhub akaunting/akaunting; do
+for r in ozdemirburak/simple-cms andrewdwallo/erpsaas SeptiawanAjiP/dewakoding-project-management realodix/urlhub akaunting/akaunting; do
   git clone --depth 1 https://github.com/$r
 done
 for a in */; do (cd $a && composer install --no-interaction --no-scripts --ignore-platform-reqs); done
