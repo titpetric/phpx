@@ -135,7 +135,12 @@ func registerStreams(rt *runner.Runtime, r filesRoot) {
 		}
 		v, err := io.ReadAll(source)
 		if err != nil {
-			return "", err
+			// php answers the empty string on a failed read and warns; the
+			// error is not fatal. PHPUnit's isolated-process template reads
+			// STDOUT under @ to collect a test's output, where the pipe is
+			// write-only. The fork does not model error-control suppression,
+			// so the failed read stays silent.
+			return "", nil
 		}
 		return string(v), nil
 	})
