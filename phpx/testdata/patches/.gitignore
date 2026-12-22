@@ -1,0 +1,60 @@
+vendor
+/agents
+/phpscript
+!/phpscript/
+/docs/data
+/docs/log
+*.pprof
+*.db
+*.sqlite
+*.test
+*.cov
+/bin
+
+# What the release scripts write: the note of each tag, the binaries built from
+# it and the detached worktree they were built in. The note is published to the
+# release and read back from there, never committed.
+/build
+
+# Coverage profiles written here by the test job. The directory is committed
+# empty so the profile has a path to land in.
+/cover/*
+!/cover/.gitkeep
+
+# A local profile run writes its merged profile and splint report here.
+/coverage/
+
+# The run log atkins keeps beside the pipeline; skills stay tracked.
+.atkins/atkins.db*
+
+# The matrix runner writes a hidden temp script next to each fixture for the
+# php runner, and the filesystem fixture writes into its own area folder.
+tests/fixtures/**/.*.php
+tests/fixtures/**/filesystem_fixture_*.txt
+*.so
+
+# Local agent/editor state, never committed.
+/.claude
+
+/LINT.md
+
+# splint writes its document beside the tree it describes, and a job that
+# fails leaves it behind.
+splint.json
+
+# Benchmark sweeps, compared with benchstat; never committed.
+bench*.txt
+bench*.json
+
+# The documents `atkins gen` writes, which change on every run: the fixture
+# matrix carries a duration per area and the coverage reports carry a percentage
+# per package. Generating them inside the default pipeline dirtied the tree on
+# every invocation, so they travel as release assets instead and
+# `atkins release:docs` attaches them. The .md.tpl templates beside the coverage
+# reports are the source and stay tracked, which *.md does not match.
+/docs/test-fixtures.md
+/docs/coverage/*.md
+
+# phpunit writes its result cache beside the configuration that names
+# it, and the fixtures are the tree content. The cache is not.
+phpx/testdata/phpunit/.phpunit.cache/

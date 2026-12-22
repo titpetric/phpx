@@ -4,9 +4,9 @@ import (
 	iofs "io/fs"
 	"os"
 	stdpath "path"
+	"reflect"
 	"sort"
 	"strings"
-	"syscall"
 
 	"github.com/titpetric/phpx/model"
 	"github.com/titpetric/phpx/runner"
@@ -20,11 +20,6 @@ func registerStat(rt *runner.Runtime, r filesRoot) {
 		info, ok := r.stat(filename)
 		return ok && info.Mode().IsRegular()
 	})
-
-	// stat and lstat answer php's 26-key array for a path; lstat does not
-	// follow a final link.
-	rt.RegisterFunc("stat", func(filename string) any { return phpxStat(os.Stat, r.resolve(filename)) })
-	rt.RegisterFunc("lstat", func(filename string) any { return phpxStat(os.Lstat, r.resolve(filename)) })
 
 	// is_dir reports whether $filename names a directory.
 	rt.RegisterFunc("is_dir", func(filename string) bool {
@@ -72,39 +67,6 @@ func registerStat(rt *runner.Runtime, r filesRoot) {
 		return info.Size()
 	})
 
-	// fileperms returns the mode bits of $filename, or false when nothing is
-	// there. It follows a final link, as php does.
-	rt.RegisterFunc("fileperms", func(filename string) any {
-		info, ok := r.stat(filename)
-		if !ok {
-			return false
-		}
-		if st, ok := info.Sys().(*syscall.Stat_t); ok {
-			return int64(st.Mode)
-		}
-		return int64(info.Mode().Perm())
-	})
-
-	// fileinode returns the inode number of $filename, or false when nothing
-	// is there.
-	rt.RegisterFunc("fileinode", func(filename string) any {
-		info, ok := r.stat(filename)
-		if !ok {
-			return false
-		}
-		if st, ok := info.Sys().(*syscall.Stat_t); ok {
-			return int64(st.Ino)
-		}
-		return false
-	})
-
-	// is_link reports whether $filename names a symlink, which lstat reads
-	// without following it.
-	rt.RegisterFunc("is_link", func(filename string) bool {
-		info, err := os.Lstat(r.resolve(filename))
-		return err == nil && info.Mode()&iofs.ModeSymlink != 0
-	})
-
 	// filetype returns "file", "dir" or "link" for the type $filename names,
 	// or false when nothing is there; it answers "file" for the exotic types
 	// php can name - fifo, block, char, socket - because nothing inside a
@@ -121,6 +83,51 @@ func registerStat(rt *runner.Runtime, r filesRoot) {
 			return "link"
 		}
 		return "file"
+	})
+
+	// fileperms returns the mode bits of $filename, or false when nothing is
+	// there. It follows a final link, as php does.
+	rt.RegisterFunc("fileperms", func(filename string) any {
+		info, ok := r.stat(filename)
+		if !ok {
+			return false
+		}
+		return statValues(info)[2]
+	})
+
+	// fileinode returns the inode number of $filename, or false when nothing
+	// is there.
+	rt.RegisterFunc("fileinode", func(filename string) any {
+		info, ok := r.stat(filename)
+		if !ok {
+			return false
+		}
+		return statValues(info)[1]
+	})
+
+	// is_link reports whether $filename names a symlink, which lstat reads
+	// without following it.
+	rt.RegisterFunc("is_link", func(filename string) bool {
+		info, ok := r.lstat(filename)
+		return ok && info.Mode()&iofs.ModeSymlink != 0
+	})
+
+	// stat returns the Unix stat fields of $filename under numeric and string keys, or false when nothing is there.
+	rt.RegisterFunc("stat", func(filename string) any {
+		info, ok := r.stat(filename)
+		if !ok {
+			return false
+		}
+		return statArray(info)
+	})
+
+	// lstat returns the Unix stat fields of $filename without following a symlink, or false when nothing is there.
+	rt.RegisterFunc("lstat", func(filename string) any {
+		info, ok := r.lstat(filename)
+		if !ok {
+			return false
+		}
+		return statArray(info)
 	})
 
 	// realpath returns $path written from the root, after resolving . and ..,
@@ -176,6 +183,117 @@ func registerStat(rt *runner.Runtime, r filesRoot) {
 	})
 }
 
+func statArray(info iofs.FileInfo) *model.Array {
+	values := statValues(info)
+	names := []string{
+		"dev", "ino", "mode", "nlink", "uid", "gid", "rdev",
+		"size", "atime", "mtime", "ctime", "blksize", "blocks",
+	}
+	out := model.NewArraySize(len(names) * 2)
+	for i, value := range values {
+		out.Set(int64(i), value)
+	}
+	for i, name := range names {
+		out.Set(name, values[i])
+	}
+	return out
+}
+
+func statValues(info iofs.FileInfo) []int64 {
+	mtime := info.ModTime().Unix()
+	values := []int64{
+		0, 0, unixMode(info.Mode()), 1, 0, 0, 0,
+		info.Size(), mtime, mtime, mtime, 0, 0,
+	}
+	sys := reflect.ValueOf(info.Sys())
+	if sys.Kind() == reflect.Pointer {
+		if sys.IsNil() {
+			return values
+		}
+		sys = sys.Elem()
+	}
+	if sys.Kind() != reflect.Struct {
+		return values
+	}
+	set := func(index int, fn func() (int64, bool)) {
+		if value, ok := fn(); ok {
+			values[index] = value
+		}
+	}
+	set(0, func() (int64, bool) { return statInt(sys, "Dev") })
+	set(1, func() (int64, bool) { return statInt(sys, "Ino") })
+	set(2, func() (int64, bool) { return statInt(sys, "Mode") })
+	set(3, func() (int64, bool) { return statInt(sys, "Nlink") })
+	set(4, func() (int64, bool) { return statInt(sys, "Uid") })
+	set(5, func() (int64, bool) { return statInt(sys, "Gid") })
+	set(6, func() (int64, bool) { return statInt(sys, "Rdev") })
+	set(8, func() (int64, bool) { return statTime(sys, "Atim", "Atimespec", "Atime") })
+	set(9, func() (int64, bool) { return statTime(sys, "Mtim", "Mtimespec", "Mtime") })
+	set(10, func() (int64, bool) { return statTime(sys, "Ctim", "Ctimespec", "Ctime") })
+	set(11, func() (int64, bool) { return statInt(sys, "Blksize") })
+	set(12, func() (int64, bool) { return statInt(sys, "Blocks") })
+	return values
+}
+
+func statInt(value reflect.Value, names ...string) (int64, bool) {
+	for _, name := range names {
+		field := value.FieldByName(name)
+		if !field.IsValid() {
+			continue
+		}
+		switch field.Kind() {
+		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+			return field.Int(), true
+		case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+			return int64(field.Uint()), true
+		}
+	}
+	return 0, false
+}
+
+func statTime(value reflect.Value, names ...string) (int64, bool) {
+	for _, name := range names {
+		field := value.FieldByName(name)
+		if !field.IsValid() || field.Kind() != reflect.Struct {
+			continue
+		}
+		if sec, ok := statInt(field, "Sec"); ok {
+			return sec, true
+		}
+	}
+	return 0, false
+}
+
+func unixMode(mode iofs.FileMode) int64 {
+	out := int64(mode.Perm())
+	switch {
+	case mode.IsDir():
+		out |= 0o040000
+	case mode&iofs.ModeSymlink != 0:
+		out |= 0o120000
+	case mode&iofs.ModeNamedPipe != 0:
+		out |= 0o010000
+	case mode&iofs.ModeSocket != 0:
+		out |= 0o140000
+	case mode&iofs.ModeDevice != 0 && mode&iofs.ModeCharDevice != 0:
+		out |= 0o020000
+	case mode&iofs.ModeDevice != 0:
+		out |= 0o060000
+	default:
+		out |= 0o100000
+	}
+	if mode&iofs.ModeSetuid != 0 {
+		out |= 0o004000
+	}
+	if mode&iofs.ModeSetgid != 0 {
+		out |= 0o002000
+	}
+	if mode&iofs.ModeSticky != 0 {
+		out |= 0o001000
+	}
+	return out
+}
+
 func (r filesRoot) stat(p string) (iofs.FileInfo, bool) {
 	if name, ok := r.uploadPath(p); ok {
 		info, err := os.Stat(name)
@@ -185,6 +303,22 @@ func (r filesRoot) stat(p string) (iofs.FileInfo, bool) {
 		return info, true
 	}
 	info, err := os.Stat(r.resolve(p))
+	return info, err == nil
+}
+
+func (r filesRoot) lstat(p string) (iofs.FileInfo, bool) {
+	if name, ok := r.uploadPath(p); ok {
+		info, err := os.Lstat(name)
+		return info, err == nil
+	}
+	if source := r.sourceFS(); source != nil {
+		if name, ok := r.fsPath(p); ok {
+			if info, err := iofs.Lstat(source, strings.TrimPrefix(name, "/")); err == nil {
+				return info, true
+			}
+		}
+	}
+	info, err := os.Lstat(r.resolve(p))
 	return info, err == nil
 }
 
@@ -214,42 +348,4 @@ func entryNames(entries []iofs.DirEntry) []string {
 		names = append(names, entry.Name())
 	}
 	return names
-}
-
-// phpxStat builds the array stat() answers from the host's file information.
-func phpxStat(stat func(string) (os.FileInfo, error), name string) any {
-	info, err := stat(name)
-	if err != nil {
-		return false
-	}
-	var dev, ino, nlink, uid, gid, rdev, atime, ctime, blksize, blocks int64
-	if st, ok := info.Sys().(*syscall.Stat_t); ok {
-		dev, ino, nlink, uid, gid, rdev = int64(st.Dev), int64(st.Ino), int64(st.Nlink), int64(st.Uid), int64(st.Gid), int64(st.Rdev)
-		atime, ctime, blksize, blocks = st.Atim.Sec, st.Ctim.Sec, int64(st.Blksize), int64(st.Blocks)
-	}
-	mode := int64(info.Mode().Perm())
-	switch {
-	case info.Mode()&os.ModeSymlink != 0:
-		mode |= 0o120000
-	case info.IsDir():
-		mode |= 0o040000
-	default:
-		mode |= 0o100000
-	}
-	values := []struct {
-		key string
-		val int64
-	}{
-		{"dev", dev}, {"ino", ino}, {"mode", mode}, {"nlink", nlink}, {"uid", uid}, {"gid", gid}, {"rdev", rdev},
-		{"size", info.Size()}, {"atime", atime}, {"mtime", info.ModTime().Unix()}, {"ctime", ctime},
-		{"blksize", blksize}, {"blocks", blocks},
-	}
-	out := model.NewArray()
-	for _, v := range values {
-		out.Append(v.val)
-	}
-	for _, v := range values {
-		out.Set(v.key, v.val)
-	}
-	return out
 }

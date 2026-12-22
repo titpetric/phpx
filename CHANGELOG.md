@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026-12-22 - upstream 991f5d85
+
+- follow `991f5d85`, 7 commits ahead of the last one
+- `migrations/run.sh` wrote the generated tree again, 9 files dropped
+  (`170` overlay files copied back, including the fork-added tests in upstream
+  directories)
+- upstream added `stat()`/`lstat()` with a reflect-based field reader and a
+  fixture worker that reuses one runtime across folders through
+  `Runtime.RebindRoot`. The fork's `stdlib/ps/stat.go` overlay was rebased onto
+  it (keeping `fileperms()`, `fileinode()`, `is_link()` and the empty-path
+  `is_writable()` guard), as were `internal/flags/flags.go` (+ test),
+  `runner/runtime_registry.go` (+ test), `tests/fixture.go`,
+  `tests/fixture_load.go`, `toolchain/testcmd/run.go` and
+  `docs/allocation-performance.md`.
+- upstream made `--skip-php` the default for `--matrix`. The fork's atkins
+  matrix jobs pass `--skip-php=false` to keep the php column.
+- the reused runtime reset now clears the fork's `set_error_handler()` stack
+  and restores `E_ALL` (`stdlib/px/phpx/errors.go`), so a handler left by one
+  fixture no longer leaks into the next folder.
+- the drop took `tests/flatstack/coverage_parity_test.go`, a fork test that was
+  missing from the overlay. It is captured back into
+  `phpx/testdata/patches/tests/flatstack/coverage_parity_test.go`. The follow
+  also dropped the phpunit result-cache ignore in `.gitignore`, which is
+  restored and kept through `phpx/testdata/patches/.gitignore`.
+- dependencies re-upgraded with `go get -u ./...` and `go mod tidy` after the
+  follow landed upstream's older module set.
+
 ## 2026-12-18 - upstream ef2da152
 
 - follow `ef2da152`, 186 commits ahead of the last one

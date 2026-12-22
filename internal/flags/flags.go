@@ -307,8 +307,15 @@ func (o *Options) Check() error {
 	default:
 		return fmt.Errorf("--cover: unknown mode %q, want %s, %s or %s", o.Cover, coverage.ModeLine, coverage.ModeFunc, coverage.ModeFile)
 	}
-	if _, err := coverage.ParseMode(o.CoverMode); err != nil {
+	mode, err := coverage.ParseMode(o.CoverMode)
+	if err != nil {
 		return fmt.Errorf("--covermode: %w", err)
+	}
+	// A run naming no mode stays empty: command code reads a non-empty CoverMode
+	// as an implicit --cover, and normalizing it here turned coverage on for
+	// every `phpscript test`.
+	if o.CoverMode != "" {
+		o.CoverMode = string(mode)
 	}
 	if o.Cover != "" && o.CoverFile == "" {
 		o.CoverFile = coverage.DefaultCoverFile
