@@ -3,6 +3,7 @@
 package phpx
 
 import (
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -56,12 +57,32 @@ func (x *DOMXPath) Query(expression string, context ...any) *DOMNodeList {
 			start = []*domNode{n}
 		}
 	}
+	order := map[*domNode]int{}
+	index := 0
+	var number func(*domNode)
+	number = func(n *domNode) {
+		order[n] = index
+		index++
+		for _, child := range n.ChildNodes {
+			if c := nodeOf(child); c != nil {
+				number(c)
+			}
+		}
+	}
+	number(doc.root)
 	seen := map[*domNode]bool{}
+	var found []*domNode
 	for _, n := range evalXPath(expression, start, doc.root) {
 		if seen[n] || n.self == nil {
 			continue
 		}
 		seen[n] = true
+		found = append(found, n)
+	}
+	// XPath answers its nodes in document order, however the steps reached
+	// them: a descendant step selects children of each node in turn.
+	sort.SliceStable(found, func(i, j int) bool { return order[found[i]] < order[found[j]] })
+	for _, n := range found {
 		out.items = append(out.items, n.self)
 	}
 	out.Length = int64(len(out.items))
@@ -263,6 +284,12 @@ func predicateHolds(n *domNode, predicate string, position, size int) bool {
 	}
 	if predicate == "last()" {
 		return position == size
+	}
+	// `[@id]` asks whether the attribute is present, even when its value is
+	// empty; `[@id='x']` goes on to the comparison below.
+	if strings.HasPrefix(predicate, "@") && !strings.ContainsAny(predicate[1:], "=<>!()'\"") {
+		_, ok := n.Attrs[strings.TrimSpace(predicate[1:])]
+		return ok
 	}
 	if !strings.ContainsAny(predicate, "=<>!()'\"") {
 		if i, err := strconv.Atoi(predicate); err == nil {
