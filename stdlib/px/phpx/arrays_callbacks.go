@@ -83,8 +83,10 @@ func registerArrayPredicates(rt *runner.Runtime) {
 }
 
 // registerArrayWalk installs array_walk and array_walk_recursive. The callback
-// takes the value by reference: a closure gets a cell, and the value it leaves
-// there is written back to the element.
+// takes the value by reference: a script callback gets a reference argument,
+// and the value it leaves there is written back to the element. The array is
+// walked live, as php walks it: an element appended during the callback is
+// visited, and one removed before the walk reaches it is skipped.
 func registerArrayWalk(rt *runner.Runtime) {
 	var walk func(arr any, cb any, extra []any, recursive bool) error
 	walk = func(arr any, cb any, extra []any, recursive bool) error {
@@ -92,37 +94,72 @@ func registerArrayWalk(rt *runner.Runtime) {
 		if !ok {
 			return &valueError{message: "array_walk(): Argument #2 ($callback) must be a valid callback"}
 		}
-		target, writable := arr.(*model.Array)
-		if writable {
-			// The callback writes into the elements, so an array shared with a
-			// copy splits first: the elements it walks are this array's own
-			// handles and a write does not reach the copy.
-			target.Split()
-		}
-		for _, e := range entriesOf(arr) {
-			if recursive && modelutil.IsCollection(e.val) {
-				if err := walk(e.val, cb, extra, true); err != nil {
-					return err
-				}
-				continue
+		script := rt.PhpxCallbackIsScript(cb)
+		visit := func(target *model.Array, key, val any) error {
+			if recursive && modelutil.IsCollection(val) {
+				return walk(val, cb, extra, true)
 			}
 			var cell *model.Cell
-			first := e.val
-			if runner.PhpxIsClosure(cb) {
-				first = &model.RefArg{Value: e.val, Make: func() *model.Cell {
-					cell = &model.Cell{V: e.val}
+			first := val
+			if script {
+				first = &model.RefArg{Value: val, Make: func() *model.Cell {
+					cell = &model.Cell{V: val}
 					return cell
 				}}
 			}
-			args := append([]any{first, e.key}, extra...)
+			args := append([]any{first, key}, extra...)
 			if _, err := fn(args...); err != nil {
 				return err
 			}
-			if cell != nil && writable {
-				target.Set(e.key, cell.V)
+			if cell != nil && target != nil {
+				target.Set(key, cell.V)
+			}
+			return nil
+		}
+		target, ok := arr.(*model.Array)
+		if !ok {
+			for _, e := range entriesOf(arr) {
+				if err := visit(nil, e.key, e.val); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+		// The callback writes into the elements, so an array shared with a
+		// copy splits first: the elements it walks are this array's own
+		// handles and a write does not reach the copy.
+		target.Split()
+		pos := 0
+		for {
+			keys := target.Keys()
+			if pos >= len(keys) {
+				return nil
+			}
+			key := keys[pos]
+			val, exists := target.Get(key)
+			if !exists {
+				pos++
+				continue
+			}
+			if err := visit(target, key, val); err != nil {
+				return err
+			}
+			next := target.Keys()
+			idx := -1
+			for i, k := range next {
+				if k == key {
+					idx = i
+					break
+				}
+			}
+			if idx >= 0 {
+				pos = idx + 1
+			} else if pos > len(next) {
+				// The current key was removed by the callback: its successor
+				// shifted into pos, so the position stays put.
+				pos = len(next)
 			}
 		}
-		return nil
 	}
 	rt.RegisterFunc("array_walk", func(arr, cb any, extra ...any) (bool, error) {
 		return true, walk(arr, cb, extra, false)

@@ -13,9 +13,6 @@ import (
 // cells of the caller's variables, and answers the arguments as plain values.
 // A *model.RefArg for a parameter taken by value is its value.
 func phpxBindRefArgs(decl *model.FuncDecl, args []any, scope *Scope) []any {
-	if !model.PhpxAnyByRef.Load() {
-		return args
-	}
 	var out []any
 	for i, a := range args {
 		ra, ok := a.(*model.RefArg)
@@ -63,4 +60,40 @@ func (rt *Runtime) phpxInvokeArgs(callee any, args []any) []any {
 		}
 	}
 	return phpxBareArgs(args)
+}
+
+// PhpxCallbackIsScript reports whether v resolves to a script-level callable
+// whose parameters bind through the runtime, which reads a *model.RefArg. A
+// Go binding takes the plain value alone.
+func (rt *Runtime) PhpxCallbackIsScript(v any) bool {
+	switch c := v.(type) {
+	case *Callable:
+		return c.closure != nil || c.fn != nil || c.name != ""
+	case string:
+		name := strings.TrimPrefix(c, "\\")
+		if _, user := rt.userFns[name]; user {
+			return true
+		}
+		if class, _, ok := splitStaticCallable(name); ok {
+			_, found := rt.lookupClass(class)
+			return found
+		}
+		return false
+	case *model.Array:
+		if c.Len() != 2 {
+			return false
+		}
+		target, _ := c.Get(int64(0))
+		if _, ok := target.(*model.Object); ok {
+			return true
+		}
+		if name, ok := target.(string); ok {
+			_, found := rt.lookupClass(name)
+			return found
+		}
+		return false
+	case *model.Object:
+		return c.Class != nil
+	}
+	return false
 }
