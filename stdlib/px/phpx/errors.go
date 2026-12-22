@@ -39,6 +39,13 @@ var phpxErrorNames = map[int64]string{
 func registerPhpxErrorHandlers(rt *runner.Runtime) {
 	var stack []phpxErrorHandler
 	rt.PhpxSetErrorLevel(phpxErrorLevel)
+	// A program starts with php's empty handler stack and E_ALL level. A runtime
+	// reused for the next fixture or request keeps neither the last program's
+	// registrations nor its error_reporting().
+	rt.OnReset(func() {
+		stack = nil
+		rt.PhpxSetErrorLevel(phpxErrorLevel)
+	})
 	rt.RegisterFunc("set_error_handler", func(callback any, levels ...int64) any {
 		mask := int64(32767)
 		if len(levels) > 0 {
