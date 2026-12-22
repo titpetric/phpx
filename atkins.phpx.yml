@@ -249,7 +249,7 @@ tasks:
     env:
       include: .env.testing
     cmds:
-      - ${{root}}/bin/${{name}} test --matrix -v ./tests/...
+      - ${{root}}/bin/${{name}} test --matrix --skip-php=false -v ./tests/...
 
   # The fork's own fixtures, on all three runtimes: a reversal is a claim about
   # php and the php column is the one that settles it.
@@ -287,7 +287,7 @@ tasks:
           if ! find "${dir}" -maxdepth 1 \( -name '*.phpt' -o -name '*_test.php' \) | grep -q .; then
             continue;
           fi;
-          ${{root}}/bin/${{name}} test --matrix -v "./${dir}..." || exit 1;
+          ${{root}}/bin/${{name}} test --matrix --skip-php=false -v "./${dir}..." || exit 1;
         done
 
   # PATH carries bin/ for ./test-shebang alone: the fixture names phpscript in
@@ -375,7 +375,7 @@ tasks:
     env:
       include: .env.testing
     cmds:
-      - ${{root}}/bin/${{name}} test --matrix -v -o docs/test-fixtures.md ./tests/...
+      - ${{root}}/bin/${{name}} test --matrix --skip-php=false -v -o docs/test-fixtures.md ./tests/...
 
   gen:architecture:
     desc: "Generate architectural diagrams of the project"
