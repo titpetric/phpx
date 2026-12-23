@@ -387,8 +387,7 @@ func (rt *Runtime) assignToValue(target model.Expr, val any, scope *Scope) (any,
 	}
 }
 
-// applyAssignOp resolves a compound-assignment operator on the runtime, with
-// php's leading-numeric warning on arithmetic.
+// applyAssignOp resolves a compound-assignment operator with php's arithmetic warning.
 func (rt *Runtime) applyAssignOp(op string, cur, rhs any) (any, error) {
 	switch op {
 	case "+=", "-=", "*=", "/=", "%=", "**=":
