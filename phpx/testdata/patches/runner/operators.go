@@ -134,10 +134,6 @@ func phpArith(op string, a, b any) (any, error) {
 	if v, ok, err := phpxArithFast(op, a, b); ok {
 		return v, err
 	}
-	// phpx: a zero divisor raises as php's does; untagged builds answer 0.
-	if err := phpxDivZero(op, a, b); err != nil {
-		return nil, err
-	}
 	// `+` on two arrays is PHP's union, not addition: every entry of the left
 	// operand, plus the entries of the right whose keys it does not already
 	// have. composer's ClassLoader prepends a loader with it.
@@ -148,6 +144,15 @@ func phpArith(op string, a, b any) (any, error) {
 		if modelutil.IsCollection(a) && modelutil.IsCollection(b) {
 			return unionArrays(modelutil.ToArray(a), modelutil.ToArray(b)), nil
 		}
+	}
+	// phpx: a zero divisor raises as php's does; untagged builds answer 0.
+	// php raises TypeError for an operand it cannot convert before it reads
+	// the divisor, so a refused string is not a division by zero.
+	if err := phpxArithTypeError(op, a, b); err != nil {
+		return nil, err
+	}
+	if err := phpxDivZero(op, a, b); err != nil {
+		return nil, err
 	}
 	// A typed go value keeps its type and wraps at its width, which php has
 	// no arithmetic for. See operators_gowidth.go.
