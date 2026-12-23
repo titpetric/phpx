@@ -211,6 +211,7 @@ func (rt *Runtime) buildEnv(st *evalEnv) {
 	clear(env)
 	st.cenv.WarnIndex = rt.phpxIndexWarn
 	st.cenv.IndexError = rt.phpxIndexError
+	st.cenv.WarnArith = rt.phpxWarnArith
 	ref := st.ref
 	// PHP-semantic helpers (see helpers.go). They close over rt and the scope
 	// reference so that method dispatch and instantiation can re-enter the

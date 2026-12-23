@@ -166,10 +166,14 @@ func phpArith(op string, a, b any) (any, error) {
 	if s, ok := a.(string); ok {
 		if n, ok := phpval.StringNumber(s); ok {
 			a = n
+		} else if n, ok := phpxLeadingNumber(s); ok {
+			a = n
 		}
 	}
 	if s, ok := b.(string); ok {
 		if n, ok := phpval.StringNumber(s); ok {
+			b = n
+		} else if n, ok := phpxLeadingNumber(s); ok {
 			b = n
 		}
 	}

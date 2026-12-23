@@ -29,7 +29,7 @@ func (rt *Runtime) phpxHelperAssign(ref *scopeRef) func(node any, val any) (any,
 			if err != nil {
 				return nil, err
 			}
-			if val, err = applyAssignOp(n.Op, cur, val); err != nil {
+			if val, err = rt.applyAssignOp(n.Op, cur, val); err != nil {
 				return nil, err
 			}
 		}

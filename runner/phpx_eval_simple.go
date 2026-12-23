@@ -53,7 +53,7 @@ func (rt *Runtime) evalSimple(e model.Expr, scope *Scope) (any, bool, error) {
 			return phpNegate(v), true, nil
 		default:
 			// Unary plus is the numeric cast 0 + $x.
-			out, err := phpArith("+", int64(0), v)
+			out, err := rt.phpxArith("+", int64(0), v)
 			return out, true, err
 		}
 	case *model.Binary:
@@ -109,7 +109,7 @@ func (rt *Runtime) evalBinarySimple(n *model.Binary, scope *Scope) (any, bool, e
 		out, err := phpSpaceshipResult(left, right)
 		return out, true, err
 	case "+", "-", "*", "/", "%", "**":
-		out, err := phpArith(n.Op, left, right)
+		out, err := rt.phpxArith(n.Op, left, right)
 		return out, true, err
 	case "&", "|", "^", "<<", ">>":
 		out, err := phpBitwise(n.Op, left, right)

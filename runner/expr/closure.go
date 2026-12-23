@@ -24,6 +24,11 @@ type Env struct {
 	// it nil and the read answers as the upstream engine does.
 	IndexError func(base, index any) error
 
+	// WarnArith reports the leading-numeric warning php raises after an
+	// arithmetic operation succeeds, for an operand such as "2x". A compiler
+	// with no runtime behind it leaves it nil and the operation stays silent.
+	WarnArith func(op string, a, b any)
+
 	// Scratch is the argument arena scratchCall boxes into, growing across
 	// evaluations and reset when the environment goes back to its pool. The
 	// arena is stack-disciplined: a call pushes its arguments, borrows the

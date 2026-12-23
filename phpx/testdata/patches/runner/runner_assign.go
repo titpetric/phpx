@@ -56,7 +56,7 @@ func (rt *Runtime) assignValue(target model.Expr, op string, value model.Expr, s
 		if op != "" && op != "=" && op != "[]=" {
 			cur, _ := scope.Get(tgt.Name)
 			var err error
-			next, err = applyAssignOp(op, cur, rhs)
+			next, err = rt.applyAssignOp(op, cur, rhs)
 			if err != nil {
 				return nil, err
 			}
@@ -85,14 +85,14 @@ func (rt *Runtime) assignValue(target model.Expr, op string, value model.Expr, s
 		// A property a `&` binding named holds its slot, which a write updates
 		// in place so the binding sees it.
 		if cell, ok := bag[name].(*model.Cell); ok {
-			next, err := applyAssignOp(op, cell.V, rhs)
+			next, err := rt.applyAssignOp(op, cell.V, rhs)
 			if err != nil {
 				return nil, err
 			}
 			cell.Set(next)
 			return next, nil
 		}
-		next, err := applyAssignOp(op, bag[name], rhs)
+		next, err := rt.applyAssignOp(op, bag[name], rhs)
 		if err != nil {
 			return nil, err
 		}
@@ -150,7 +150,7 @@ func (rt *Runtime) assignIndex(tgt *model.Index, op string, value model.Expr, sc
 		}
 		var stored any
 		err = assignGoIndex(base, key, func(current any) (any, error) {
-			next, err := applyAssignOp(op, current, rhs)
+			next, err := rt.applyAssignOp(op, current, rhs)
 			stored = next
 			return next, err
 		})
@@ -167,7 +167,7 @@ func (rt *Runtime) assignIndex(tgt *model.Index, op string, value model.Expr, sc
 		// warns when the array does not hold it.
 		rt.phpxIndexWarn(base, k)
 	}
-	next, err := applyAssignOp(op, cur, rhs)
+	next, err := rt.applyAssignOp(op, cur, rhs)
 	if err != nil {
 		return nil, err
 	}
@@ -213,7 +213,7 @@ func (rt *Runtime) assignProp(tgt *model.PropAccess, op string, value model.Expr
 		if err != nil {
 			return nil, err
 		}
-		next, err := applyAssignOp(op, cur, rhs)
+		next, err := rt.applyAssignOp(op, cur, rhs)
 		if err != nil {
 			return nil, err
 		}
@@ -233,7 +233,7 @@ func (rt *Runtime) assignProp(tgt *model.PropAccess, op string, value model.Expr
 	}
 	var stored any
 	err = assignGoField(base, name, func(current any) (any, error) {
-		next, err := applyAssignOp(op, current, rhs)
+		next, err := rt.applyAssignOp(op, current, rhs)
 		stored = next
 		return next, err
 	})
@@ -384,6 +384,17 @@ func (rt *Runtime) assignToValue(target model.Expr, val any, scope *Scope) (any,
 		return val, nil
 	default:
 		return nil, fmt.Errorf("assign: unsupported list() element %T", target)
+	}
+}
+
+// applyAssignOp resolves a compound-assignment operator on the runtime, with
+// php's leading-numeric warning on arithmetic.
+func (rt *Runtime) applyAssignOp(op string, cur, rhs any) (any, error) {
+	switch op {
+	case "+=", "-=", "*=", "/=", "%=", "**=":
+		return rt.phpxArith(strings.TrimSuffix(op, "="), cur, rhs)
+	default:
+		return applyAssignOp(op, cur, rhs)
 	}
 }
 

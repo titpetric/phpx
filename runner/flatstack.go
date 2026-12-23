@@ -142,7 +142,7 @@ func (h flatHost) SetProperty(receiver any, name string, value any, op string) e
 		if err != nil {
 			return err
 		}
-		next, err := applyAssignOp(op, cur, value)
+		next, err := h.runtime.applyAssignOp(op, cur, value)
 		if err != nil {
 			return err
 		}
@@ -160,7 +160,7 @@ func (h flatHost) SetProperty(receiver any, name string, value any, op string) e
 		return nil
 	}
 	return assignGoField(receiver, name, func(current any) (any, error) {
-		return applyAssignOp(op, current, value)
+		return h.runtime.applyAssignOp(op, current, value)
 	})
 }
 
@@ -277,7 +277,7 @@ func (h flatHost) SetIndex(base, key, value any, appendValue bool, op string) er
 			return fmt.Errorf("assign: cannot append to %T; a binding whose result is appended to must return *model.Array", base)
 		}
 		return assignGoIndex(base, key, func(current any) (any, error) {
-			return applyAssignOp(op, current, value)
+			return h.runtime.applyAssignOp(op, current, value)
 		})
 	}
 	if appendValue {
@@ -328,7 +328,7 @@ func (h flatHost) Binary(op string, left, right any) (any, error) {
 	case ".":
 		return helperConcat(left, right), nil
 	case "+", "-", "*", "/", "%", "**":
-		return phpArith(op, left, right)
+		return h.runtime.phpxArith(op, left, right)
 	case "&", "|", "^", "<<", ">>":
 		return phpBitwise(op, left, right)
 	case "instanceof":
@@ -353,7 +353,7 @@ func (h flatHost) Unary(op string, value any) (any, error) {
 	case "!":
 		return !phpTruthy(value), nil
 	case "+":
-		return phpArith("+", int64(0), value)
+		return h.runtime.phpxArith("+", int64(0), value)
 	case "-":
 		return phpNegate(value), nil
 	case "~":

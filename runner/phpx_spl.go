@@ -110,7 +110,7 @@ func (rt *Runtime) phpxArrayAccessSet(target *model.Index, base any, op string, 
 		if err != nil {
 			return true, err
 		}
-		if rhs, err = applyAssignOp(op, cur, rhs); err != nil {
+		if rhs, err = rt.applyAssignOp(op, cur, rhs); err != nil {
 			return true, err
 		}
 	}
@@ -208,7 +208,7 @@ func (rt *Runtime) phpxArrayAccessElementWrite(tgt *model.Index, op string, valu
 		return true, nil, err
 	}
 	rhs = phpxCopyRead(value, rt.phpxOwned(rhs))
-	updated, result, err := phpxAssignInto(element, keys, leaf, op, rhs)
+	updated, result, err := rt.phpxAssignInto(element, keys, leaf, op, rhs)
 	if err != nil {
 		return true, nil, err
 	}
@@ -222,7 +222,7 @@ func (rt *Runtime) phpxArrayAccessElementWrite(tgt *model.Index, op string, valu
 // phpxAssignInto writes rhs at leaf inside element, through the keys between the
 // ArrayAccess index and the leaf. An intermediate array splits before the write,
 // so a copy taken before it keeps the old values, and a missing one is created.
-func phpxAssignInto(element any, keys []any, leaf any, op string, rhs any) (any, any, error) {
+func (rt *Runtime) phpxAssignInto(element any, keys []any, leaf any, op string, rhs any) (any, any, error) {
 	top := element
 	cur := element
 	for _, k := range keys {
@@ -249,7 +249,7 @@ func phpxAssignInto(element any, keys []any, leaf any, op string, rhs any) (any,
 	}
 	k := normalizeKey(leaf)
 	old, _ := arr.Get(k)
-	next, err := applyAssignOp(op, old, rhs)
+	next, err := rt.applyAssignOp(op, old, rhs)
 	if err != nil {
 		return nil, nil, err
 	}

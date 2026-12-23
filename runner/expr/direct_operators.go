@@ -66,7 +66,11 @@ func (dc *directCompiler) compileUnary(n *model.Unary) (closure, error) {
 			if err != nil {
 				return nil, err
 			}
-			return fn("+", int64(0), v)
+			out, err := fn("+", int64(0), v)
+			if err == nil && env.WarnArith != nil {
+				env.WarnArith("+", int64(0), v)
+			}
+			return out, err
 		}, nil
 	case "!":
 		truthy := dc.h.Truthy
@@ -181,7 +185,21 @@ func (dc *directCompiler) compileBinary(n *model.Binary) (closure, error) {
 	case "+", "-", "*", "/", "%", "**":
 		fn := dc.h.Arith
 		op := n.Op
-		return binary2(l, r, func(a, b any) (any, error) { return fn(op, a, b) }), nil
+		return func(env *Env) (any, error) {
+			a, err := l(env)
+			if err != nil {
+				return nil, err
+			}
+			b, err := r(env)
+			if err != nil {
+				return nil, err
+			}
+			out, err := fn(op, a, b)
+			if err == nil && env.WarnArith != nil {
+				env.WarnArith(op, a, b)
+			}
+			return out, err
+		}, nil
 	case "&", "|", "^", "<<", ">>":
 		fn := dc.h.Bitwise
 		op := n.Op

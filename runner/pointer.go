@@ -123,7 +123,7 @@ func (rt *Runtime) assignDeref(tgt *model.Deref, op string, value model.Expr, sc
 	}
 	var stored any
 	err = writePointer(ptr, func(current any) (any, error) {
-		next, err := applyAssignOp(op, current, rhs)
+		next, err := rt.applyAssignOp(op, current, rhs)
 		stored = next
 		return next, err
 	})
