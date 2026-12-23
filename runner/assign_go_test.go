@@ -92,8 +92,12 @@ func TestAssignGo(t *testing.T) {
 			t.Errorf("an out-of-range unset reported %v, want no error", err)
 		}
 		if _, err := runGlobals(t, map[string]any{"scalar": "text"},
-			`<?php unset($scalar[0]);`); err != nil {
-			t.Errorf("an unset on a scalar reported %v, want no error", err)
+			`<?php unset($scalar[0]);`); (err != nil) != rt.PhpxStringOffsetStrict() {
+			if rt.PhpxStringOffsetStrict() {
+				t.Errorf("an unset on a string offset reported %v, want php's Error", err)
+			} else {
+				t.Errorf("an unset on a scalar reported %v, want no error", err)
+			}
 		}
 	})
 

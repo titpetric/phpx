@@ -122,6 +122,12 @@ func TestHelpers(t *testing.T) {
 		} {
 			expr := &model.Index{Base: lit(tc.base), Index: lit(tc.idx)}
 			got, err := r.Eval(expr, scope)
+			if rt.PhpxStringOffsetStrict() && tc.name == "a non-numeric string offset" {
+				if err == nil {
+					t.Errorf("%s: Eval answered %#v, want a TypeError", tc.name, got)
+				}
+				continue
+			}
 			if err != nil {
 				t.Errorf("%s: Eval: %v", tc.name, err)
 				continue

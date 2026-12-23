@@ -210,6 +210,7 @@ func (rt *Runtime) buildEnv(st *evalEnv) {
 	env := st.env
 	clear(env)
 	st.cenv.WarnIndex = rt.phpxIndexWarn
+	st.cenv.IndexError = rt.phpxIndexError
 	ref := st.ref
 	// PHP-semantic helpers (see helpers.go). They close over rt and the scope
 	// reference so that method dispatch and instantiation can re-enter the
@@ -313,7 +314,7 @@ func (rt *Runtime) helperSet(ref *scopeRef) func(name string, val any) (any, err
 }
 
 func (rt *Runtime) evalIncDec(n *model.Unary, scope *Scope) (any, error) {
-	cur, err := rt.readLValue(n.X, scope)
+	cur, err := rt.readLValueOp(n.X, scope, "incdec")
 	if err != nil {
 		return nil, err
 	}

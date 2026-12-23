@@ -201,11 +201,12 @@ func (h flatHost) SetConstant(name string, value any) {
 func (h flatHost) Array(items []model.ArrayItemValue) any { return helperArray(items...) }
 
 func (h flatHost) Index(base, index any) any {
-	return h.IndexRead(base, index, false, false)
+	v, _ := h.IndexRead(base, index, false, false)
+	return v
 }
 
 // IndexRead reads an index, warning on an absent key outside isset() and ??.
-func (h flatHost) IndexRead(base, index any, quiet, silent bool) any {
+func (h flatHost) IndexRead(base, index any, quiet, silent bool) (any, error) {
 	if quiet {
 		h.runtime.phpxQuietEnter(false)
 		defer h.runtime.phpxQuietLeave()
@@ -215,13 +216,18 @@ func (h flatHost) IndexRead(base, index any, quiet, silent bool) any {
 	// and strings and answers nil, false for the object.
 	if obj, ok := base.(*model.Object); ok {
 		if v, handled := h.objectIndex(obj, index); handled {
-			return v
+			return v, nil
 		}
-		return nil
+		return nil, nil
+	}
+	if !silent {
+		if err := h.runtime.phpxIndexError(base, index); err != nil {
+			return nil, err
+		}
 	}
 	v, present := helperIndexOK(base, index)
 	if present {
-		return v
+		return v, nil
 	}
 	if !silent {
 		h.runtime.phpxIndexWarn(base, index)
@@ -230,9 +236,9 @@ func (h flatHost) IndexRead(base, index any, quiet, silent bool) any {
 		// isset() and ?? read a key the container does not hold as null. A
 		// plain read keeps the value the read answers, "" for a byte outside
 		// a string, as php does.
-		return nil
+		return nil, nil
 	}
-	return v
+	return v, nil
 }
 
 func (h flatHost) Truthy(value any) bool { return phpTruthy(value) }
@@ -249,6 +255,9 @@ func (h flatHost) SetEntry(container, key, value any) error {
 
 // UnsetIndex implements unset($a[$k]) for the bytecode engine.
 func (h flatHost) UnsetIndex(container, key any) (any, error) {
+	if err := phpxUnsetStringOffsetError(container); err != nil {
+		return nil, err
+	}
 	array, ok := container.(*model.Array)
 	if !ok {
 		replacement, _ := unsetGoIndex(container, key)

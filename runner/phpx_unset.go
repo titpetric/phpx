@@ -72,6 +72,9 @@ func (rt *Runtime) execUnset(n *model.Unset, scope *Scope) error {
 			if err != nil {
 				return err
 			}
+			if err := phpxUnsetStringOffsetError(base); err != nil {
+				return err
+			}
 			if arr, ok := base.(*model.Array); ok {
 				if old, ok := arr.Get(normalizeKey(key)); ok {
 					rt.phpxNoteDropped(old)

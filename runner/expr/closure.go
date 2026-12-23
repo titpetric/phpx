@@ -19,6 +19,11 @@ type Env struct {
 	// behind it leaves it nil and the read stays silent.
 	WarnIndex func(base, index any)
 
+	// IndexError reports a read php refuses outright, such as a non-numeric
+	// string offset on a string. A compiler with no runtime behind it leaves
+	// it nil and the read answers as the upstream engine does.
+	IndexError func(base, index any) error
+
 	// Scratch is the argument arena scratchCall boxes into, growing across
 	// evaluations and reset when the environment goes back to its pool. The
 	// arena is stack-disciplined: a call pushes its arguments, borrows the

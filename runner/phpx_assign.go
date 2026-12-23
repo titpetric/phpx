@@ -25,7 +25,7 @@ func (rt *Runtime) phpxHelperAssign(ref *scopeRef) func(node any, val any) (any,
 	return func(node any, val any) (any, error) {
 		n := node.(*model.AssignExpr)
 		if n.Op != "=" && n.Op != "" {
-			cur, err := rt.readLValue(n.Target, ref.scope)
+			cur, err := rt.readLValueOp(n.Target, ref.scope, "assign-op")
 			if err != nil {
 				return nil, err
 			}
@@ -33,9 +33,6 @@ func (rt *Runtime) phpxHelperAssign(ref *scopeRef) func(node any, val any) (any,
 				return nil, err
 			}
 		}
-		if err := rt.assignTo(n.Target, val, ref.scope); err != nil {
-			return nil, err
-		}
-		return val, nil
+		return rt.assignToValue(n.Target, val, ref.scope)
 	}
 }

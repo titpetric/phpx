@@ -132,8 +132,8 @@ func (rt *Runtime) assignIndex(tgt *model.Index, op string, value model.Expr, sc
 	rhs = phpxCopyRead(value, rt.phpxOwned(rhs))
 	arr, ok := base.(*model.Array)
 	if !ok {
-		if done, err := rt.phpxStringOffset(tgt, base, op, rhs, scope); done {
-			return rhs, err
+		if stored, done, err := rt.phpxStringOffset(tgt, base, key, op, rhs, scope); done {
+			return stored, err
 		}
 		if done, err := rt.phpxArrayAccessSet(tgt, base, op, rhs, scope); done {
 			return rhs, err
@@ -277,136 +277,90 @@ func assignable(e model.Expr) bool {
 	return false
 }
 
-func (rt *Runtime) readLValue(target model.Expr, scope *Scope) (any, error) {
-	switch tgt := modelutil.UnwrapParenthesized(target).(type) {
-	case *model.Var:
-		v, _ := scope.Get(tgt.Name)
-		return v, nil
-	case *model.PropAccess:
-		base, err := rt.Eval(tgt.Base, scope)
-		if err != nil {
-			return nil, err
-		}
-		name, err := rt.propName(tgt, scope)
-		if err != nil {
-			return nil, err
-		}
-		obj, ok := base.(*model.Object)
-		if !ok {
-			return nil, fmt.Errorf("assign: %q is not an object property", name)
-		}
-		return rt.phpxReadProp(obj, name, scope)
-	case *model.StaticProp:
-		name, err := rt.phpxStaticName(tgt, scope)
-		if err != nil {
-			return nil, err
-		}
-		bag, err := rt.staticStorageFor(tgt.Class, name, scope)
-		if err != nil {
-			return nil, err
-		}
-		if cell, ok := bag[name].(*model.Cell); ok {
-			return cell.V, nil
-		}
-		return bag[name], nil
-	case *model.Index:
-		base, err := rt.Eval(tgt.Base, scope)
-		if err != nil {
-			return nil, err
-		}
-		arr, ok := base.(*model.Array)
-		if !ok {
-			return nil, fmt.Errorf("assign: target is not an array")
-		}
-		if tgt.Index == nil {
-			return nil, fmt.Errorf("assign: [] append target is write-only")
-		}
-		key, err := rt.Eval(tgt.Index, scope)
-		if err != nil {
-			return nil, err
-		}
-		key = normalizeKey(key)
-		v, present := arr.Get(key)
-		if !present {
-			// A compound assignment reads the element first, and php warns
-			// when the array does not hold it.
-			rt.phpxIndexWarn(base, key)
-		}
-		return v, nil
-	default:
-		return nil, fmt.Errorf("assign: unsupported target %T", target)
-	}
-}
-
 // assignTo writes an already-evaluated value into an lvalue under plain `=` semantics.
 func (rt *Runtime) assignTo(target model.Expr, val any, scope *Scope) error {
+	_, err := rt.assignToValue(target, val, scope)
+	return err
+}
+
+// assignToValue writes val into target and answers the value the assignment reads.
+func (rt *Runtime) assignToValue(target model.Expr, val any, scope *Scope) (any, error) {
 	switch tgt := modelutil.UnwrapParenthesized(target).(type) {
 	case *model.Var:
 		rt.setVar(scope, tgt.Name, val)
-		return nil
+		return val, nil
 	case *model.PropAccess:
 		base, err := rt.Eval(tgt.Base, scope)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		name, err := rt.propName(tgt, scope)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if obj, ok := base.(*model.Object); ok {
 			if handled, err := rt.phpxHookSet(obj, name, val, scope); handled {
-				return err
+				return val, err
 			}
 			if handled, err := rt.phpxMagicSet(obj, name, val, scope); handled {
-				return err
+				return val, err
 			}
 			if err := rt.phpxPropAccess(obj, name, scope); err != nil {
-				return err
+				return nil, err
 			}
 			name = rt.phpxSlotKey(obj, name, scope)
 		}
-		return storeProp(base, name, val)
+		if err := storeProp(base, name, val); err != nil {
+			return nil, err
+		}
+		return val, nil
 	case *model.StaticProp:
 		name, err := rt.phpxStaticName(tgt, scope)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		bag, err := rt.staticStorageFor(tgt.Class, name, scope)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if cell, ok := bag[name].(*model.Cell); ok {
 			cell.Set(val)
-			return nil
+			return val, nil
 		}
 		bag[name] = val
-		return nil
+		return val, nil
 	case *model.Index:
 		base, err := rt.container(tgt.Base, scope)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if _, isArr := base.(*model.Array); !isArr {
 			if done, err := rt.phpxArrayAccessSet(tgt, base, "=", val, scope); done {
-				return err
+				return val, err
 			}
+		}
+		if stored, done, err := rt.phpxStringOffsetAssignTo(tgt, base, val, scope); done {
+			return stored, err
 		}
 		if tgt.Index == nil {
 			arr, ok := base.(*model.Array)
 			if !ok {
 				if _, done, err := rt.phpxAppendSlice(tgt, base, val, scope); done {
-					return err
+					return val, err
 				}
-				return fmt.Errorf("assign: cannot append to %T; a binding whose result is appended to must return *model.Array", base)
+				return nil, fmt.Errorf("assign: cannot append to %T; a binding whose result is appended to must return *model.Array", base)
 			}
 			arr.Append(val)
-			return nil
+			return val, nil
 		}
 		key, err := rt.Eval(tgt.Index, scope)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		return storeIndex(base, key, val)
+		if err := storeIndex(base, key, val); err != nil {
+			return nil, err
+		}
+		return val, nil
 	case *model.ListExpr:
 		// A nested pattern, `[[$a, $b], $c] = $rows`, destructures its element.
 		// A value that is no array gives every target null, as php does.
@@ -424,12 +378,12 @@ func (rt *Runtime) assignTo(target model.Expr, val any, scope *Scope) error {
 			// A destructured element is a value of its own, the copy php makes.
 			part = modelutil.CopyArrayValue(part)
 			if err := rt.assignTo(el, part, scope); err != nil {
-				return err
+				return nil, err
 			}
 		}
-		return nil
+		return val, nil
 	default:
-		return fmt.Errorf("assign: unsupported list() element %T", target)
+		return nil, fmt.Errorf("assign: unsupported list() element %T", target)
 	}
 }
 

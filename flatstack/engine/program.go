@@ -423,5 +423,5 @@ type quietPropHost interface {
 
 // indexReadHost reads an index with the compiler's quiet and silent flags.
 type indexReadHost interface {
-	IndexRead(container, index any, quiet, silent bool) any
+	IndexRead(container, index any, quiet, silent bool) (any, error)
 }

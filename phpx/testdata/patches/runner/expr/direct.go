@@ -292,6 +292,11 @@ func (dc *directCompiler) compile(e model.Expr) (closure, error) {
 			}
 			if okFn != nil {
 				v, present := okFn(b, i)
+				if env.IndexError != nil {
+					if err := env.IndexError(b, i); err != nil {
+						return nil, err
+					}
+				}
 				if !present && env.WarnIndex != nil {
 					env.WarnIndex(b, i)
 				}

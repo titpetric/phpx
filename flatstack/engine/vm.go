@@ -656,7 +656,14 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 			// a marks the read's context: 1 is an isset()/empty() argument and
 			// 2 a ?? operand, neither of which warns about a missing key.
 			if reader, ok := host.(indexReadHost); ok {
-				st.stack = append(st.stack, reader.IndexRead(base, index, inst.a == 1, inst.a == 2))
+				value, readErr := reader.IndexRead(base, index, inst.a == 1, inst.a == 2)
+				if readErr != nil {
+					if st.handle(readErr) {
+						continue
+					}
+					return readErr
+				}
+				st.stack = append(st.stack, value)
 			} else {
 				st.stack = append(st.stack, host.Index(base, index))
 			}

@@ -58,6 +58,19 @@ func (rt *Runtime) phpxBindElementRef(tgt *model.Index, cell *model.Cell, scope 
 	}
 	arr, ok := base.(*model.Array)
 	if !ok {
+		if _, isStr := base.(string); isStr {
+			if tgt.Index == nil {
+				return &phpxOffsetError{class: "Error", message: "[] operator not supported for strings"}
+			}
+			key, err := rt.Eval(tgt.Index, scope)
+			if err != nil {
+				return err
+			}
+			if _, err := rt.phpxStringOffsetKey(key); err != nil {
+				return err
+			}
+			return &phpxOffsetError{class: "Error", message: "Cannot create references to/from string offsets"}
+		}
 		// Anything that is not an array takes the value alone, the part of a
 		// reference this runtime keeps for an object or a native collection.
 		return rt.assignTo(tgt, cell.V, scope)
@@ -136,6 +149,19 @@ func (rt *Runtime) phpxElementCell(x *model.Index, scope *Scope) (*model.Cell, e
 	}
 	arr, ok := base.(*model.Array)
 	if !ok {
+		if _, isStr := base.(string); isStr {
+			if x.Index == nil {
+				return nil, &phpxOffsetError{class: "Error", message: "[] operator not supported for strings"}
+			}
+			key, err := rt.Eval(x.Index, scope)
+			if err != nil {
+				return nil, err
+			}
+			if _, err := rt.phpxStringOffsetKey(key); err != nil {
+				return nil, err
+			}
+			return nil, &phpxOffsetError{class: "Error", message: "Cannot create references to/from string offsets"}
+		}
 		return nil, nil
 	}
 	// The cell writes the element back, so an array shared with a copy splits
