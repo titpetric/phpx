@@ -348,6 +348,11 @@ func (h flatHost) Binary(op string, left, right any) (any, error) {
 	}
 }
 
+// SilencePush lowers the error level for an @ expression's operand.
+func (h flatHost) SilencePush() { h.runtime.phpxSilenceEnter() }
+
+func (h flatHost) SilencePop() { h.runtime.phpxSilenceLeave() }
+
 func (h flatHost) Unary(op string, value any) (any, error) {
 	switch op {
 	case "!":

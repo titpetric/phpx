@@ -33,8 +33,12 @@ func TestAssignAsPrefixOperand(t *testing.T) {
 	if assign, ok := neg.X.(*model.AssignExpr); !ok || assign.Op != "=" {
 		t.Errorf("unary operand = %#v, want the assignment", neg.X)
 	}
-	if assign, ok := values[2].(*model.AssignExpr); !ok || assign.Op != "=" {
-		t.Errorf("`@$s = 'b'` = %#v, want the assignment", values[2])
+	suppress, ok := values[2].(*model.Unary)
+	if !ok || suppress.Op != "@" {
+		t.Fatalf("`@$s = 'b'` = %#v", values[2])
+	}
+	if assign, ok := suppress.X.(*model.AssignExpr); !ok || assign.Op != "=" {
+		t.Errorf("suppressed operand = %#v, want the assignment", suppress.X)
 	}
 	clone, ok := values[3].(*model.Call)
 	if !ok || clone.Name != "__phpx_clone" || len(clone.Args) != 1 {

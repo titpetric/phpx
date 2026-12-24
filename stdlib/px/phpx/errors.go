@@ -44,6 +44,7 @@ func registerPhpxErrorHandlers(rt *runner.Runtime) {
 	// registrations nor its error_reporting().
 	rt.OnReset(func() {
 		stack = nil
+		rt.PhpxResetSilence()
 		rt.PhpxSetErrorLevel(phpxErrorLevel)
 	})
 	rt.RegisterFunc("set_error_handler", func(callback any, levels ...int64) any {

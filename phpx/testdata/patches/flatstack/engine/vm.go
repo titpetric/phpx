@@ -35,6 +35,9 @@ type execState struct {
 	deferred   []any
 	pc         int
 
+	// silences counts the @ brackets on the host whose error level is lowered.
+	silences int
+
 	// spareLocals/spareInits hold cleared frame arrays returned by popped
 	// user-function frames. A call loop reuses two slabs and allocates nothing
 	// per call. Safe because nothing outlives the frame that borrowed them.
@@ -88,6 +91,7 @@ func (st *execState) release() {
 	clear(st.deferred[:cap(st.deferred)])
 	st.deferred = st.deferred[:0]
 	st.pc = 0
+	st.silences = 0
 	statePool.Put(st)
 }
 
@@ -172,6 +176,37 @@ func (st *execState) unwindDeferred(mark int) error {
 	return nil
 }
 
+// silenceHost brackets an @ expression by lowering and restoring the host error level.
+type silenceHost interface {
+	SilencePush()
+	SilencePop()
+}
+
+// silencePush lowers the host's error level for an @ expression.
+func (st *execState) silencePush() {
+	if h, ok := st.host.(silenceHost); ok {
+		h.SilencePush()
+	}
+	st.silences++
+}
+
+// silencePop restores the level an enter saved.
+func (st *execState) silencePop() {
+	if st.silences > 0 {
+		st.silences--
+	}
+	if h, ok := st.host.(silenceHost); ok {
+		h.SilencePop()
+	}
+}
+
+// silenceRestore pops every @ bracket an error unwound past, back to depth.
+func (st *execState) silenceRestore(depth int) {
+	for st.silences > depth {
+		st.silencePop()
+	}
+}
+
 func (st *execState) handle(runErr error) bool {
 	if runErr == nil || len(st.handlers) == 0 {
 		return false
@@ -187,6 +222,7 @@ func (st *execState) handle(runErr error) bool {
 	last := len(st.handlers) - 1
 	handler := st.handlers[last]
 	st.handlers = st.handlers[:last]
+	st.silenceRestore(handler.silences)
 	if handler.stackDepth < len(st.stack) {
 		clear(st.stack[handler.stackDepth:])
 		st.stack = st.stack[:handler.stackDepth]
@@ -227,6 +263,7 @@ func (st *execState) handle(runErr error) bool {
 			end:        handler.target - 1,
 			stackDepth: handler.stackDepth,
 			frameDepth: handler.frameDepth,
+			silences:   handler.silences,
 		})
 		st.pc = clause.target
 		return true
@@ -294,6 +331,9 @@ type errorHandler struct {
 	end        int
 	stackDepth int
 	frameDepth int
+	// silences is the @ bracket depth at the try's entry, restored when an
+	// error leaves the operand.
+	silences int
 }
 
 type callFrame struct {
@@ -936,6 +976,10 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 			} else {
 				st.locals[dst], st.initialized[dst] = value, true
 			}
+		case opSilencePush:
+			st.silencePush()
+		case opSilencePop:
+			st.silencePop()
 		case opUnary:
 			value, popErr := st.pop()
 			if popErr != nil {
@@ -1348,6 +1392,7 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 				end:        inst.b,
 				stackDepth: len(st.stack),
 				frameDepth: len(st.callFrames),
+				silences:   st.silences,
 			})
 		case opTryPop:
 			if len(st.handlers) == 0 {

@@ -17,6 +17,13 @@ import (
 // Eval compiles e to a closure chain, binds the referenced variables from
 // scope by slot, and runs it.
 func (rt *Runtime) Eval(e model.Expr, scope *Scope) (any, error) {
+	// `@expr` runs its operand under php's fatal-only error level and restores
+	// the level when the operand ends, an error it raises included.
+	if u, ok := e.(*model.Unary); ok && u.Op == "@" {
+		rt.phpxSilenceEnter()
+		defer rt.phpxSilenceLeave()
+		return rt.Eval(u.X, scope)
+	}
 	// A literal or a lone variable answers without an environment, and so does
 	// an operator over them. See phpx_eval_simple.go.
 	if v, ok, err := rt.evalSimple(e, scope); ok {

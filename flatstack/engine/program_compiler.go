@@ -980,6 +980,14 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 		if node.Op == "++" || node.Op == "--" {
 			return c.incDec(node, path)
 		}
+		if node.Op == "@" {
+			c.emit(instruction{op: opSilencePush})
+			if err := c.expr(node.X, path+".operand"); err != nil {
+				return err
+			}
+			c.emit(instruction{op: opSilencePop})
+			return nil
+		}
 		switch node.Op {
 		case "!", "+", "-", "~":
 		default:

@@ -297,15 +297,20 @@ func (p *parser) parseUnary() (model.Expr, error) {
 		}
 		return p.newUnary(op, x, false), nil
 	}
-	// `@expr` error suppression is a parse-level no-op. `@$s = "b"` assigns
-	// and answers the value, so the assignment folds onto the operand here.
+	// `@expr` suppresses a diagnostic the expression raises as php 8 does:
+	// it lowers error_reporting() to the fatal levels for the duration of the
+	// expression and restores it after. `@$s = "b"` assigns and answers the
+	// value, so the assignment folds onto the operand inside the marker.
 	if p.isOp("@") {
 		p.next()
 		x, err := p.parseUnary()
 		if err != nil {
 			return nil, err
 		}
-		return p.phpxPrefixAssign(x)
+		if x, err = p.phpxPrefixAssign(x); err != nil {
+			return nil, err
+		}
+		return &model.Unary{Op: "@", X: x}, nil
 	}
 	// `&$var` binds by value (the VM has no by-reference values), but the
 	// parser keeps the marker as a Ref node so the formatter prints the source back

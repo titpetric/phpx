@@ -320,6 +320,10 @@ type Runtime struct {
 	// unhandled warning is printed under; see phpx_warning.go.
 	phpxErrorLevel int64
 
+	// phpxSilence holds the error levels saved by the @ expressions in flight;
+	// see phpx_silence.go.
+	phpxSilence []int64
+
 	// phpxErrorOut receives a printed warning; nil is the process error stream.
 	phpxErrorOut io.Writer
 

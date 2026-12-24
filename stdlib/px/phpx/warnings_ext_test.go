@@ -126,3 +126,62 @@ echo "done\n";`)
 		t.Errorf("stderr = %q, want %q", errOut, want)
 	}
 }
+
+// runFlatFile is runFile on the bytecode runtime, so an @ expression is
+// exercised through the compiler's silence brackets.
+func runFlatFile(t *testing.T, src string) (string, string) {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "warn.php"), []byte(src), 0o600); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+	var out, errOut strings.Builder
+	rt, err := runner.NewFlatStack(&out, runner.Options{RootFS: os.DirFS(dir)})
+	if err != nil {
+		t.Fatalf("new flat runtime: %v", err)
+	}
+	rt.PhpxSetErrorWriter(&errOut)
+	stdlib.Register(rt)
+	prog, err := rt.LoadFile("warn.php")
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if err := rt.Run(prog); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	return out.String(), errOut.String()
+}
+
+// TestAtSuppressesUnhandledWarning pins that `@expr` prints no warning for an
+// unhandled diagnostic and restores error_reporting() afterwards, an exception
+// or a nested @ expression included, on both engines. The expected stream is
+// what php 8.4 prints for the same source.
+func TestAtSuppressesUnhandledWarning(t *testing.T) {
+	t.Parallel()
+	src := `<?php
+$a = [];
+echo "A", @$a['k'], "B\n";
+echo @(1 + "2x"), "\n";
+try { @(function () { throw new RuntimeException("boom"); })(); } catch (RuntimeException $e) { echo "caught\n"; }
+echo "C", @((@$a['one']) . (@$a['two'])), "D\n";
+echo "E", $a['after'], "F\n";`
+	wantOut := "AB\n3\ncaught\nCD\nEF\n"
+	for name, run := range map[string]func(*testing.T, string) (string, string){
+		"interpreter": runFile,
+		"flatstack":   runFlatFile,
+	} {
+		out, errOut := run(t, src)
+		if out != wantOut {
+			t.Errorf("%s stdout = %q, want %q", name, out, wantOut)
+		}
+		// The bytecode engine carries no statement spans yet, so its warning
+		// site reads line 0; the suppressed lines must print nothing at all.
+		wantErr := "PHP Warning:  Undefined array key \"after\" in /warn.php on line 7\n"
+		if name == "flatstack" {
+			wantErr = "PHP Warning:  Undefined array key \"after\" in /warn.php on line 0\n"
+		}
+		if errOut != wantErr {
+			t.Errorf("%s stderr = %q, want %q", name, errOut, wantErr)
+		}
+	}
+}

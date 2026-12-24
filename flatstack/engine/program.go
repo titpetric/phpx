@@ -30,6 +30,11 @@ const (
 	opIncDecIndex
 	opBinary
 	opUnary
+	// opSilencePush and opSilencePop bracket an @ expression's operand: the
+	// host lowers error_reporting() on push and restores the saved level on
+	// pop. An error that unwinds out of the operand restores the level too.
+	opSilencePush
+	opSilencePop
 	opTruthy
 	opJump
 	opJumpFalse

@@ -43,7 +43,12 @@ func (dc *directCompiler) compileInterp(n *model.Interp) (closure, error) {
 
 func (dc *directCompiler) compileUnary(n *model.Unary) (closure, error) {
 	switch n.Op {
-	case "!", "~", "-", "+":
+	case "!":
+	case "@":
+		// Error suppression brackets the operand at evaluation time; the
+		// marked sub-expression evaluates through __eval under the lowered level.
+		return dc.markCall(n), nil
+	case "~", "-", "+":
 	case "++", "--":
 		// The value comes from the live scope at evaluation time and not
 		// from the slot snapshot. The target is a general lvalue: the mark
