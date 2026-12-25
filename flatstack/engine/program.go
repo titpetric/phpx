@@ -292,6 +292,14 @@ type Entry struct {
 	Value any
 }
 
+// IndexResult is what SetIndex answers: Replacement is a new base container
+// the host could not update in place (a string offset write), nil otherwise,
+// and Stored is the value the assignment expression reads.
+type IndexResult struct {
+	Replacement any
+	Stored      any
+}
+
 // Host owns PHP value semantics and the Go API bridge. The engine itself owns
 // only compilation, operand/local storage, jumps, and iteration state.
 type Host interface {
@@ -315,7 +323,9 @@ type Host interface {
 	SetConstant(string, any)
 	Array([]model.ArrayItemValue) any
 	Index(any, any) any
-	SetIndex(any, any, any, bool, string) error
+	// SetIndex writes value at index. byRef marks `$base[$key] =& $x`; the
+	// host refuses a reference into a string offset as php does.
+	SetIndex(container, index, value any, appendValue bool, operator string, byRef bool) (IndexResult, error)
 	// SetEntry writes value into container at key when container is a value the
 	// script owns. A collection a binding returned belongs to the host.
 	// SetEntry leaves that collection alone and reports no error, matching the
@@ -429,4 +439,14 @@ type quietPropHost interface {
 // indexReadHost reads an index with the compiler's quiet and silent flags.
 type indexReadHost interface {
 	IndexRead(container, index any, quiet, silent bool) (any, error)
+}
+
+// indexRefHost refuses a reference read from a string offset after its key converts.
+type indexRefHost interface {
+	IndexRef(container, index any) error
+}
+
+// indexIncDecHost refuses a string offset increment after its key converts.
+type indexIncDecHost interface {
+	IndexIncDec(container, index any) error
 }

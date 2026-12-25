@@ -4,11 +4,7 @@ description: >
   past the end with spaces, refuses an empty replacement and a non-numeric or
   array key with php's TypeError or Error, warns on a negative offset before
   the string and on a value longer than one byte, and refuses append, compound
-  assignment, increment and references. The flatstack engine does not write
-  string offsets back to their base, so the fixture skips it. Expected output
-  is php 8.4's.
-runner:
-  flatstack: false
+  assignment, increment and references. Expected output is php 8.4's.
 ---
 <?php
 set_error_handler(function (int $errno, string $message): bool {

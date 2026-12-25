@@ -267,24 +267,35 @@ func (h flatHost) UnsetIndex(container, key any) (any, error) {
 	return nil, nil
 }
 
-func (h flatHost) SetIndex(base, key, value any, appendValue bool, op string) error {
+func (h flatHost) SetIndex(base, key, value any, appendValue bool, op string, byRef bool) (flatvm.IndexResult, error) {
+	if s, ok := base.(string); ok {
+		return h.stringSetIndex(s, key, value, appendValue, op, byRef)
+	}
 	array, ok := base.(*model.Array)
 	if !ok {
 		// Native Go collections are writable where Go itself allows, as in the
 		// interpreter. Only `$a[] =` needs an *Array, since a slice cannot grow
 		// through the interface holding it.
 		if appendValue {
-			return fmt.Errorf("assign: cannot append to %T; a binding whose result is appended to must return *model.Array", base)
+			return flatvm.IndexResult{}, fmt.Errorf("assign: cannot append to %T; a binding whose result is appended to must return *model.Array", base)
 		}
-		return assignGoIndex(base, key, func(current any) (any, error) {
-			return h.runtime.applyAssignOp(op, current, value)
+		stored := value
+		err := assignGoIndex(base, key, func(current any) (any, error) {
+			next, err := h.runtime.applyAssignOp(op, current, value)
+			stored = next
+			return next, err
 		})
+		if err != nil {
+			return flatvm.IndexResult{}, err
+		}
+		return flatvm.IndexResult{Stored: stored}, nil
 	}
 	if appendValue {
 		array.Append(value)
-		return nil
+		return flatvm.IndexResult{Stored: value}, nil
 	}
 	key = normalizeKey(key)
+	stored := value
 	if op != "" && op != "=" {
 		current, present := array.Get(key)
 		if !present {
@@ -296,11 +307,12 @@ func (h flatHost) SetIndex(base, key, value any, appendValue bool, op string) er
 		var err error
 		value, err = h.Binary(binaryOp, current, value)
 		if err != nil {
-			return err
+			return flatvm.IndexResult{}, err
 		}
+		stored = value
 	}
 	array.Set(key, value)
-	return nil
+	return flatvm.IndexResult{Stored: stored}, nil
 }
 
 // MatchCatch selects a catch clause with the interpreter's rules.

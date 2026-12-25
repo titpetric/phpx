@@ -69,6 +69,40 @@ func (c *compiler) ensureContainer(expr model.Expr, path string) error {
 	}
 }
 
+// indexBaseWritable reports whether base names storage a write can be stored back into.
+func (c *compiler) indexBaseWritable(base model.Expr, path string) error {
+	switch node := modelutil.UnwrapParenthesized(base).(type) {
+	case *model.Var:
+		return nil
+	case *model.Index:
+		if node.Index == nil {
+			return unsupported(path, "string offset write through an append base")
+		}
+		return c.indexBaseWritable(node.Base, path)
+	case *model.PropAccess:
+		if node.NameExpr != nil {
+			return unsupported(path, "dynamic property name")
+		}
+		return nil
+	default:
+		return unsupported(path, "string offset write through %T", base)
+	}
+}
+
+// writeBackIndexBase stores the non-nil replacement opSetIndex leaves on the stack.
+func (c *compiler) writeBackIndexBase(base model.Expr, path string) error {
+	c.emit(instruction{op: opDup})
+	jumpStore := c.emit(instruction{op: opJumpNotNil, target: -1})
+	c.emit(instruction{op: opPop})
+	jumpEnd := c.emit(instruction{op: opJump, target: -1})
+	c.program.code[jumpStore].target = len(c.program.code)
+	if err := c.storeTop(base, "string offset", path); err != nil {
+		return err
+	}
+	c.program.code[jumpEnd].target = len(c.program.code)
+	return nil
+}
+
 func (c *compiler) storeTop(target model.Expr, kind, path string) error {
 	switch target := target.(type) {
 	case *model.Var:
@@ -81,6 +115,9 @@ func (c *compiler) storeTop(target model.Expr, kind, path string) error {
 		if target.Index == nil {
 			return unsupported(path, "append %s target", kind)
 		}
+		if err := c.indexBaseWritable(target.Base, path+".base"); err != nil {
+			return err
+		}
 		if err := c.expr(target.Base, path+".base"); err != nil {
 			return err
 		}
@@ -88,6 +125,9 @@ func (c *compiler) storeTop(target model.Expr, kind, path string) error {
 			return err
 		}
 		c.emit(instruction{op: opSetIndex, name: "="})
+		if err := c.writeBackIndexBase(target.Base, path+".base"); err != nil {
+			return err
+		}
 	case *model.PropAccess:
 		if target.NameExpr != nil {
 			return unsupported(path, "dynamic property name")
@@ -113,6 +153,9 @@ func (c *compiler) assignment(target model.Expr, operator string, value model.Ex
 	// names storage runs nothing and takes the value first.
 	switch target := target.(type) {
 	case *model.Index:
+		if err := c.indexBaseWritable(target.Base, path+".target.base"); err != nil {
+			return err
+		}
 		if err := c.ensureContainer(target.Base, path+".target.base"); err != nil {
 			return err
 		}
@@ -125,7 +168,15 @@ func (c *compiler) assignment(target model.Expr, operator string, value model.Ex
 		if err := c.expr(value, path+".value"); err != nil {
 			return err
 		}
-		c.emit(instruction{op: opSetIndex, a: 1, b: boolInt(appendValue), c: boolInt(keep), name: operator})
+		extra := ""
+		if ref, ok := modelutil.UnwrapParenthesized(value).(*model.Ref); ok && (operator == "" || operator == "=") {
+			_ = ref
+			extra = "ref"
+		}
+		c.emit(instruction{op: opSetIndex, a: 1, b: boolInt(appendValue), c: boolInt(keep), name: operator, extra: extra})
+		if err := c.writeBackIndexBase(target.Base, path+".target.base"); err != nil {
+			return err
+		}
 		return nil
 	case *model.PropAccess:
 		if target.NameExpr != nil {
@@ -206,6 +257,9 @@ func (c *compiler) coalesceAssignment(target model.Expr, operator string, co *mo
 }
 
 func (c *compiler) coalesceIndex(target *model.Index, co *model.Coalesce, keep bool, path string) error {
+	if err := c.indexBaseWritable(target.Base, path+".target.base"); err != nil {
+		return err
+	}
 	baseSlot, keySlot := c.indexSlots()
 	if err := c.resolveIndex(target, baseSlot, keySlot, path); err != nil {
 		return err
@@ -222,6 +276,9 @@ func (c *compiler) coalesceIndex(target *model.Index, co *model.Coalesce, keep b
 	c.emit(instruction{op: opLoad, a: baseSlot})
 	c.emit(instruction{op: opLoad, a: keySlot})
 	c.emit(instruction{op: opSetIndex, c: boolInt(true), name: "="})
+	if err := c.writeBackIndexBase(target.Base, path+".target.base"); err != nil {
+		return err
+	}
 	c.program.code[setJump].target = len(c.program.code)
 	if !keep {
 		c.emit(instruction{op: opPop})
@@ -261,6 +318,9 @@ func (c *compiler) assignExprValue(node *model.AssignExpr, path string) error {
 		if target.Index == nil {
 			return unsupported(path, "append target of %q", node.Op)
 		}
+		if err := c.indexBaseWritable(target.Base, path+".target.base"); err != nil {
+			return err
+		}
 		baseSlot, keySlot := c.indexSlots()
 		if err := c.resolveIndex(target, baseSlot, keySlot, path); err != nil {
 			return err
@@ -271,6 +331,9 @@ func (c *compiler) assignExprValue(node *model.AssignExpr, path string) error {
 			return err
 		}
 		c.emit(instruction{op: opSetIndex, a: 1, name: node.Op})
+		if err := c.writeBackIndexBase(target.Base, path+".target.base"); err != nil {
+			return err
+		}
 		c.emit(instruction{op: opLoad, a: baseSlot})
 		c.emit(instruction{op: opLoad, a: keySlot})
 		c.emit(instruction{op: opIndex})

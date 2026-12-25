@@ -694,9 +694,18 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 				return popErr
 			}
 			// a marks the read's context: 1 is an isset()/empty() argument and
-			// 2 a ?? operand, neither of which warns about a missing key.
+			// 2 a ?? operand, neither of which warns about a missing key. Bit 4
+			// marks a reference source, which string offsets refuse.
+			if checker, ok := host.(indexRefHost); ok && inst.a&4 != 0 {
+				if checkErr := checker.IndexRef(base, index); checkErr != nil {
+					if st.handle(checkErr) {
+						continue
+					}
+					return checkErr
+				}
+			}
 			if reader, ok := host.(indexReadHost); ok {
-				value, readErr := reader.IndexRead(base, index, inst.a == 1, inst.a == 2)
+				value, readErr := reader.IndexRead(base, index, inst.a&1 != 0, inst.a&2 != 0)
 				if readErr != nil {
 					if st.handle(readErr) {
 						continue
@@ -737,15 +746,20 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 					return popErr
 				}
 			}
-			if err = host.SetIndex(base, index, value, inst.b != 0, inst.name); err != nil {
+			result, err := host.SetIndex(base, index, value, inst.b != 0, inst.name, inst.extra == "ref")
+			if err != nil {
 				if st.handle(err) {
 					continue
 				}
 				return err
 			}
 			if inst.c != 0 {
-				st.stack = append(st.stack, value)
+				st.stack = append(st.stack, result.Stored)
 			}
+			// A host that cannot update the base in place answers the value to
+			// store back; the compiler consumes this slot whether or not it is
+			// nil, so the stack shape does not depend on the base's type.
+			st.stack = append(st.stack, result.Replacement)
 		case opIncDecLocal:
 			var current any
 			if st.initialized[inst.a] {
@@ -772,12 +786,20 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 			if popErr != nil {
 				return popErr
 			}
+			if checker, ok := host.(indexIncDecHost); ok {
+				if checkErr := checker.IndexIncDec(base, index); checkErr != nil {
+					if st.handle(checkErr) {
+						continue
+					}
+					return checkErr
+				}
+			}
 			current := host.Index(base, index)
 			next := phpval.Increment(current)
 			if inst.name == "--" {
 				next = phpval.Decrement(current)
 			}
-			if err = host.SetIndex(base, index, next, false, "="); err != nil {
+			if _, err = host.SetIndex(base, index, next, false, "=", false); err != nil {
 				if st.handle(err) {
 					continue
 				}
@@ -1492,7 +1514,7 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 			value := host.Index(base, index)
 			if _, ok := value.(*model.Array); !ok && phpEmptyContainer(value) {
 				value = host.Array(nil)
-				if err = host.SetIndex(base, index, value, false, "="); err != nil {
+				if _, err = host.SetIndex(base, index, value, false, "=", false); err != nil {
 					if st.handle(err) {
 						continue
 					}

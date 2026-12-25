@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/phpx/flatstack/engine"
 	"github.com/titpetric/phpx/model"
 )
 
@@ -35,22 +36,22 @@ func (h *assignHost) Index(container, index any) any {
 	return value
 }
 
-func (h *assignHost) SetIndex(container, index, value any, appendValue bool, operator string) error {
+func (h *assignHost) SetIndex(container, index, value any, appendValue bool, operator string, _ bool) (engine.IndexResult, error) {
 	arr, ok := container.(*model.Array)
 	if !ok {
-		return fmt.Errorf("assign host: %T is not an array", container)
+		return engine.IndexResult{}, fmt.Errorf("assign host: %T is not an array", container)
 	}
 	if appendValue {
 		arr.Append(value)
-		return nil
+		return engine.IndexResult{Stored: value}, nil
 	}
 	current, _ := arr.Get(index)
 	updated, err := h.applyAssignment(operator, current, value)
 	if err != nil {
-		return err
+		return engine.IndexResult{}, err
 	}
 	arr.Set(index, updated)
-	return nil
+	return engine.IndexResult{Stored: updated}, nil
 }
 
 func (h *assignHost) Binary(operator string, left, right any) (any, error) {

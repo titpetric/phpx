@@ -940,7 +940,15 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 	case *model.Parenthesized:
 		return c.expr(node.X, path+".expression")
 	case *model.Ref:
-		// `&$var` binds by value; the marker exists for printing and lint.
+		// `&$var` binds by value; the marker exists for printing and lint. An
+		// index source still checks php's refusal of references into string
+		// offsets, after its key converts.
+		if idx, ok := modelutil.UnwrapParenthesized(node.X).(*model.Index); ok {
+			if idx.Index == nil {
+				return unsupported(path, "reference to an append index")
+			}
+			return c.index(idx, 4, path+".expression")
+		}
 		return c.expr(node.X, path+".expression")
 	case *model.Var:
 		if node.Const {

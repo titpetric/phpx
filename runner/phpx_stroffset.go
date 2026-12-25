@@ -5,6 +5,7 @@ package runner
 import (
 	"fmt"
 
+	flatvm "github.com/titpetric/phpx/flatstack/engine"
 	"github.com/titpetric/phpx/internal/phpval"
 	"github.com/titpetric/phpx/model"
 	"github.com/titpetric/phpx/modelutil"
@@ -226,4 +227,63 @@ func phpxUnsetStringOffsetError(base any) error {
 		return nil
 	}
 	return &phpxOffsetError{class: "Error", message: "Cannot unset string offsets"}
+}
+
+// phpxFlatStringOffsetSet writes one string offset for the bytecode engine and
+// answers the rebuilt base and the value the assignment expression reads.
+func (rt *Runtime) phpxFlatStringOffsetSet(s string, key, value any, appendValue bool, op string, byRef bool) (string, any, error) {
+	if appendValue {
+		return s, nil, &phpxOffsetError{class: "Error", message: "[] operator not supported for strings"}
+	}
+	if byRef {
+		if _, err := rt.phpxStringOffsetKey(key); err != nil {
+			return s, nil, err
+		}
+		return s, nil, &phpxOffsetError{class: "Error", message: "Cannot create references to/from string offsets"}
+	}
+	return rt.phpxStringOffsetAssign(s, key, op, value)
+}
+
+// phpxFlatStringOffsetRef refuses a reference read from a string offset.
+func (rt *Runtime) phpxFlatStringOffsetRef(base, key any) error {
+	if _, ok := base.(string); !ok {
+		return nil
+	}
+	if _, err := rt.phpxStringOffsetKey(key); err != nil {
+		return err
+	}
+	return &phpxOffsetError{class: "Error", message: "Cannot create references to/from string offsets"}
+}
+
+// phpxFlatStringOffsetIncDec refuses an increment or decrement of a string offset.
+func (rt *Runtime) phpxFlatStringOffsetIncDec(base, key any) error {
+	if _, ok := base.(string); !ok {
+		return nil
+	}
+	if _, err := rt.phpxStringOffsetKey(key); err != nil {
+		return err
+	}
+	return &phpxOffsetError{class: "Error", message: "Cannot increment/decrement string offsets"}
+}
+
+// IndexRef refuses a reference into a string offset as php does.
+func (h flatHost) IndexRef(base, index any) error {
+	return h.runtime.phpxFlatStringOffsetRef(base, index)
+}
+
+// IndexIncDec refuses an increment on a string offset as php does.
+func (h flatHost) IndexIncDec(base, index any) error {
+	return h.runtime.phpxFlatStringOffsetIncDec(base, index)
+}
+
+// stringSetIndex writes a string offset and answers the rebuilt base to store.
+func (h flatHost) stringSetIndex(s string, key, value any, appendValue bool, op string, byRef bool) (flatvm.IndexResult, error) {
+	next, stored, err := h.runtime.phpxFlatStringOffsetSet(s, key, value, appendValue, op, byRef)
+	if err != nil {
+		return flatvm.IndexResult{}, err
+	}
+	if next == s {
+		return flatvm.IndexResult{Stored: stored}, nil
+	}
+	return flatvm.IndexResult{Replacement: next, Stored: stored}, nil
 }
