@@ -37,3 +37,21 @@ func TestCLIServerNamesTheScript(t *testing.T) {
 		t.Errorf("$_SERVER[REQUEST_TIME_FLOAT] = %T, want a float", m.Read("REQUEST_TIME_FLOAT"))
 	}
 }
+
+// TestCLIServerCarriesEnvironment pins that the process environment joins
+// $_SERVER as php's cli SAPI does, while the SAPI names win over an env of
+// the same spelling.
+func TestCLIServerCarriesEnvironment(t *testing.T) {
+	t.Setenv("PHPX_TEST_SERVER_ENV", "from-env")
+	t.Setenv("PHP_SELF", "from-env")
+	c := NewContext()
+	c.SAPI = "cli"
+	c.PhpxSetCLIServer("bin/app.php")
+
+	if got := c.ServerMap().Read("PHPX_TEST_SERVER_ENV"); got != "from-env" {
+		t.Errorf("$_SERVER[PHPX_TEST_SERVER_ENV] = %v, want from-env", got)
+	}
+	if got := c.Server["PHP_SELF"]; got != "bin/app.php" {
+		t.Errorf("PHP_SELF = %q, want the SAPI script path", got)
+	}
+}
