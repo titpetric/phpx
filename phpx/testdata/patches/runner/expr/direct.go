@@ -90,6 +90,16 @@ func (dc *directCompiler) nameOrExpr(name string, e model.Expr) (closure, error)
 	return dc.compile(e)
 }
 
+func phpxStoredExpr(e model.Expr) bool {
+	switch n := modelutil.UnwrapParenthesized(e).(type) {
+	case *model.Var, *model.PropAccess, *model.StaticProp:
+		return true
+	case *model.Index:
+		return phpxStoredExpr(n.Base)
+	}
+	return false
+}
+
 func (dc *directCompiler) compile(e model.Expr) (closure, error) {
 	if c, ok, err := dc.phpxSpread(e); ok {
 		return c, err
@@ -384,7 +394,11 @@ func (dc *directCompiler) compile(e model.Expr) (closure, error) {
 		if err != nil {
 			return nil, err
 		}
-		return baseCall("__call", append([]closure{base, method}, args...)), nil
+		helper := "__call"
+		if !phpxStoredExpr(n.Base) {
+			helper = "__calltmp"
+		}
+		return baseCall(helper, append([]closure{base, method}, args...)), nil
 
 	case *model.New:
 		class, err := dc.nameOrExpr(n.Class, n.ClassExpr)

@@ -125,6 +125,17 @@ func (state *phpxDtorState) phpxEpochNext() {
 	}
 }
 
+// phpxInstallCallTmp installs the method-call helper that notes a temporary
+// receiver dropped when the call returns, so its destructor runs then.
+func (rt *Runtime) phpxInstallCallTmp(env map[string]any, ref *scopeRef) {
+	call := rt.helperCall(ref)
+	env["__calltmp"] = adapt(func(base any, methodValue any, args ...any) (any, error) {
+		out, err := call(base, methodValue, args...)
+		rt.phpxNoteDropped(base)
+		return out, err
+	})
+}
+
 // phpxNoteDropped notes every tracked instance reachable from a value whose
 // last reference may just have gone away. The flush decides whether it did.
 func (rt *Runtime) phpxNoteDropped(v any) {

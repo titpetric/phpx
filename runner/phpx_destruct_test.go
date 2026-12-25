@@ -49,6 +49,40 @@ func TestPhpxDestructRuns(t *testing.T) {
 	}
 }
 
+// TestPhpxDestructTemporaryReceiver holds that a method call on a temporary
+// receiver destroys it when the call returns, while a receiver in a variable
+// stays alive until the variable goes.
+func TestPhpxDestructTemporaryReceiver(t *testing.T) {
+	t.Parallel()
+	src := `<?php
+class D {
+    public $n;
+    function __construct($n) { $this->n = $n; }
+    function __destruct() { echo " drop ", $this->n; }
+    function touch() { echo " touch ", $this->n; return $this; }
+}
+function make($n) { return new D($n); }
+make("call")->touch();
+$held = new D("held");
+$held->touch();
+unset($held);
+`
+	prog, err := parser.ParseFileOptions("main.php", src, parser.Options{})
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	var out strings.Builder
+	rt := mustNew(t, &out, Options{})
+	rt.UpdateFilename("main.php")
+	if err := rt.Run(prog); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	want := " touch call drop call touch held drop held"
+	if got := out.String(); got != want {
+		t.Fatalf("output = %q, want %q", got, want)
+	}
+}
+
 // TestPhpxDestructReleasesTheOrderingSlot guards the memory the ordering list
 // held: a destroyed instance leaves its slot nil and the live and index maps,
 // so a suite that constructs one per test does not keep the test's graph.

@@ -15,6 +15,10 @@ type phpxDtorState struct {
 	live map[*model.Object]struct{}
 }
 
+func (rt *Runtime) phpxInstallCallTmp(env map[string]any, ref *scopeRef) {
+	env["__calltmp"] = adapt(rt.helperCall(ref))
+}
+
 // phpxTrackInstance answers the untagged build, which tracks no instance.
 func (rt *Runtime) phpxTrackInstance(_ *model.Object) {}
 

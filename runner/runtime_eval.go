@@ -228,6 +228,7 @@ func (rt *Runtime) buildEnv(st *evalEnv) {
 	}
 	env["__var"] = adapt(rt.helperVar(ref))
 	env["__call"] = adapt(rt.helperCall(ref))
+	rt.phpxInstallCallTmp(env, ref)
 	env["__get"] = adapt(rt.helperGet(ref))
 	env["__new"] = adapt(rt.helperNew(ref))
 	env["__classconst"] = adapt(rt.helperClassConst(ref))
