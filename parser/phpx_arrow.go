@@ -2,6 +2,7 @@ package parser
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/titpetric/phpx/model"
 )
@@ -38,14 +39,58 @@ func (p *parser) phpxParseArrow() (*model.Closure, error) {
 		bound[pr.Name] = true
 	}
 	var uses []model.ClosureUse
-	for _, t := range p.toks[start:p.i] {
-		if t.kind == tVar && !bound[t.val] {
-			bound[t.val] = true
-			uses = append(uses, model.ClosureUse{Name: t.val})
+	add := func(name string) {
+		if name == "" || bound[name] {
+			return
 		}
+		bound[name] = true
+		uses = append(uses, model.ClosureUse{Name: name})
+	}
+	for _, t := range p.toks[start:p.i] {
+		p.phpxArrowTokenUses(t, add)
 	}
 	ret := &model.Return{Value: body}
 	return &model.Closure{Params: params, Uses: uses, Body: []model.Stmt{ret}, ReturnType: returnType, ByRef: byRef}, nil
+}
+
+func (p *parser) phpxArrowTokenUses(t token, add func(string)) {
+	switch t.kind {
+	case tVar:
+		add(t.val)
+	case tInterp:
+		parts, _, _, err := scanInterp(t.raw, 1, t.line)
+		if err == nil {
+			p.phpxArrowStringUses(parts, add)
+		}
+	case tInterpHeredoc:
+		parts, _, err := scanInterpBody(t.val, t.line)
+		if err == nil {
+			p.phpxArrowStringUses(parts, add)
+		}
+	}
+}
+
+func (p *parser) phpxArrowStringUses(parts []interpPart, add func(string)) {
+	for _, part := range parts {
+		switch part.Kind {
+		case interpSimple:
+			add(part.Name)
+			if strings.HasPrefix(part.Sub, "$") {
+				add(part.Sub[1:])
+			}
+		case interpCurly:
+			lx := newLexer(part.Inner)
+			lx.inPHP = true
+			toks, err := lx.run()
+			if err != nil {
+				continue
+			}
+			for _, t := range toks {
+				p.phpxArrowTokenUses(t, add)
+			}
+			releaseTokens(toks)
+		}
+	}
 }
 
 // phpxIsArrow reports whether the current `fn` token starts an arrow function.
