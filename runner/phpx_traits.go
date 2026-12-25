@@ -451,7 +451,7 @@ func (rt *Runtime) PhpxTraitExists(name string, autoload bool) bool {
 }
 
 // PhpxClassUses is class_uses(): the traits a class names in its own body, or
-// false for a class that does not exist.
+// the traits a trait names in its own body, or false for a name that is neither.
 func (rt *Runtime) PhpxClassUses(v any, autoload bool) any {
 	var name string
 	switch t := v.(type) {
@@ -465,19 +465,39 @@ func (rt *Runtime) PhpxClassUses(v any, autoload bool) any {
 	default:
 		return false
 	}
-	if ok, _ := rt.ClassExists(name, autoload); !ok {
-		return false
+	if ok, _ := rt.ClassExists(name, autoload); ok {
+		out := model.NewArray()
+		c, found := rt.lookupClass(name)
+		if !found {
+			return out
+		}
+		if cd := phpxDeclOf(c); cd != nil {
+			for _, tn := range cd.Traits {
+				tn = strings.TrimPrefix(tn, "\\")
+				out.Set(tn, tn)
+			}
+		}
+		return out
 	}
-	c, found := rt.lookupClass(name)
-	if !found {
+	td := rt.phpxClassTrait(name, autoload)
+	if td == nil {
 		return false
 	}
 	out := model.NewArray()
-	if cd := phpxDeclOf(c); cd != nil {
-		for _, tn := range cd.Traits {
-			tn = strings.TrimPrefix(tn, "\\")
-			out.Set(tn, tn)
-		}
+	for _, tn := range td.Traits {
+		tn = strings.TrimPrefix(tn, "\\")
+		out.Set(tn, tn)
 	}
 	return out
+}
+
+func (rt *Runtime) phpxClassTrait(name string, autoload bool) *model.TraitDecl {
+	key := strings.ToLower(strings.TrimPrefix(name, "\\"))
+	phpxTraitMu.Lock()
+	td := phpxTraitAll[key]
+	phpxTraitMu.Unlock()
+	if td != nil || !autoload {
+		return td
+	}
+	return rt.phpxFindTrait(name)
 }
