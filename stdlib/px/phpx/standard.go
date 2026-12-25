@@ -193,7 +193,17 @@ func registerPhpxStandard(rt *runner.Runtime) {
 	for name, value := range phpxStandardConstants {
 		rt.SetConst(name, value)
 	}
-	rt.RegisterFunc("getenv", func(name string, _ ...any) any {
+	// getenv answers the script environment with no argument, and one
+	// variable's value or false with a name.
+	rt.RegisterFunc("getenv", func(args ...any) any {
+		if len(args) == 0 || args[0] == nil {
+			env := make(map[string]string, len(rt.Env))
+			for name, value := range rt.Env {
+				env[name] = value
+			}
+			return env
+		}
+		name := phpval.String(args[0])
 		if value, ok := rt.Env[name]; ok {
 			return value
 		}
