@@ -147,6 +147,33 @@ func (rt *Runtime) phpxElementCell(x *model.Index, scope *Scope) (*model.Cell, e
 	if err != nil {
 		return nil, err
 	}
+	if obj, ok := base.(*model.Object); ok {
+		if decl, has := phpxMethod(obj, "offsetGet"); has && x.Index != nil {
+			key, err := rt.Eval(x.Index, scope)
+			if err != nil {
+				return nil, err
+			}
+			value, _, err := rt.PhpxCallMethod(obj, "offsetGet", key)
+			if err != nil {
+				return nil, err
+			}
+			if decl.ByRef {
+				// An internal class answers offsetGet by reference: the bound
+				// variable writes back through offsetSet on every store.
+				return &model.Cell{V: value, Mirror: func(v any) {
+					_, _, _ = rt.PhpxCallMethod(obj, "offsetSet", key, v)
+				}}, nil
+			}
+			// php keeps the variable a value and warns that the element was
+			// not modified.
+			name := "object"
+			if obj.Class != nil && obj.Class.Name != "" {
+				name = obj.Class.Name
+			}
+			rt.PhpxWarning(8, fmt.Sprintf("Indirect modification of overloaded element of %s has no effect", name))
+			return &model.Cell{V: value}, nil
+		}
+	}
 	arr, ok := base.(*model.Array)
 	if !ok {
 		if _, isStr := base.(string); isStr {
