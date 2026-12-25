@@ -6,6 +6,7 @@ import (
 	"encoding/xml"
 	"io"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -32,7 +33,7 @@ func init() {
 func registerPhpxSimpleXML(rt *runner.Runtime) {
 	// The source is a local so the installer holds no package-level table.
 	const source = `<?php
-class SimpleXMLElement implements IteratorAggregate, Countable, ArrayAccess, Stringable {
+class SimpleXMLElement implements Iterator, Countable, ArrayAccess, Stringable {
     public function __construct($data, int $options = 0, bool $dataIsURL = false, string $ns = '', bool $isPrefix = false) {
         if (!phpx_simplexml_init($this, (string) $data, $ns, $dataIsURL)) {
             throw new Exception('simplexml: the document did not parse');
@@ -46,11 +47,18 @@ class SimpleXMLElement implements IteratorAggregate, Countable, ArrayAccess, Str
     public function xpath(string $path) { return phpx_simplexml_xpath($this, $path); }
     public function registerXPathNamespace(string $prefix, string $uri) { phpx_simplexml_register($this, $prefix, $uri); return true; }
     public function getName() { return phpx_simplexml_name($this); }
-    public function asXML($filename = null) { return phpx_simplexml_as_xml($this); }
+    public function asXML($filename = null) { return phpx_simplexml_as_xml($this, $filename); }
+    public function saveXML($filename = null) { return phpx_simplexml_as_xml($this, $filename); }
     public function addChild(string $name, $value = null, $ns = null) { return phpx_simplexml_add_child($this, $name, $value === null ? '' : (string) $value, $ns); }
     public function addAttribute(string $name, $value = null, $ns = null) { phpx_simplexml_add_attribute($this, $name, (string) $value, $ns); }
     public function count(): int { return phpx_simplexml_count($this); }
-    public function getIterator(): Iterator { return new ArrayIterator(phpx_simplexml_list($this)); }
+    public function rewind(): void { phpx_simplexml_iter_rewind($this); }
+    public function valid(): bool { return phpx_simplexml_iter_valid($this); }
+    public function current(): mixed { return phpx_simplexml_iter_current($this); }
+    public function key(): mixed { return phpx_simplexml_iter_key($this); }
+    public function next(): void { phpx_simplexml_iter_next($this); }
+    public function hasChildren(): bool { return phpx_simplexml_iter_has_children($this); }
+    public function getChildren() { return phpx_simplexml_iter_children($this); }
     public function offsetExists($offset): bool { return phpx_simplexml_offset_exists($this, $offset); }
     public function offsetGet($offset): mixed { return phpx_simplexml_offset_get($this, $offset); }
     public function offsetSet($offset, $value): void {}
@@ -67,7 +75,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		if !ok {
 			return false
 		}
-		return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: doc, nodes: []*simpleXMLNode{root}})
+		return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: doc, nodes: []*simpleXMLNode{root}, childIter: true})
 	})
 	// simplexml_load_file parses a document held in a file.
 	rt.RegisterFunc("simplexml_load_file", func(path string, rest ...any) any {
@@ -79,7 +87,40 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		if !ok {
 			return false
 		}
-		return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: doc, nodes: []*simpleXMLNode{root}})
+		return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: doc, nodes: []*simpleXMLNode{root}, childIter: true})
+	})
+	// simplexml_import_dom reads a DOM document or element into SimpleXML.
+	rt.RegisterFunc("simplexml_import_dom", func(value any) (any, error) {
+		if value == nil {
+			return nil, &simpleXMLTypeError{message: "simplexml_import_dom(): Argument #1 ($node) must be of type object, null given"}
+		}
+		var node *simpleXMLNode
+		switch v := value.(type) {
+		case *DOMDocument:
+			if v == nil || v.DocumentElement == nil {
+				rt.PhpxWarning(2, "simplexml_import_dom(): Invalid Nodetype to import")
+				return nil, nil
+			}
+			node = simpleXMLFromDOM(&v.DocumentElement.domNode)
+		case *DOMElement:
+			if v == nil {
+				return nil, nil
+			}
+			node = simpleXMLFromDOM(&v.domNode)
+		case *model.Object:
+			return nil, &simpleXMLTypeError{message: "simplexml_import_dom(): Argument #1 ($node) must be a valid XML node"}
+		default:
+			if kind := simpleXMLArgType(value); kind != "" {
+				return nil, &simpleXMLTypeError{message: "simplexml_import_dom(): Argument #1 ($node) must be of type object, " + kind + " given"}
+			}
+			rt.PhpxWarning(2, "simplexml_import_dom(): Invalid Nodetype to import")
+			return nil, nil
+		}
+		if node == nil {
+			return nil, nil
+		}
+		node.root = true
+		return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: &simpleXMLDoc{}, nodes: []*simpleXMLNode{node}, childIter: true}), nil
 	})
 	// phpx_simplexml_init sets the parsed document on a constructor instance.
 	rt.RegisterFunc("phpx_simplexml_init", func(obj *model.Object, data string, ns string, _ bool) bool {
@@ -87,14 +128,14 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		if !ok {
 			return false
 		}
-		obj.PhpxHost = &simpleXMLSet{doc: doc, nodes: []*simpleXMLNode{root}, nsParam: ns}
+		obj.PhpxHost = &simpleXMLSet{doc: doc, nodes: []*simpleXMLNode{root}, nsParam: ns, childIter: true}
 		return true
 	})
 	// phpx_simplexml_child reads a child element, or an attribute in attribute mode.
 	rt.RegisterFunc("phpx_simplexml_child", func(value any, name string) any {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {
-			return simpleXMLMissingObject(rt, set)
+			return simpleXMLMissingObject(rt, simpleXMLClassOf(value), set)
 		}
 		if set.attrMode {
 			return simpleXMLAttributeValue(set.attrs, name)
@@ -107,9 +148,9 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		if len(nodes) == 0 {
 			// php answers an empty element here: `if ($x->child)` is false,
 			// isset() is false and an attributes() read answers nothing.
-			return simpleXMLMissingObject(rt, set)
+			return simpleXMLMissingObject(rt, simpleXMLClassOf(value), set)
 		}
-		return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: set.doc, nodes: nodes})
+		return phpxSimpleXMLObjectOf(rt, value, &simpleXMLSet{doc: set.doc, nodes: nodes})
 	})
 	// phpx_simplexml_has_child reports whether a child of that name exists.
 	rt.RegisterFunc("phpx_simplexml_has_child", func(value any, name string) bool {
@@ -138,7 +179,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 	rt.RegisterFunc("phpx_simplexml_children", func(value any, ns any) any {
 		set, ok := simpleXMLSetOf(value)
 		if !ok || set.attrMode {
-			return simpleXMLMissingObject(rt, set)
+			return simpleXMLMissingObject(rt, simpleXMLClassOf(value), set)
 		}
 		given := simpleXMLNamespaceArg(set, ns)
 		var nodes []*simpleXMLNode
@@ -157,17 +198,17 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		if view == nil {
 			view = set.nodes
 		}
-		return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: set.doc, nodes: nodes, view: view})
+		return phpxSimpleXMLObjectOf(rt, value, &simpleXMLSet{doc: set.doc, nodes: nodes, view: view})
 	})
 	// phpx_simplexml_attributes lists the attributes in a namespace.
 	rt.RegisterFunc("phpx_simplexml_attributes", func(value any, ns any) any {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {
-			return simpleXMLMissingObject(rt, nil)
+			return simpleXMLMissingObject(rt, simpleXMLClassOf(value), nil)
 		}
 		given := simpleXMLNamespaceArg(set, ns)
 		attrs := simpleXMLAttributeNodes(set.nodes, given)
-		return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: set.doc, attrs: attrs, attrMode: true})
+		return phpxSimpleXMLObjectOf(rt, value, &simpleXMLSet{doc: set.doc, attrs: attrs, attrMode: true})
 	})
 	// phpx_simplexml_offset_get reads an attribute, a child by index or a name.
 	rt.RegisterFunc("phpx_simplexml_offset_get", func(value any, offset any) any {
@@ -182,7 +223,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 			if index < 0 || index >= int64(len(set.nodes)) {
 				return nil
 			}
-			return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: set.doc, nodes: []*simpleXMLNode{set.nodes[index]}})
+			return phpxSimpleXMLObjectOf(rt, value, &simpleXMLSet{doc: set.doc, nodes: []*simpleXMLNode{set.nodes[index]}, childIter: true})
 		}
 		return simpleXMLAttributeValue(simpleXMLFirstAttrs(set.nodes), simpleXMLKeyString(offset))
 	})
@@ -200,8 +241,9 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		}
 		return simpleXMLAttributeIndex(simpleXMLFirstAttrs(set.nodes), simpleXMLKeyString(offset)) >= 0
 	})
-	// phpx_simplexml_count answers php's count: the number of elements in a
-	// set, one for a lone element, and the children of the document element.
+	// phpx_simplexml_count answers php's count: a child-iterating element
+	// counts its children, a named set counts its nodes, and an attribute
+	// set counts its attributes.
 	rt.RegisterFunc("phpx_simplexml_count", func(value any) int64 {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {
@@ -210,31 +252,82 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		if set.attrMode {
 			return int64(len(set.attrs))
 		}
-		if len(set.nodes) != 1 {
-			return int64(len(set.nodes))
+		if len(set.nodes) == 0 {
+			return 0
 		}
-		if set.nodes[0].root {
+		if set.childIter && len(set.nodes) == 1 {
 			return int64(len(set.nodes[0].children))
 		}
-		return 1
+		return int64(len(set.nodes))
 	})
-	// phpx_simplexml_list builds the array foreach walks.
-	rt.RegisterFunc("phpx_simplexml_list", func(value any) *model.Array {
+	// phpx_simplexml_iter_rewind resets the iterator cursor.
+	rt.RegisterFunc("phpx_simplexml_iter_rewind", func(value any) {
+		if set, ok := simpleXMLSetOf(value); ok && set != nil {
+			set.iterPos = 0
+		}
+	})
+	// phpx_simplexml_iter_valid reports whether the cursor holds an item.
+	rt.RegisterFunc("phpx_simplexml_iter_valid", func(value any) bool {
 		set, ok := simpleXMLSetOf(value)
-		if !ok {
-			return model.NewArray()
+		if !ok || set == nil {
+			return false
 		}
-		out := model.NewArraySize(set.Len())
-		if set.attrMode {
-			for _, attr := range set.attrs {
-				out.Append(phpxSimpleXMLObject(rt, &simpleXMLSet{doc: set.doc, attrs: []simpleXMLAttr{attr}, attrMode: true}))
-			}
-			return out
+		return set.iterPos >= 0 && set.iterPos < len(simpleXMLIterItems(set))
+	})
+	// phpx_simplexml_iter_current answers the element or attribute at the cursor.
+	rt.RegisterFunc("phpx_simplexml_iter_current", func(value any) any {
+		set, ok := simpleXMLSetOf(value)
+		if !ok || set == nil {
+			return nil
 		}
-		for _, n := range set.nodes {
-			out.Append(phpxSimpleXMLObject(rt, &simpleXMLSet{doc: set.doc, nodes: []*simpleXMLNode{n}}))
+		items := simpleXMLIterItems(set)
+		if set.iterPos < 0 || set.iterPos >= len(items) {
+			return nil
 		}
-		return out
+		return simpleXMLIterObject(rt, value, set.doc, items[set.iterPos])
+	})
+	// phpx_simplexml_iter_key answers the element or attribute name at the cursor.
+	rt.RegisterFunc("phpx_simplexml_iter_key", func(value any) any {
+		set, ok := simpleXMLSetOf(value)
+		if !ok || set == nil {
+			return nil
+		}
+		items := simpleXMLIterItems(set)
+		if set.iterPos < 0 || set.iterPos >= len(items) {
+			return nil
+		}
+		return items[set.iterPos].key
+	})
+	// phpx_simplexml_iter_next advances the iterator cursor.
+	rt.RegisterFunc("phpx_simplexml_iter_next", func(value any) {
+		if set, ok := simpleXMLSetOf(value); ok && set != nil {
+			set.iterPos++
+		}
+	})
+	// phpx_simplexml_iter_has_children reports whether the current element has children.
+	rt.RegisterFunc("phpx_simplexml_iter_has_children", func(value any) bool {
+		set, ok := simpleXMLSetOf(value)
+		if !ok || set == nil {
+			return false
+		}
+		items := simpleXMLIterItems(set)
+		if set.iterPos < 0 || set.iterPos >= len(items) {
+			return false
+		}
+		it := items[set.iterPos]
+		return !it.isAttr && it.node != nil && len(it.node.children) > 0
+	})
+	// phpx_simplexml_iter_children answers the iterator over the current element.
+	rt.RegisterFunc("phpx_simplexml_iter_children", func(value any) any {
+		set, ok := simpleXMLSetOf(value)
+		if !ok || set == nil {
+			return simpleXMLMissingObject(rt, simpleXMLClassOf(value), nil)
+		}
+		items := simpleXMLIterItems(set)
+		if set.iterPos < 0 || set.iterPos >= len(items) {
+			return simpleXMLMissingObject(rt, simpleXMLClassOf(value), set)
+		}
+		return simpleXMLIterObject(rt, value, set.doc, items[set.iterPos])
 	})
 	// phpx_simplexml_name reads the element or attribute name.
 	rt.RegisterFunc("phpx_simplexml_name", func(value any) string {
@@ -265,39 +358,63 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		set.doc.ns[prefix] = uri
 		return true
 	})
-	// phpx_simplexml_as_xml writes an element or attribute back as XML.
-	rt.RegisterFunc("phpx_simplexml_as_xml", func(value any) any {
+	// phpx_simplexml_as_xml writes an element or attribute back as XML, or to a file.
+	rt.RegisterFunc("phpx_simplexml_as_xml", func(value any, filename any) any {
 		set, ok := simpleXMLSetOf(value)
 		if !ok {
 			return false
 		}
+		var b strings.Builder
 		if set.attrMode {
 			if len(set.attrs) > 0 {
-				return set.attrs[0].value
+				attr := set.attrs[0]
+				b.WriteByte(' ')
+				b.WriteString(attr.name)
+				b.WriteString(`="`)
+				b.WriteString(simpleXMLEscape(attr.value))
+				b.WriteByte('"')
 			}
-			return ""
+		} else {
+			root := false
+			for _, n := range set.nodes {
+				if n.root {
+					root = true
+					b.WriteString("<?xml version=\"1.0\"?>\n")
+				}
+				writeSimpleXMLNode(&b, n)
+			}
+			if root {
+				b.WriteByte('\n')
+			}
 		}
-		var b strings.Builder
-		for _, n := range set.nodes {
-			writeSimpleXMLNode(&b, n)
+		out := b.String()
+		if filename != nil {
+			path := phpval.String(filename)
+			if path == "" {
+				return false
+			}
+			if err := os.WriteFile(path, []byte(out), 0644); err != nil {
+				return false
+			}
+			return true
 		}
-		return b.String()
+		return out
 	})
 	// phpx_simplexml_add_child appends a child element.
 	rt.RegisterFunc("phpx_simplexml_add_child", func(value any, name, text string, ns any) any {
 		set, ok := simpleXMLSetOf(value)
-		if !ok || len(set.nodes) == 0 {
-			return simpleXMLMissingObject(rt, set)
+		if !ok || set == nil || len(set.nodes) == 0 {
+			return simpleXMLMissingObject(rt, simpleXMLClassOf(value), set)
 		}
 		parent := set.nodes[0]
 		node := &simpleXMLNode{name: name, space: parent.space, text: text, parent: parent}
 		parent.children = append(parent.children, node)
-		return phpxSimpleXMLObject(rt, &simpleXMLSet{doc: set.doc, nodes: []*simpleXMLNode{node}})
+		return phpxSimpleXMLObjectOf(rt, value, &simpleXMLSet{doc: set.doc, nodes: []*simpleXMLNode{node}, childIter: true})
 	})
 	// phpx_simplexml_add_attribute appends an attribute.
 	rt.RegisterFunc("phpx_simplexml_add_attribute", func(value any, name, text string, ns any) bool {
 		set, ok := simpleXMLSetOf(value)
-		if !ok || len(set.nodes) == 0 {
+		if !ok || set == nil || len(set.nodes) == 0 {
 			return false
 		}
 		set.nodes[0].attrs = append(set.nodes[0].attrs, simpleXMLAttr{name: name, value: text})
@@ -309,7 +426,7 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 		if !ok {
 			return false
 		}
-		out, ok := simpleXMLXPathAll(rt, set, path)
+		out, ok := simpleXMLXPathAll(rt, value, set, path)
 		if !ok {
 			return false
 		}
@@ -354,6 +471,80 @@ type simpleXMLSet struct {
 	attrs    []simpleXMLAttr
 	attrMode bool
 	nsParam  string
+	// childIter marks an element object that counts and iterates its children
+	// (the document element or an offset access), where a named set counts
+	// and iterates its matched nodes.
+	childIter bool
+	// iterPos is the Iterator cursor over the set's items.
+	iterPos int
+}
+
+// simpleXMLIterItem is one element or attribute the iterator yields.
+type simpleXMLIterItem struct {
+	key    string
+	node   *simpleXMLNode
+	attr   simpleXMLAttr
+	isAttr bool
+}
+
+// simpleXMLIterItems answers what the iterator walks: an attribute set its
+// attributes, a child-iterating element its children, and a named set its
+// matched nodes.
+func simpleXMLIterItems(set *simpleXMLSet) []simpleXMLIterItem {
+	if set == nil {
+		return nil
+	}
+	if set.attrMode {
+		out := make([]simpleXMLIterItem, 0, len(set.attrs))
+		for _, attr := range set.attrs {
+			out = append(out, simpleXMLIterItem{key: attr.name, attr: attr, isAttr: true})
+		}
+		return out
+	}
+	if set.childIter && len(set.nodes) == 1 {
+		children := set.nodes[0].children
+		out := make([]simpleXMLIterItem, 0, len(children))
+		for _, child := range children {
+			out = append(out, simpleXMLIterItem{key: child.name, node: child})
+		}
+		return out
+	}
+	out := make([]simpleXMLIterItem, 0, len(set.nodes))
+	for _, n := range set.nodes {
+		out = append(out, simpleXMLIterItem{key: n.name, node: n})
+	}
+	return out
+}
+
+// simpleXMLIterObject builds the object the iterator yields for one item.
+func simpleXMLIterObject(rt *runner.Runtime, from any, doc *simpleXMLDoc, item simpleXMLIterItem) any {
+	if item.isAttr {
+		return phpxSimpleXMLObjectOf(rt, from, &simpleXMLSet{doc: doc, attrs: []simpleXMLAttr{item.attr}, attrMode: true})
+	}
+	return phpxSimpleXMLObjectOf(rt, from, &simpleXMLSet{doc: doc, nodes: []*simpleXMLNode{item.node}, childIter: true})
+}
+
+// simpleXMLTypeError is the TypeError a bad import_dom argument raises.
+type simpleXMLTypeError struct{ message string }
+
+func (e *simpleXMLTypeError) Error() string          { return e.message }
+func (e *simpleXMLTypeError) ThrowableClass() string { return "TypeError" }
+
+// simpleXMLArgType names a scalar or array value the way php's TypeError does.
+func simpleXMLArgType(value any) string {
+	switch value.(type) {
+	case string:
+		return "string"
+	case int64, int:
+		return "int"
+	case float64:
+		return "float"
+	case bool:
+		return "bool"
+	case *model.Array:
+		return "array"
+	}
+	return ""
 }
 
 // PhpxTruthy makes an empty element false in a condition, as php's is: a set
@@ -457,9 +648,27 @@ func parseSimpleXML(data string) (*simpleXMLNode, *simpleXMLDoc, bool) {
 	return root, doc, true
 }
 
-// phpxSimpleXMLObject builds the script object over a set.
+// phpxSimpleXMLObject builds a SimpleXMLElement object over a set.
 func phpxSimpleXMLObject(rt *runner.Runtime, set *simpleXMLSet) any {
-	value, err := rt.PhpxNewWithoutConstructor("SimpleXMLElement")
+	return phpxSimpleXMLObjectAs(rt, "SimpleXMLElement", set)
+}
+
+// phpxSimpleXMLObjectOf builds an object of the receiver's class over a set.
+func phpxSimpleXMLObjectOf(rt *runner.Runtime, from any, set *simpleXMLSet) any {
+	return phpxSimpleXMLObjectAs(rt, simpleXMLClassOf(from), set)
+}
+
+// simpleXMLClassOf answers the SimpleXML class a value carries.
+func simpleXMLClassOf(value any) string {
+	if obj, ok := value.(*model.Object); ok && obj.Class != nil && obj.Class.Name == "SimpleXMLIterator" {
+		return "SimpleXMLIterator"
+	}
+	return "SimpleXMLElement"
+}
+
+// phpxSimpleXMLObjectAs builds an object of the named class over a set.
+func phpxSimpleXMLObjectAs(rt *runner.Runtime, class string, set *simpleXMLSet) any {
+	value, err := rt.PhpxNewWithoutConstructor(class)
 	if err != nil {
 		return false
 	}
@@ -473,12 +682,58 @@ func phpxSimpleXMLObject(rt *runner.Runtime, set *simpleXMLSet) any {
 
 // simpleXMLMissingObject answers the empty element php answers for a child it
 // does not hold, so a chain reads nothing rather than raising.
-func simpleXMLMissingObject(rt *runner.Runtime, from *simpleXMLSet) any {
+func simpleXMLMissingObject(rt *runner.Runtime, class string, from *simpleXMLSet) any {
 	set := &simpleXMLSet{}
 	if from != nil {
 		set.doc = from.doc
 	}
-	return phpxSimpleXMLObject(rt, set)
+	return phpxSimpleXMLObjectAs(rt, class, set)
+}
+
+// simpleXMLFromDOM converts a DOM element into the SimpleXML tree.
+func simpleXMLFromDOM(n *domNode) *simpleXMLNode {
+	if n == nil || n.NodeType != 1 {
+		return nil
+	}
+	name := n.LocalName
+	if name == "" {
+		name = n.NodeName
+	}
+	out := &simpleXMLNode{name: name}
+	if uri, ok := n.NamespaceURI.(string); ok && uri != "" {
+		out.space = uri
+	}
+	names := n.attrOrder
+	if len(names) == 0 && len(n.Attrs) > 0 {
+		names = make([]string, 0, len(n.Attrs))
+		for name := range n.Attrs {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+	}
+	for _, attrName := range names {
+		value, ok := n.Attrs[attrName]
+		if !ok {
+			continue
+		}
+		out.attrs = append(out.attrs, simpleXMLAttr{name: attrName, value: value})
+	}
+	for _, childValue := range n.ChildNodes {
+		child := nodeOf(childValue)
+		if child == nil {
+			continue
+		}
+		switch child.NodeType {
+		case 1:
+			if converted := simpleXMLFromDOM(child); converted != nil {
+				converted.parent = out
+				out.children = append(out.children, converted)
+			}
+		case 3, 4:
+			out.text += child.NodeValue
+		}
+	}
+	return out
 }
 
 // simpleXMLSetOf reads the set behind a wrapper, and answers false for another value.
@@ -665,54 +920,90 @@ func simpleXMLLookup(set *simpleXMLSet, prefix string) (string, bool) {
 }
 
 // simpleXMLXPathAll evaluates the path from each element of the set and
-// answers the result array. The form the reader uses is a chain of child
-// steps, a descendant step, an attribute step and an attribute predicate.
-func simpleXMLXPathAll(rt *runner.Runtime, set *simpleXMLSet, path string) (*model.Array, bool) {
+// answers the result array. A step walks children or descendants, filters by
+// name and namespace, and applies attribute, text and positional predicates.
+func simpleXMLXPathAll(rt *runner.Runtime, from any, set *simpleXMLSet, path string) (*model.Array, bool) {
 	result := model.NewArray()
 	if set == nil || set.attrMode || len(set.nodes) == 0 {
 		return result, true
 	}
-	steps, descendant, ok := simpleXMLPathSteps(path)
+	steps, ok := simpleXMLPathSteps(path)
 	if !ok {
 		return nil, false
 	}
 	current := set.nodes
-	for i, step := range steps {
+	for _, step := range steps {
+		uri, known := simpleXMLLookup(set, step.prefix)
+		if !known {
+			return nil, false
+		}
 		if step.attr {
 			for _, n := range current {
 				for _, attr := range n.attrs {
-					if attr.name != step.name {
+					if step.name != "*" && attr.name != step.name {
 						continue
 					}
-					uri, known := simpleXMLLookup(set, step.prefix)
-					if !known || attr.space != uri {
+					if step.name != "*" && attr.space != uri {
 						continue
 					}
-					result.Append(phpxSimpleXMLObject(rt, &simpleXMLSet{doc: set.doc, attrs: []simpleXMLAttr{attr}, attrMode: true}))
+					result.Append(phpxSimpleXMLObjectOf(rt, from, &simpleXMLSet{doc: set.doc, attrs: []simpleXMLAttr{attr}, attrMode: true}))
 				}
 			}
 			return result, true
 		}
 		var next []*simpleXMLNode
 		for _, n := range current {
-			candidates := n.children
-			if i == 0 && descendant {
+			var candidates []*simpleXMLNode
+			if step.desc {
 				candidates = simpleXMLDescendants(n, false)
-			} else if i == 0 && !descendant {
+			} else {
 				candidates = n.children
 			}
-			uri, known := simpleXMLLookup(set, step.prefix)
-			if !known {
-				return nil, false
+			if simpleXMLStepPositional(step) {
+				groups := map[*simpleXMLNode][]*simpleXMLNode{}
+				var order []*simpleXMLNode
+				for _, c := range candidates {
+					if !simpleXMLStepNameMatches(c, step, uri) {
+						continue
+					}
+					group := c.parent
+					if !step.desc {
+						group = n
+					}
+					if _, seen := groups[group]; !seen {
+						order = append(order, group)
+					}
+					groups[group] = append(groups[group], c)
+				}
+				for _, group := range order {
+					matched := groups[group]
+					for _, pred := range step.preds {
+						switch pred.kind {
+						case predPosition:
+							if pred.pos >= 1 && pred.pos <= len(matched) {
+								matched = matched[pred.pos-1 : pred.pos]
+							} else {
+								matched = nil
+							}
+						case predLast:
+							if len(matched) > 0 {
+								matched = matched[len(matched)-1:]
+							}
+						}
+					}
+					for _, c := range matched {
+						if simpleXMLPredicatesMatch(c, step.preds) {
+							next = append(next, c)
+						}
+					}
+				}
+				continue
 			}
 			for _, c := range candidates {
-				if c.name != step.name {
+				if !simpleXMLStepNameMatches(c, step, uri) {
 					continue
 				}
-				if c.space != uri {
-					continue
-				}
-				if !simpleXMLPredicateMatches(c, step) {
+				if !simpleXMLPredicatesMatch(c, step.preds) {
 					continue
 				}
 				next = append(next, c)
@@ -724,7 +1015,7 @@ func simpleXMLXPathAll(rt *runner.Runtime, set *simpleXMLSet, path string) (*mod
 		}
 	}
 	for _, n := range current {
-		result.Append(phpxSimpleXMLObject(rt, &simpleXMLSet{doc: set.doc, nodes: []*simpleXMLNode{n}}))
+		result.Append(phpxSimpleXMLObjectOf(rt, from, &simpleXMLSet{doc: set.doc, nodes: []*simpleXMLNode{n}, childIter: true}))
 	}
 	return result, true
 }
@@ -746,71 +1037,60 @@ func simpleXMLDescendants(n *simpleXMLNode, self bool) []*simpleXMLNode {
 	return out
 }
 
+// simpleXMLPredicateKind is what one xpath predicate tests.
+type simpleXMLPredicateKind int
+
+const (
+	predAttrEq simpleXMLPredicateKind = iota + 1
+	predAttrExists
+	predNotAttr
+	predNotAttrEq
+	predPosition
+	predLast
+	predTextEq
+)
+
+// simpleXMLPredicate is one parsed predicate.
+type simpleXMLPredicate struct {
+	kind simpleXMLPredicateKind
+	key  string
+	val  string
+	pos  int
+}
+
 // simpleXMLPathStep is one step of an xpath expression.
 type simpleXMLPathStep struct {
-	prefix  string
-	name    string
-	attr    bool
-	predKey string
-	predVal string
-	hasPred bool
+	prefix string
+	name   string
+	attr   bool
+	desc   bool
+	preds  []simpleXMLPredicate
 }
 
-// simpleXMLPathSteps splits the expression the reader writes into steps.
-func simpleXMLPathSteps(path string) ([]simpleXMLPathStep, bool, bool) {
+// simpleXMLPathSteps splits an expression into steps, keeping whether each
+// step walks children or descendants.
+func simpleXMLPathSteps(path string) ([]simpleXMLPathStep, bool) {
 	path = strings.TrimSpace(path)
-	descendant := false
-	if strings.HasPrefix(path, ".//") || strings.HasPrefix(path, "//") {
-		descendant = true
-		path = strings.TrimPrefix(path, ".")
-		path = strings.TrimPrefix(path, "/")
-	} else if strings.HasPrefix(path, "./") {
-		path = path[2:]
-	} else if strings.HasPrefix(path, "/") {
+	if strings.HasPrefix(path, ".//") {
 		path = path[1:]
 	}
-	if path == "" {
-		return nil, false, false
-	}
 	var steps []simpleXMLPathStep
-	for _, raw := range simpleXMLSplitPath(path) {
-		raw = strings.TrimSpace(raw)
-		if raw == "" || raw == "." {
-			continue
-		}
-		step := simpleXMLPathStep{}
-		if strings.HasPrefix(raw, "@") {
-			step.attr = true
-			raw = raw[1:]
-		}
-		if open := strings.IndexByte(raw, '['); open >= 0 && strings.HasSuffix(raw, "]") {
-			body := raw[open+1 : len(raw)-1]
-			raw = raw[:open]
-			if strings.HasPrefix(body, "@") && strings.Contains(body, "=") {
-				eq := strings.IndexByte(body, '=')
-				step.predKey = simpleXMLAttrLocal(body[1:eq])
-				step.predVal = simpleXMLPredicateValue(body[eq+1:])
-				step.hasPred = true
-			}
-		}
-		if raw == "*" {
-			step.name = "*"
-		} else {
-			step.prefix, step.name = simpleXMLSplitName(raw)
-		}
-		steps = append(steps, step)
-	}
-	if len(steps) == 0 {
-		return nil, false, false
-	}
-	return steps, descendant, true
-}
-
-// simpleXMLSplitPath splits an expression on the steps a predicate does not hold.
-func simpleXMLSplitPath(path string) []string {
-	var out []string
 	depth := 0
 	start := 0
+	desc := false
+	add := func(raw string) bool {
+		raw = strings.TrimSpace(raw)
+		if raw == "" || raw == "." {
+			return true
+		}
+		step, ok := simpleXMLParseStep(raw, desc)
+		if !ok {
+			return false
+		}
+		desc = false
+		steps = append(steps, step)
+		return true
+	}
 	for i := 0; i < len(path); i++ {
 		switch path[i] {
 		case '[':
@@ -820,14 +1100,196 @@ func simpleXMLSplitPath(path string) []string {
 				depth--
 			}
 		case '/':
+			if depth != 0 {
+				continue
+			}
+			if !add(path[start:i]) {
+				return nil, false
+			}
+			if i+1 < len(path) && path[i+1] == '/' {
+				desc = true
+				i++
+			}
+			start = i + 1
+		}
+	}
+	if !add(path[start:]) {
+		return nil, false
+	}
+	if len(steps) == 0 {
+		return nil, false
+	}
+	return steps, true
+}
+
+// simpleXMLParseStep reads a name and its bracket predicates.
+func simpleXMLParseStep(raw string, desc bool) (simpleXMLPathStep, bool) {
+	step := simpleXMLPathStep{desc: desc}
+	if open := strings.IndexByte(raw, '['); open >= 0 {
+		name := raw[:open]
+		rest := strings.TrimSpace(raw[open:])
+		for strings.HasPrefix(rest, "[") {
+			end := simpleXMLCloseBracket(rest)
+			if end < 0 {
+				return step, false
+			}
+			pred, ok := simpleXMLParsePredicate(rest[1:end])
+			if !ok {
+				return step, false
+			}
+			step.preds = append(step.preds, pred)
+			rest = strings.TrimSpace(rest[end+1:])
+		}
+		if rest != "" {
+			return step, false
+		}
+		raw = name
+	}
+	raw = strings.TrimSpace(raw)
+	if strings.HasPrefix(raw, "@") {
+		step.attr = true
+		raw = raw[1:]
+	}
+	if raw == "" {
+		return step, false
+	}
+	if raw == "*" {
+		step.name = "*"
+	} else {
+		step.prefix, step.name = simpleXMLSplitName(raw)
+	}
+	return step, true
+}
+
+// simpleXMLCloseBracket answers the closing bracket of the first predicate.
+func simpleXMLCloseBracket(raw string) int {
+	depth := 0
+	for i := 0; i < len(raw); i++ {
+		switch raw[i] {
+		case '[':
+			depth++
+		case ']':
+			depth--
 			if depth == 0 {
-				out = append(out, path[start:i])
-				start = i + 1
+				return i
 			}
 		}
 	}
-	out = append(out, path[start:])
-	return out
+	return -1
+}
+
+// simpleXMLParsePredicate reads one predicate body.
+func simpleXMLParsePredicate(body string) (simpleXMLPredicate, bool) {
+	body = strings.TrimSpace(body)
+	if strings.HasPrefix(body, "not(") && strings.HasSuffix(body, ")") {
+		inner := strings.TrimSpace(body[4 : len(body)-1])
+		if strings.HasPrefix(inner, "@") {
+			rest := strings.TrimSpace(inner[1:])
+			if eq := strings.IndexByte(rest, '='); eq >= 0 {
+				return simpleXMLPredicate{kind: predNotAttrEq, key: simpleXMLAttrLocal(strings.TrimSpace(rest[:eq])), val: simpleXMLPredicateValue(rest[eq+1:])}, true
+			}
+			return simpleXMLPredicate{kind: predNotAttr, key: simpleXMLAttrLocal(rest)}, true
+		}
+		return simpleXMLPredicate{}, false
+	}
+	if strings.HasPrefix(body, "@") {
+		rest := strings.TrimSpace(body[1:])
+		if eq := strings.IndexByte(rest, '='); eq >= 0 {
+			return simpleXMLPredicate{kind: predAttrEq, key: simpleXMLAttrLocal(strings.TrimSpace(rest[:eq])), val: simpleXMLPredicateValue(rest[eq+1:])}, true
+		}
+		return simpleXMLPredicate{kind: predAttrExists, key: simpleXMLAttrLocal(rest)}, true
+	}
+	if body == "last()" {
+		return simpleXMLPredicate{kind: predLast}, true
+	}
+	if strings.HasPrefix(body, "position()") {
+		rest := strings.TrimSpace(strings.TrimPrefix(body, "position()"))
+		rest = strings.TrimPrefix(rest, "=")
+		if n, err := strconv.Atoi(strings.TrimSpace(rest)); err == nil {
+			return simpleXMLPredicate{kind: predPosition, pos: n}, true
+		}
+		return simpleXMLPredicate{}, false
+	}
+	if n, err := strconv.Atoi(body); err == nil {
+		return simpleXMLPredicate{kind: predPosition, pos: n}, true
+	}
+	if strings.HasPrefix(body, "text()") {
+		rest := strings.TrimSpace(strings.TrimPrefix(body, "text()"))
+		rest = strings.TrimPrefix(rest, "=")
+		return simpleXMLPredicate{kind: predTextEq, val: simpleXMLPredicateValue(rest)}, true
+	}
+	if strings.HasPrefix(body, ".") {
+		if eq := strings.IndexByte(body, '='); eq >= 0 {
+			return simpleXMLPredicate{kind: predTextEq, val: simpleXMLPredicateValue(body[eq+1:])}, true
+		}
+	}
+	return simpleXMLPredicate{}, false
+}
+
+// simpleXMLStepPositional reports whether a step carries a positional predicate.
+func simpleXMLStepPositional(step simpleXMLPathStep) bool {
+	for _, pred := range step.preds {
+		if pred.kind == predPosition || pred.kind == predLast {
+			return true
+		}
+	}
+	return false
+}
+
+// simpleXMLStepNameMatches answers whether a node matches a step's name.
+func simpleXMLStepNameMatches(n *simpleXMLNode, step simpleXMLPathStep, uri string) bool {
+	if step.name == "*" {
+		if step.prefix == "" {
+			return n.space == ""
+		}
+		return n.space == uri
+	}
+	return n.name == step.name && n.space == uri
+}
+
+// simpleXMLPredicatesMatch answers every non-positional predicate of a step.
+func simpleXMLPredicatesMatch(n *simpleXMLNode, preds []simpleXMLPredicate) bool {
+	for _, pred := range preds {
+		if pred.kind == predPosition || pred.kind == predLast {
+			continue
+		}
+		if !simpleXMLPredicateMatches(n, pred) {
+			return false
+		}
+	}
+	return true
+}
+
+// simpleXMLPredicateMatches answers one predicate against an element.
+func simpleXMLPredicateMatches(n *simpleXMLNode, pred simpleXMLPredicate) bool {
+	switch pred.kind {
+	case predAttrEq:
+		value, ok := simpleXMLNodeAttr(n, pred.key)
+		return ok && value == pred.val
+	case predAttrExists:
+		_, ok := simpleXMLNodeAttr(n, pred.key)
+		return ok
+	case predNotAttr:
+		_, ok := simpleXMLNodeAttr(n, pred.key)
+		return !ok
+	case predNotAttrEq:
+		value, ok := simpleXMLNodeAttr(n, pred.key)
+		return !ok || value != pred.val
+	case predTextEq:
+		return n.text == pred.val
+	}
+	return true
+}
+
+// simpleXMLNodeAttr answers an element attribute by local name.
+func simpleXMLNodeAttr(n *simpleXMLNode, name string) (string, bool) {
+	name = simpleXMLAttrLocal(name)
+	for _, attr := range n.attrs {
+		if attr.name == name {
+			return attr.value, true
+		}
+	}
+	return "", false
 }
 
 // simpleXMLSplitName splits a prefix:name step.
@@ -851,17 +1313,4 @@ func simpleXMLPredicateValue(raw string) string {
 		return raw[1 : len(raw)-1]
 	}
 	return raw
-}
-
-// simpleXMLPredicateMatches answers whether the step's attribute predicate holds.
-func simpleXMLPredicateMatches(n *simpleXMLNode, step simpleXMLPathStep) bool {
-	if !step.hasPred {
-		return true
-	}
-	for _, attr := range n.attrs {
-		if attr.name == step.predKey && attr.value == step.predVal {
-			return true
-		}
-	}
-	return false
 }
