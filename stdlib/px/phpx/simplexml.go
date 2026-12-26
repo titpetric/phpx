@@ -369,9 +369,9 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 			if len(set.attrs) > 0 {
 				attr := set.attrs[0]
 				b.WriteByte(' ')
-				b.WriteString(attr.name)
+				writeSimpleXMLQName(&b, attr.prefix, attr.name)
 				b.WriteString(`="`)
-				b.WriteString(simpleXMLEscape(attr.value))
+				b.WriteString(simpleXMLEscapeAttr(attr.value))
 				b.WriteByte('"')
 			}
 		} else {
@@ -407,8 +407,12 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 			return simpleXMLMissingObject(rt, simpleXMLClassOf(value), set)
 		}
 		parent := set.nodes[0]
-		node := &simpleXMLNode{name: name, space: parent.space, text: text, parent: parent}
+		node := &simpleXMLNode{name: name, space: parent.space, parent: parent}
+		if text != "" {
+			appendSimpleXMLText(node, text)
+		}
 		parent.children = append(parent.children, node)
+		parent.content = append(parent.content, simpleXMLContent{kind: simpleXMLContentChild, node: node})
 		return phpxSimpleXMLObjectOf(rt, value, &simpleXMLSet{doc: set.doc, nodes: []*simpleXMLNode{node}, childIter: true})
 	})
 	// phpx_simplexml_add_attribute appends an attribute.
@@ -434,22 +438,88 @@ class SimpleXMLIterator extends SimpleXMLElement {}
 	})
 }
 
-// simpleXMLNode is one element of the parsed tree.
+// simpleXMLNode is one element of the parsed tree. content holds the direct
+// character data, comments and child elements in document order, while text
+// is their concatenated character data for the casts php answers.
 type simpleXMLNode struct {
 	root     bool
 	name     string
+	prefix   string
 	space    string
+	nsDecls  []simpleXMLNSDecl
 	attrs    []simpleXMLAttr
 	children []*simpleXMLNode
+	content  []simpleXMLContent
 	text     string
 	parent   *simpleXMLNode
 }
 
-// simpleXMLAttr is one attribute, its namespace kept for the prefixed read.
+// simpleXMLNSDecl is one xmlns or xmlns:prefix declaration on an element.
+type simpleXMLNSDecl struct {
+	prefix string
+	uri    string
+}
+
+// simpleXMLContentKind names one item of an element's mixed content.
+type simpleXMLContentKind int
+
+const (
+	simpleXMLContentText simpleXMLContentKind = iota + 1
+	simpleXMLContentChild
+	simpleXMLContentComment
+)
+
+// simpleXMLContent is one direct text run, comment or child element, kept in
+// the order the document spelled it so asXML() round-trips the mixed content.
+type simpleXMLContent struct {
+	kind simpleXMLContentKind
+	text string
+	node *simpleXMLNode
+}
+
+// simpleXMLAttr is one attribute, its namespace and prefix kept for the
+// prefixed read and serialisation.
 type simpleXMLAttr struct {
-	name  string
-	space string
-	value string
+	name   string
+	prefix string
+	space  string
+	value  string
+}
+
+// appendSimpleXMLText records direct character data on an element, merging a
+// run that follows another text run so an entity split stays one run.
+func appendSimpleXMLText(n *simpleXMLNode, text string) {
+	if text == "" {
+		return
+	}
+	n.text += text
+	if last := len(n.content) - 1; last >= 0 && n.content[last].kind == simpleXMLContentText {
+		n.content[last].text += text
+		return
+	}
+	n.content = append(n.content, simpleXMLContent{kind: simpleXMLContentText, text: text})
+}
+
+// simpleXMLBaseScope answers the namespace bindings in force before the first
+// element: the default namespace is empty and xml is bound to its fixed URI.
+func simpleXMLBaseScope() map[string]string {
+	return map[string]string{"": "", "xml": "http://www.w3.org/XML/1998/namespace"}
+}
+
+// simpleXMLApplyDecls copies a parent scope and applies the element's xmlns
+// declarations, answering the new scope and the declarations in source order.
+func simpleXMLApplyDecls(parent map[string]string, decls []simpleXMLNSDecl) map[string]string {
+	if len(decls) == 0 {
+		return parent
+	}
+	scope := make(map[string]string, len(parent)+len(decls))
+	for key, value := range parent {
+		scope[key] = value
+	}
+	for _, decl := range decls {
+		scope[decl.prefix] = decl.uri
+	}
+	return scope
 }
 
 // simpleXMLDoc is what every wrapper of one document shares: the prefixes
@@ -601,8 +671,9 @@ func parseSimpleXML(data string) (*simpleXMLNode, *simpleXMLDoc, bool) {
 	doc := &simpleXMLDoc{}
 	var root *simpleXMLNode
 	stack := []*simpleXMLNode{}
+	scopes := []map[string]string{simpleXMLBaseScope()}
 	for {
-		token, err := dec.Token()
+		token, err := dec.RawToken()
 		if err == io.EOF {
 			break
 		}
@@ -616,29 +687,66 @@ func parseSimpleXML(data string) (*simpleXMLNode, *simpleXMLDoc, bool) {
 		}
 		switch t := token.(type) {
 		case xml.StartElement:
-			node := &simpleXMLNode{name: t.Name.Local, space: t.Name.Space}
+			var decls []simpleXMLNSDecl
 			for _, attr := range t.Attr {
-				if attr.Name.Local == "xmlns" || attr.Name.Space == "xmlns" {
+				if attr.Name.Space == "" && attr.Name.Local == "xmlns" {
+					decls = append(decls, simpleXMLNSDecl{prefix: "", uri: attr.Value})
+				} else if attr.Name.Space == "xmlns" {
+					decls = append(decls, simpleXMLNSDecl{prefix: attr.Name.Local, uri: attr.Value})
+					if doc.ns == nil {
+						doc.ns = map[string]string{}
+					}
+					if _, seen := doc.ns[attr.Name.Local]; !seen {
+						doc.ns[attr.Name.Local] = attr.Value
+					}
+				}
+			}
+			scope := simpleXMLApplyDecls(scopes[len(scopes)-1], decls)
+			prefix := t.Name.Space
+			node := &simpleXMLNode{name: t.Name.Local, prefix: prefix, nsDecls: decls}
+			if prefix != "" {
+				node.space = scope[prefix]
+			} else {
+				node.space = scope[""]
+			}
+			for _, attr := range t.Attr {
+				if attr.Name.Space == "" && attr.Name.Local == "xmlns" {
 					continue
 				}
-				node.attrs = append(node.attrs, simpleXMLAttr{name: attr.Name.Local, space: attr.Name.Space, value: attr.Value})
+				if attr.Name.Space == "xmlns" {
+					continue
+				}
+				attrPrefix := attr.Name.Space
+				attrSpace := ""
+				if attrPrefix != "" {
+					attrSpace = scope[attrPrefix]
+				}
+				node.attrs = append(node.attrs, simpleXMLAttr{name: attr.Name.Local, prefix: attrPrefix, space: attrSpace, value: attr.Value})
 			}
 			if len(stack) > 0 {
 				parent := stack[len(stack)-1]
 				node.parent = parent
 				parent.children = append(parent.children, node)
+				parent.content = append(parent.content, simpleXMLContent{kind: simpleXMLContentChild, node: node})
 			} else if root == nil {
 				node.root = true
 				root = node
 			}
 			stack = append(stack, node)
+			scopes = append(scopes, scope)
 		case xml.EndElement:
 			if len(stack) > 0 {
 				stack = stack[:len(stack)-1]
+				scopes = scopes[:len(scopes)-1]
 			}
 		case xml.CharData:
 			if len(stack) > 0 {
-				stack[len(stack)-1].text += string(t)
+				appendSimpleXMLText(stack[len(stack)-1], string(t))
+			}
+		case xml.Comment:
+			if len(stack) > 0 {
+				n := stack[len(stack)-1]
+				n.content = append(n.content, simpleXMLContent{kind: simpleXMLContentComment, text: string(t)})
 			}
 		}
 	}
@@ -692,16 +800,22 @@ func simpleXMLMissingObject(rt *runner.Runtime, class string, from *simpleXMLSet
 
 // simpleXMLFromDOM converts a DOM element into the SimpleXML tree.
 func simpleXMLFromDOM(n *domNode) *simpleXMLNode {
+	return simpleXMLFromDOMIn(n, simpleXMLBaseScope())
+}
+
+// simpleXMLFromDOMIn converts one DOM element under an inherited namespace
+// scope, keeping the prefixes, declarations and mixed content in order.
+func simpleXMLFromDOMIn(n *domNode, parentScope map[string]string) *simpleXMLNode {
 	if n == nil || n.NodeType != 1 {
 		return nil
 	}
-	name := n.LocalName
-	if name == "" {
-		name = n.NodeName
+	raw := n.LocalName
+	if raw == "" {
+		raw = n.NodeName
 	}
-	out := &simpleXMLNode{name: name}
-	if uri, ok := n.NamespaceURI.(string); ok && uri != "" {
-		out.space = uri
+	prefix, local := simpleXMLSplitName(raw)
+	if local == "" {
+		local = raw
 	}
 	names := n.attrOrder
 	if len(names) == 0 && len(n.Attrs) > 0 {
@@ -711,12 +825,41 @@ func simpleXMLFromDOM(n *domNode) *simpleXMLNode {
 		}
 		sort.Strings(names)
 	}
+	var decls []simpleXMLNSDecl
 	for _, attrName := range names {
 		value, ok := n.Attrs[attrName]
 		if !ok {
 			continue
 		}
-		out.attrs = append(out.attrs, simpleXMLAttr{name: attrName, value: value})
+		if attrName == "xmlns" {
+			decls = append(decls, simpleXMLNSDecl{prefix: "", uri: value})
+		} else if strings.HasPrefix(attrName, "xmlns:") {
+			decls = append(decls, simpleXMLNSDecl{prefix: attrName[len("xmlns:"):], uri: value})
+		}
+	}
+	scope := simpleXMLApplyDecls(parentScope, decls)
+	out := &simpleXMLNode{name: local, prefix: prefix, nsDecls: decls}
+	if uri, ok := n.NamespaceURI.(string); ok && uri != "" {
+		out.space = uri
+	} else if prefix != "" {
+		out.space = scope[prefix]
+	} else {
+		out.space = scope[""]
+	}
+	for _, attrName := range names {
+		value, ok := n.Attrs[attrName]
+		if !ok || attrName == "xmlns" || strings.HasPrefix(attrName, "xmlns:") {
+			continue
+		}
+		attrPrefix, attrLocal := simpleXMLSplitName(attrName)
+		if attrLocal == "" {
+			attrLocal = attrName
+		}
+		attrSpace := ""
+		if attrPrefix != "" {
+			attrSpace = scope[attrPrefix]
+		}
+		out.attrs = append(out.attrs, simpleXMLAttr{name: attrLocal, prefix: attrPrefix, space: attrSpace, value: value})
 	}
 	for _, childValue := range n.ChildNodes {
 		child := nodeOf(childValue)
@@ -725,12 +868,15 @@ func simpleXMLFromDOM(n *domNode) *simpleXMLNode {
 		}
 		switch child.NodeType {
 		case 1:
-			if converted := simpleXMLFromDOM(child); converted != nil {
+			if converted := simpleXMLFromDOMIn(child, scope); converted != nil {
 				converted.parent = out
 				out.children = append(out.children, converted)
+				out.content = append(out.content, simpleXMLContent{kind: simpleXMLContentChild, node: converted})
 			}
 		case 3, 4:
-			out.text += child.NodeValue
+			appendSimpleXMLText(out, child.NodeValue)
+		case 8:
+			out.content = append(out.content, simpleXMLContent{kind: simpleXMLContentComment, text: child.NodeValue})
 		}
 	}
 	return out
@@ -866,35 +1012,70 @@ func simpleXMLIndex(offset any) (int64, bool) {
 	return 0, false
 }
 
-// writeSimpleXMLNode serialises one subtree as asXML() answers it.
+// writeSimpleXMLQName writes an element or attribute name with its prefix.
+func writeSimpleXMLQName(b *strings.Builder, prefix, name string) {
+	if prefix != "" {
+		b.WriteString(prefix)
+		b.WriteByte(':')
+	}
+	b.WriteString(name)
+}
+
+// writeSimpleXMLNode serialises one subtree as asXML() answers it. Namespace
+// declarations precede the attributes, as libxml writes them, and the content
+// is written in the order the document spelled it.
 func writeSimpleXMLNode(b *strings.Builder, n *simpleXMLNode) {
 	b.WriteByte('<')
-	b.WriteString(n.name)
-	for _, attr := range n.attrs {
+	writeSimpleXMLQName(b, n.prefix, n.name)
+	for _, decl := range n.nsDecls {
 		b.WriteByte(' ')
-		b.WriteString(attr.name)
+		if decl.prefix == "" {
+			b.WriteString("xmlns")
+		} else {
+			b.WriteString("xmlns:")
+			b.WriteString(decl.prefix)
+		}
 		b.WriteString(`="`)
-		b.WriteString(simpleXMLEscape(attr.value))
+		b.WriteString(simpleXMLEscapeAttr(decl.uri))
 		b.WriteByte('"')
 	}
-	if len(n.children) == 0 && n.text == "" {
+	for _, attr := range n.attrs {
+		b.WriteByte(' ')
+		writeSimpleXMLQName(b, attr.prefix, attr.name)
+		b.WriteString(`="`)
+		b.WriteString(simpleXMLEscapeAttr(attr.value))
+		b.WriteByte('"')
+	}
+	if len(n.content) == 0 {
 		b.WriteString("/>")
 		return
 	}
 	b.WriteByte('>')
-	b.WriteString(simpleXMLEscape(n.text))
-	for _, c := range n.children {
-		writeSimpleXMLNode(b, c)
+	for _, c := range n.content {
+		switch c.kind {
+		case simpleXMLContentText:
+			b.WriteString(simpleXMLEscapeText(c.text))
+		case simpleXMLContentComment:
+			b.WriteString("<!--")
+			b.WriteString(c.text)
+			b.WriteString("-->")
+		case simpleXMLContentChild:
+			writeSimpleXMLNode(b, c.node)
+		}
 	}
 	b.WriteString("</")
-	b.WriteString(n.name)
+	writeSimpleXMLQName(b, n.prefix, n.name)
 	b.WriteByte('>')
 }
 
-// simpleXMLEscape writes text and attribute values the way libxml does.
-func simpleXMLEscape(s string) string {
-	r := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;")
-	return r.Replace(s)
+// simpleXMLEscapeText writes character data the way libxml does.
+func simpleXMLEscapeText(s string) string {
+	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(s)
+}
+
+// simpleXMLEscapeAttr writes an attribute value the way libxml does.
+func simpleXMLEscapeAttr(s string) string {
+	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;").Replace(s)
 }
 
 // readSimpleXMLFile reads the document simplexml_load_file names.
