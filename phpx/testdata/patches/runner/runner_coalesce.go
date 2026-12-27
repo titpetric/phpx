@@ -98,8 +98,7 @@ func (rt *Runtime) coalesceProp(tgt *model.PropAccess, value model.Expr, scope *
 	return rhs, storeProp(base, name, rhs)
 }
 
-// readCoalesceProp reads the left side of `$obj->p ??= rhs` the way php does:
-// isset() first, __get only when it answers true, and a quiet refusal as null.
+// readCoalesceProp reads the left of `??=` through isset() and answers a quiet refusal as null.
 func (rt *Runtime) readCoalesceProp(base any, name string, scope *Scope) (value any, err error) {
 	rt.phpxQuietEnter(false)
 	defer rt.phpxQuietLeave()
