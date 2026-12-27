@@ -72,3 +72,24 @@ func TestRefArgSetter(t *testing.T) {
 	}
 	(&RefArg{}).Setter()("ignored")
 }
+
+// TestCellAddSlotDeduplicates pins the slot list: registering one array slot
+// again is the same slot, so an orphaned cell still collapses after repeated
+// array splits.
+func TestCellAddSlotDeduplicates(t *testing.T) {
+	arr := NewArray()
+	arr.Append(int64(7))
+	cell := &Cell{V: int64(7)}
+	arr.Set(int64(0), cell)
+	cell.RetainNamed()
+	cell.AddSlot(arr, int64(0))
+	cell.AddSlot(arr, int64(0))
+	if len(cell.slots) != 1 {
+		t.Fatalf("slots = %d, want 1", len(cell.slots))
+	}
+	cell.ReleaseNamed()
+	raw, _ := arr.raw(int64(0))
+	if _, isCell := raw.(*Cell); isCell {
+		t.Fatal("orphaned cell stayed a reference after a repeated slot")
+	}
+}

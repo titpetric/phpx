@@ -43,8 +43,14 @@ func (c *Cell) ReleaseNamed() {
 	c.collapseOrphan()
 }
 
-// AddSlot records that arr key holds the cell as a reference.
+// AddSlot records that arr key holds the cell as a reference. A split or
+// re-registration of the same array handle and key is one slot, not two.
 func (c *Cell) AddSlot(arr *Array, key any) {
+	for _, slot := range c.slots {
+		if slot.arr == arr && slot.key == key {
+			return
+		}
+	}
 	c.slots = append(c.slots, cellSlot{arr: arr, key: key})
 }
 
