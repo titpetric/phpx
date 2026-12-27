@@ -43,7 +43,40 @@ function __phpx_param_attributes_of($file, $key, $position, $class, $name, $flag
     return $out;
 }
 
-class ReflectionNamedType {
+abstract class ReflectionType {
+    abstract public function allowsNull();
+    abstract public function __toString();
+}
+
+function __phpx_type_split($type, $sep) {
+    $out = [];
+    $depth = 0;
+    $cur = '';
+    $len = strlen($type);
+    for ($i = 0; $i < $len; $i++) {
+        $ch = $type[$i];
+        if ($ch === '(') { $depth++; }
+        elseif ($ch === ')') { $depth--; }
+        if ($ch === $sep && $depth === 0) {
+            $out[] = $cur;
+            $cur = '';
+            continue;
+        }
+        $cur .= $ch;
+    }
+    $out[] = $cur;
+    return $out;
+}
+
+function __phpx_type_member($type) {
+    $type = trim($type);
+    if (strlen($type) >= 2 && $type[0] === '(' && $type[strlen($type) - 1] === ')') {
+        return substr($type, 1, -1);
+    }
+    return $type;
+}
+
+class ReflectionNamedType extends ReflectionType {
     private $type;
     public function __construct($type) { $this->type = $type; }
     public function getName() { return ltrim($this->type, '?'); }
@@ -57,30 +90,60 @@ class ReflectionNamedType {
     }
     public function __toString() { return $this->type; }
 }
-class ReflectionUnionType {
+class ReflectionIntersectionType extends ReflectionType {
     private $types;
     public function __construct($type) {
         $this->types = [];
-        foreach (explode('|', ltrim((string) $type, '?')) as $t) {
-            $t = trim($t);
+        foreach (__phpx_type_split((string) $type, '&') as $member) {
+            $t = trim(__phpx_type_member($member));
             if ($t !== '') { $this->types[] = new ReflectionNamedType($t); }
         }
     }
     public function getTypes() { return $this->types; }
+    public function allowsNull() { return false; }
+    public function __toString() {
+        $out = [];
+        foreach ($this->types as $t) { $out[] = (string) $t; }
+        return implode('&', $out);
+    }
+}
+class ReflectionUnionType extends ReflectionType {
+    private $types;
+    public function __construct($type) {
+        $this->types = [];
+        foreach (__phpx_type_split(ltrim((string) $type, '?'), '|') as $member) {
+            $t = trim(__phpx_type_member($member));
+            if ($t === '') { continue; }
+            if (count(__phpx_type_split($t, '&')) > 1) {
+                $this->types[] = new ReflectionIntersectionType($t);
+            } else {
+                $this->types[] = new ReflectionNamedType($t);
+            }
+        }
+    }
+    public function getTypes() { return $this->types; }
     public function allowsNull() {
-        foreach ($this->types as $t) { if (strtolower($t->getName()) === 'null') { return true; } }
+        foreach ($this->types as $t) {
+            if ($t instanceof ReflectionNamedType && strtolower($t->getName()) === 'null') { return true; }
+        }
         return false;
     }
     public function __toString() {
         $out = [];
-        foreach ($this->types as $t) { $out[] = (string) $t; }
+        foreach ($this->types as $t) {
+            $out[] = $t instanceof ReflectionIntersectionType ? '(' . $t . ')' : (string) $t;
+        }
         return implode('|', $out);
     }
 }
 function __phpx_type($type) {
     if ($type === null) { return null; }
     $type = (string) $type;
-    if (strpos($type, '|') !== false) { return new ReflectionUnionType($type); }
+    $clean = ltrim($type, '?');
+    if (count(__phpx_type_split($clean, '|')) > 1) { return new ReflectionUnionType($type); }
+    if (count(__phpx_type_split(__phpx_type_member($clean), '&')) > 1) {
+        return new ReflectionIntersectionType($clean);
+    }
     return new ReflectionNamedType($type);
 }
 
