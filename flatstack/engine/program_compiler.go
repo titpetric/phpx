@@ -51,6 +51,10 @@ type compiler struct {
 	// quiet marks an isset()/empty() argument's property reads, quietFinal the one the call answers.
 	quiet      bool
 	quietFinal bool
+	// spans maps every statement to its source lines, and line is the line the
+	// statement being compiled starts on.
+	spans map[model.Stmt]model.SourceSpan
+	line  int
 }
 
 // Compile validates and lowers the entire AST, refusing any node it cannot execute.
@@ -73,6 +77,7 @@ func compile(ast *model.Program, cover, coverAtomic bool) (program *Program, err
 	c := &compiler{locals: make(map[string]int), netHTTP: importsNetHTTP(ast), cover: cover, coverAtomic: coverAtomic}
 	c.program.coverAtomic = coverAtomic
 	if ast != nil {
+		c.spans = ast.SourceSpans
 		if err := c.collectClasses(ast); err != nil {
 			return nil, err
 		}
@@ -106,6 +111,7 @@ func compile(ast *model.Program, cover, coverAtomic bool) (program *Program, err
 func (c *compiler) emit(inst instruction) int {
 	index := len(c.program.code)
 	c.program.code = append(c.program.code, inst)
+	c.program.lines = append(c.program.lines, c.line)
 	return index
 }
 
@@ -166,6 +172,11 @@ func (c *compiler) block(statements []model.Stmt, path string) error {
 
 // stmtCounted compiles one statement behind a coverage hook.
 func (c *compiler) stmtCounted(stmt model.Stmt, path string) error {
+	previous := c.line
+	if span, ok := c.spans[stmt]; ok {
+		c.line = span.Start
+	}
+	defer func() { c.line = previous }()
 	if c.cover && coverableStmt(stmt) {
 		slot := len(c.program.coverSites)
 		c.program.coverSites = append(c.program.coverSites, stmt)

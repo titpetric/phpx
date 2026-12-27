@@ -465,6 +465,12 @@ func (h flatHost) PopLiveWalker() {
 	h.runtime.vmWalkers = h.runtime.vmWalkers[:len(h.runtime.vmWalkers)-1]
 }
 
+// SourceLine answers the source line the engine last published.
+func (h flatHost) SourceLine() int { return h.runtime.phpxFlatLine }
+
+// SetSourceLine records the source line of the instruction in flight.
+func (h flatHost) SetSourceLine(line int) { h.runtime.phpxFlatLine = line }
+
 // CheckDeadline answers the engine's per-run deadline check.
 func (h flatHost) CheckDeadline() error {
 	if !h.runtime.watchingDeadline() {

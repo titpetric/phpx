@@ -31,6 +31,10 @@ func fuseProgram(p *Program) {
 	protected := protectedPCs(p)
 
 	fused := make([]instruction, 0, len(p.code))
+	var lines []int
+	if len(p.lines) == len(p.code) {
+		lines = make([]int, 0, len(p.code))
+	}
 	newPC := make([]int, len(p.code)+1)
 	i := 0
 	for i < len(p.code) {
@@ -43,6 +47,9 @@ func fuseProgram(p *Program) {
 			newPC[i+j] = len(fused)
 		}
 		fused = append(fused, inst)
+		if lines != nil {
+			lines = append(lines, p.lines[i])
+		}
 		i += width
 	}
 	newPC[len(p.code)] = len(fused)
@@ -69,6 +76,9 @@ func fuseProgram(p *Program) {
 		p.userFuncs[name] = def
 	}
 	p.code = fused
+	if lines != nil {
+		p.lines = lines
+	}
 }
 
 func fuseAt(p *Program, protected map[int]bool, i int) (instruction, int) {

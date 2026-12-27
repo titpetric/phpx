@@ -348,6 +348,9 @@ type Runtime struct {
 	// of an interface, which belongs on the error and tracing paths and not on
 	// every statement executed.
 	currentStmt model.Stmt
+	// phpxFlatLine is the line the bytecode engine published for the
+	// instruction in flight, zero outside a flat run.
+	phpxFlatLine int
 
 	// coverage records executed statements when a host installed a collector
 	// with SetCoverage. Nil means off, which is the only cost the common path

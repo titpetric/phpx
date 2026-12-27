@@ -5,6 +5,7 @@ package phpx
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/titpetric/phpx/runner"
 	"github.com/titpetric/phpx/telemetry"
@@ -86,17 +87,26 @@ func registerPhpxErrorHandlers(rt *runner.Runtime) {
 				return
 			}
 		}
-		// A served request assembles its output into the response body, where
-		// a diagnostic does not belong; the trace already carries the error.
-		if telemetry.TraceFromContext(rt.Context()) != nil {
-			return
-		}
-		if rt.PhpxErrorLevel()&level == 0 {
-			return
-		}
 		name, ok := phpxErrorNames[level]
 		if !ok {
 			name = "Error"
+		}
+		// A served request assembles its output into the response body, where
+		// a diagnostic belongs only when display_errors asks for it; the trace
+		// already carries the error. A cli script with display_errors on gets
+		// php's plain display line ahead of the logged one.
+		served := telemetry.TraceFromContext(rt.Context()) != nil || phpxWebSAPI(rt.SAPI())
+		reporting := rt.PhpxErrorLevel()&level != 0
+		if served {
+			if reporting && phpxDisplayErrorsOn() {
+				fmt.Fprintf(rt.Output(), "<br />\n<b>%s</b>:  %s in <b>%s</b> on line <b>%d</b><br />\n", name, message, file, line)
+			}
+			return
+		} else if reporting && phpxDisplayErrorsOn() {
+			fmt.Fprintf(rt.Output(), "%s: %s in %s on line %d\n", name, message, file, line)
+		}
+		if !reporting {
+			return
 		}
 		fmt.Fprintf(rt.PhpxErrorWriter(), "PHP %s:  %s in %s on line %d\n", name, message, file, line)
 	}
@@ -126,4 +136,24 @@ func registerPhpxErrorHandlers(rt *runner.Runtime) {
 	}
 	rt.RegisterFunc("trigger_error", trigger)
 	rt.RegisterFunc("user_error", trigger)
+}
+
+// phpxDisplayErrorsOn reports whether ini display_errors sends diagnostics to
+// the script's output. php accepts the usual on spellings and "stdout"; an
+// empty value or "0" leaves them logged only.
+func phpxDisplayErrorsOn() bool {
+	value, ok := phpxIniGet("display_errors")
+	if !ok {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "1", "on", "true", "yes", "stdout":
+		return true
+	}
+	return false
+}
+
+// phpxWebSAPI reports whether the SAPI name is a served one rather than cli.
+func phpxWebSAPI(sapi string) bool {
+	return sapi != "" && sapi != "cli"
 }

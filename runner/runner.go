@@ -578,6 +578,9 @@ func (rt *Runtime) addSourceSpans(program *model.Program) {
 
 // currentSourceLine returns the line currentStmt starts on, zero without a span.
 func (rt *Runtime) currentSourceLine() int {
+	if rt.flat && rt.phpxFlatLine > 0 {
+		return rt.phpxFlatLine
+	}
 	if rt.currentStmt == nil {
 		return 0
 	}

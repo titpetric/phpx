@@ -248,7 +248,10 @@ type catchClause struct {
 
 // Program is immutable bytecode compiled from a complete model.Program.
 type Program struct {
-	code       []instruction
+	code []instruction
+	// lines maps each instruction to the source line of its statement, when
+	// the compiler had spans. A warning raised while it runs reads this line.
+	lines      []int
 	constants  []any
 	localNames []string
 	// nameSlots is the inverse of localNames, built once by the compiler.

@@ -174,14 +174,44 @@ echo "E", $a['after'], "F\n";`
 		if out != wantOut {
 			t.Errorf("%s stdout = %q, want %q", name, out, wantOut)
 		}
-		// The bytecode engine carries no statement spans yet, so its warning
-		// site reads line 0; the suppressed lines must print nothing at all.
 		wantErr := "PHP Warning:  Undefined array key \"after\" in /warn.php on line 7\n"
-		if name == "flatstack" {
-			wantErr = "PHP Warning:  Undefined array key \"after\" in /warn.php on line 0\n"
-		}
 		if errOut != wantErr {
 			t.Errorf("%s stderr = %q, want %q", name, errOut, wantErr)
 		}
+	}
+}
+
+// TestServedRequestDisplayErrorsWritesBody pins php's web display format: a
+// warning in a served request lands in the response body when display_errors
+// is on, and leaves it alone when the setting is off. The expected body is
+// what php 8.4's built-in server printed for the same source.
+func TestServedRequestDisplayErrorsWritesBody(t *testing.T) {
+	src := `<?php
+ini_set('display_errors', '1');
+$a = [];
+$v = $a['missing'];
+ini_set('display_errors', '');
+echo "after\n";`
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "warn.php"), []byte(src), 0o600); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+	var out, errOut strings.Builder
+	rt := mustNew(t, &out, runner.Options{RootFS: os.DirFS(dir), SAPI: "cgi-phpscript"})
+	rt.PhpxSetErrorWriter(&errOut)
+	stdlib.Register(rt)
+	prog, err := rt.LoadFile("warn.php")
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if err := rt.Run(prog); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	want := "<br />\n<b>Warning</b>:  Undefined array key \"missing\" in <b>/warn.php</b> on line <b>4</b><br />\nafter\n"
+	if out.String() != want {
+		t.Errorf("body = %q, want %q", out.String(), want)
+	}
+	if errOut.String() != "" {
+		t.Errorf("error stream = %q, want empty", errOut.String())
 	}
 }

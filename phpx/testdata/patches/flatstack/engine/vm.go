@@ -37,6 +37,9 @@ type execState struct {
 
 	// silences counts the @ brackets on the host whose error level is lowered.
 	silences int
+	// lastLine is the source line last published to the host, -1 before the
+	// first instruction of a run.
+	lastLine int
 
 	// spareLocals/spareInits hold cleared frame arrays returned by popped
 	// user-function frames. A call loop reuses two slabs and allocates nothing
@@ -92,6 +95,7 @@ func (st *execState) release() {
 	st.deferred = st.deferred[:0]
 	st.pc = 0
 	st.silences = 0
+	st.lastLine = 0
 	statePool.Put(st)
 }
 
@@ -392,6 +396,14 @@ type DeadlineHost interface {
 	CheckDeadline() error
 }
 
+// SourceLineHost is an optional Host extension that receives the source line
+// of each instruction as the run crosses into a new one. A host reads it when
+// a binding raises a warning, so the site names the statement's line.
+type SourceLineHost interface {
+	SourceLine() int
+	SetSourceLine(line int)
+}
+
 // deadlineCheckInstructions is the instruction interval between deadline checks.
 const deadlineCheckInstructions = 256
 
@@ -507,6 +519,16 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 	deadlineHost, hasDeadline := host.(DeadlineHost)
 	deadlineTick := 0
 
+	lineHost, hasLineHost := host.(SourceLineHost)
+	if hasLineHost && len(program.lines) == len(program.code) {
+		previousLine := lineHost.SourceLine()
+		lineHost.SetSourceLine(0)
+		st.lastLine = -1
+		defer lineHost.SetSourceLine(previousLine)
+	} else {
+		lineHost = nil
+	}
+
 	memHost, hasMemHost := host.(MemoryHost)
 	memInterval, memTick := 0, 0
 	if hasMemHost {
@@ -549,6 +571,12 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 					}
 					return memErr
 				}
+			}
+		}
+		if lineHost != nil {
+			if line := program.lines[st.pc]; line != st.lastLine {
+				st.lastLine = line
+				lineHost.SetSourceLine(line)
 			}
 		}
 		inst := program.code[st.pc]
