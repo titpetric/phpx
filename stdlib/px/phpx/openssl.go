@@ -70,12 +70,13 @@ func registerPhpxOpenSSL(rt *runner.Runtime) {
 	// openssl_encrypt encrypts $data with $cipher_algo under $passphrase, with
 	// $iv for the modes that take one, and reports the GCM tag through &$tag.
 	// The answer is base64 unless OPENSSL_RAW_DATA is in $options.
-	rt.RegisterFunc("openssl_encrypt", func(data, method, passphrase string, options any, iv string, tag func(any), tagValue any, aad string, tagLength any) (any, error) {
-		return opensslCrypt(true, data, method, passphrase, options, iv, tag, tagValue, aad, tagLength)
+	rt.RegisterFunc("openssl_encrypt", func(data, method, passphrase string, options any, iv string, tag func(any), aad string, tagLength any) (any, error) {
+		return opensslCrypt(true, data, method, passphrase, options, iv, tag, nil, aad, tagLength)
 	})
-	// openssl_decrypt reverses openssl_encrypt, verifying the GCM tag it is given.
-	rt.RegisterFunc("openssl_decrypt", func(data, method, passphrase string, options any, iv string, tag func(any), tagValue any, aad string, tagLength any) (any, error) {
-		return opensslCrypt(false, data, method, passphrase, options, iv, tag, tagValue, aad, tagLength)
+	// openssl_decrypt reverses openssl_encrypt, verifying the GCM tag it is
+	// given as a value: php's sixth parameter is the tag string, not an output.
+	rt.RegisterFunc("openssl_decrypt", func(data, method, passphrase string, options any, iv string, tagValue any, aad string) (any, error) {
+		return opensslCrypt(false, data, method, passphrase, options, iv, nil, tagValue, aad, nil)
 	})
 	// openssl_random_pseudo_bytes answers $length cryptographically secure
 	// bytes and reports through &$strong that the source is strong.
