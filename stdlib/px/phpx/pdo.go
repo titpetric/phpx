@@ -457,15 +457,30 @@ func (p *PDO) Exec(ctx context.Context, statement string) (any, error) {
 }
 
 // phpxTransactionWord names the transaction statement a SQL string spells, ""
-// for any other.
+// for any other. `ROLLBACK TO SAVEPOINT name` is a partial rollback: the
+// transaction stays open, so it is not a transaction end.
 func phpxTransactionWord(statement string) string {
-	text := strings.ToUpper(strings.TrimSpace(statement))
-	switch {
-	case strings.HasPrefix(text, "BEGIN"), strings.HasPrefix(text, "START TRANSACTION"):
+	fields := strings.Fields(strings.ToUpper(strings.TrimSpace(statement)))
+	if len(fields) == 0 {
+		return ""
+	}
+	switch fields[0] {
+	case "BEGIN":
 		return "begin"
-	case strings.HasPrefix(text, "COMMIT"):
+	case "START":
+		if len(fields) > 1 && fields[1] == "TRANSACTION" {
+			return "begin"
+		}
+	case "COMMIT":
 		return "commit"
-	case strings.HasPrefix(text, "ROLLBACK"):
+	case "ROLLBACK":
+		i := 1
+		if i < len(fields) && (fields[i] == "TRANSACTION" || fields[i] == "WORK") {
+			i++
+		}
+		if i < len(fields) && fields[i] == "TO" {
+			return ""
+		}
 		return "rollback"
 	}
 	return ""

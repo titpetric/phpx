@@ -139,3 +139,27 @@ func TestPDOBindValue(t *testing.T) {
 		t.Errorf("null = %v", got)
 	}
 }
+
+// TestTransactionWord pins which SQL statements end a transaction: a rollback
+// to a savepoint leaves the outer transaction open.
+func TestTransactionWord(t *testing.T) {
+	cases := map[string]string{
+		"BEGIN":                      "begin",
+		"begin deferred transaction": "begin",
+		"START TRANSACTION":          "begin",
+		"COMMIT":                     "commit",
+		"ROLLBACK":                   "rollback",
+		"ROLLBACK WORK":              "rollback",
+		"ROLLBACK TRANSACTION":       "rollback",
+		"ROLLBACK TO SAVEPOINT x":    "",
+		"ROLLBACK TRANSACTION TO x":  "",
+		"SAVEPOINT x":                "",
+		"RELEASE SAVEPOINT x":        "",
+		"":                           "",
+	}
+	for statement, want := range cases {
+		if got := phpxTransactionWord(statement); got != want {
+			t.Errorf("phpxTransactionWord(%q) = %q, want %q", statement, got, want)
+		}
+	}
+}
