@@ -3,6 +3,7 @@
 package phpx
 
 import (
+	"encoding/base64"
 	"encoding/xml"
 	"io"
 	"os"
@@ -467,6 +468,7 @@ const (
 	simpleXMLContentText simpleXMLContentKind = iota + 1
 	simpleXMLContentChild
 	simpleXMLContentComment
+	simpleXMLContentCData
 )
 
 // simpleXMLContent is one direct text run, comment or child element, kept in
@@ -498,6 +500,18 @@ func appendSimpleXMLText(n *simpleXMLNode, text string) {
 		return
 	}
 	n.content = append(n.content, simpleXMLContent{kind: simpleXMLContentText, text: text})
+}
+
+// appendSimpleXMLCData records a CDATA section. libxml merges a section that
+// follows another section when the combined text does not hold "]]>", the
+// terminator a CDATA body cannot spell.
+func appendSimpleXMLCData(n *simpleXMLNode, text string) {
+	n.text += text
+	if last := len(n.content) - 1; last >= 0 && n.content[last].kind == simpleXMLContentCData && !strings.Contains(n.content[last].text+text, "]]>") {
+		n.content[last].text += text
+		return
+	}
+	n.content = append(n.content, simpleXMLContent{kind: simpleXMLContentCData, text: text})
 }
 
 // simpleXMLBaseScope answers the namespace bindings in force before the first
@@ -666,6 +680,7 @@ func parseSimpleXML(data string) (*simpleXMLNode, *simpleXMLDoc, bool) {
 	if strings.TrimSpace(data) == "" {
 		return nil, nil, false
 	}
+	data, cdataTarget := prepareSimpleXMLCData(data)
 	dec := xml.NewDecoder(strings.NewReader(data))
 	dec.Strict = true
 	doc := &simpleXMLDoc{}
@@ -747,6 +762,12 @@ func parseSimpleXML(data string) (*simpleXMLNode, *simpleXMLDoc, bool) {
 			if len(stack) > 0 {
 				n := stack[len(stack)-1]
 				n.content = append(n.content, simpleXMLContent{kind: simpleXMLContentComment, text: string(t)})
+			}
+		case xml.ProcInst:
+			if cdataTarget != "" && t.Target == cdataTarget && len(stack) > 0 {
+				if raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(t.Inst))); err == nil {
+					appendSimpleXMLCData(stack[len(stack)-1], normalizeSimpleXMLNewlines(string(raw)))
+				}
 			}
 		}
 	}
@@ -873,8 +894,10 @@ func simpleXMLFromDOMIn(n *domNode, parentScope map[string]string) *simpleXMLNod
 				out.children = append(out.children, converted)
 				out.content = append(out.content, simpleXMLContent{kind: simpleXMLContentChild, node: converted})
 			}
-		case 3, 4:
+		case 3:
 			appendSimpleXMLText(out, child.NodeValue)
+		case 4:
+			appendSimpleXMLCData(out, child.NodeValue)
 		case 8:
 			out.content = append(out.content, simpleXMLContent{kind: simpleXMLContentComment, text: child.NodeValue})
 		}
@@ -1059,6 +1082,10 @@ func writeSimpleXMLNode(b *strings.Builder, n *simpleXMLNode) {
 			b.WriteString("<!--")
 			b.WriteString(c.text)
 			b.WriteString("-->")
+		case simpleXMLContentCData:
+			b.WriteString("<![CDATA[")
+			b.WriteString(c.text)
+			b.WriteString("]]>")
 		case simpleXMLContentChild:
 			writeSimpleXMLNode(b, c.node)
 		}
@@ -1066,6 +1093,137 @@ func writeSimpleXMLNode(b *strings.Builder, n *simpleXMLNode) {
 	b.WriteString("</")
 	writeSimpleXMLQName(b, n.prefix, n.name)
 	b.WriteByte('>')
+}
+
+// prepareSimpleXMLCData replaces every CDATA section with a processing
+// instruction holding its base64 text, because encoding/xml reports a CDATA
+// section and plain character data as the same xml.CharData token. The target
+// is chosen to be absent from the document so a script's own instruction cannot
+// collide with one the parser wrote. A document with no CDATA is returned as is.
+func prepareSimpleXMLCData(data string) (string, string) {
+	if !strings.Contains(data, "<![CDATA[") {
+		return data, ""
+	}
+	target := "phpx-cdata"
+	for strings.Contains(data, target) {
+		target += "x"
+	}
+	var b strings.Builder
+	b.Grow(len(data))
+	for i := 0; i < len(data); {
+		if data[i] != '<' {
+			next := strings.IndexByte(data[i:], '<')
+			if next < 0 {
+				b.WriteString(data[i:])
+				break
+			}
+			b.WriteString(data[i : i+next])
+			i += next
+			continue
+		}
+		switch {
+		case strings.HasPrefix(data[i:], "<![CDATA["):
+			end := strings.Index(data[i+9:], "]]>")
+			if end < 0 {
+				b.WriteString(data[i:])
+				return b.String(), target
+			}
+			b.WriteString("<?")
+			b.WriteString(target)
+			b.WriteByte(' ')
+			b.WriteString(base64.StdEncoding.EncodeToString([]byte(data[i+9 : i+9+end])))
+			b.WriteString("?>")
+			i += 9 + end + 3
+		case strings.HasPrefix(data[i:], "<!--"):
+			stop := simpleXMLSkipThrough(data, i+4, "-->")
+			b.WriteString(data[i:stop])
+			i = stop
+		case strings.HasPrefix(data[i:], "<?"):
+			stop := simpleXMLSkipThrough(data, i+2, "?>")
+			b.WriteString(data[i:stop])
+			i = stop
+		case strings.HasPrefix(data[i:], "<!"):
+			stop := simpleXMLSkipDecl(data, i)
+			b.WriteString(data[i:stop])
+			i = stop
+		default:
+			stop := simpleXMLSkipTag(data, i)
+			b.WriteString(data[i:stop])
+			i = stop
+		}
+	}
+	return b.String(), target
+}
+
+// simpleXMLSkipThrough advances past the next terminator, or to the end.
+func simpleXMLSkipThrough(data string, from int, term string) int {
+	if end := strings.Index(data[from:], term); end >= 0 {
+		return from + end + len(term)
+	}
+	return len(data)
+}
+
+// simpleXMLSkipDecl steps over a declaration such as <!DOCTYPE> with its
+// internal subset, keeping quoted '>' characters inside it.
+func simpleXMLSkipDecl(data string, i int) int {
+	depth := 0
+	quote := byte(0)
+	for j := i + 2; j < len(data); j++ {
+		c := data[j]
+		if quote != 0 {
+			if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch c {
+		case '"', '\'':
+			quote = c
+		case '[':
+			depth++
+		case ']':
+			if depth > 0 {
+				depth--
+			}
+		case '>':
+			if depth == 0 {
+				return j + 1
+			}
+		}
+	}
+	return len(data)
+}
+
+// simpleXMLSkipTag steps over a start, end or empty tag, keeping a '>' inside
+// a quoted attribute value.
+func simpleXMLSkipTag(data string, i int) int {
+	quote := byte(0)
+	for j := i + 1; j < len(data); j++ {
+		c := data[j]
+		if quote != 0 {
+			if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch c {
+		case '"', '\'':
+			quote = c
+		case '>':
+			return j + 1
+		}
+	}
+	return len(data)
+}
+
+// normalizeSimpleXMLNewlines applies XML's line-ending normalization to CDATA
+// bytes that were carried out of the decoder's reach.
+func normalizeSimpleXMLNewlines(s string) string {
+	if !strings.ContainsRune(s, '\r') {
+		return s
+	}
+	s = strings.ReplaceAll(s, "\r\n", "\n")
+	return strings.ReplaceAll(s, "\r", "\n")
 }
 
 // simpleXMLEscapeText writes character data the way libxml does.

@@ -382,7 +382,7 @@ func reflowDOM(n *domNode) {
 // comment carries its own, an element the concatenation of its descendants'.
 func domTextContent(n *domNode) string {
 	switch n.NodeType {
-	case 3, 7, 8:
+	case 3, 4, 7, 8:
 		return n.NodeValue
 	}
 	var b strings.Builder

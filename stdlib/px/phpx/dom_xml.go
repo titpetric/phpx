@@ -45,11 +45,11 @@ func parseXMLDOM(src string, doc *DOMDocument) *domNode {
 		case strings.HasPrefix(src[i:], "<![CDATA["):
 			end := strings.Index(src[i+9:], "]]>")
 			if end < 0 {
-				add(newDOMText(src[i+9:]))
+				addDOMCData(top(), src[i+9:])
 				i = len(src)
 				continue
 			}
-			add(newDOMText(src[i+9 : i+9+end]))
+			addDOMCData(top(), src[i+9:i+9+end])
 			i += 9 + end + 3
 		case strings.HasPrefix(src[i:], "<!--"):
 			end := strings.Index(src[i+4:], "-->")
@@ -96,6 +96,25 @@ func parseXMLDOM(src string, doc *DOMDocument) *domNode {
 	syncXMLAttributes(root)
 	reflowDOM(root)
 	return root
+}
+
+// addDOMCData appends a CDATA section, merging it into the previous CDATA
+// sibling when the combined text can still be spelled inside one section, as
+// libxml does.
+func addDOMCData(parent *domNode, text string) *DOMCdataSection {
+	if n := len(parent.ChildNodes); n > 0 {
+		if prev, ok := parent.ChildNodes[n-1].(*DOMCdataSection); ok && !strings.Contains(prev.NodeValue+text, "]]>") {
+			prev.NodeValue += text
+			prev.Data = prev.NodeValue
+			prev.TextContent = prev.NodeValue
+			return prev
+		}
+	}
+	section := newDOMCdataSection(text)
+	section.OwnerDocument = parent.OwnerDocument
+	section.parent = parent
+	parent.ChildNodes = append(parent.ChildNodes, section)
+	return section
 }
 
 // skipXMLDecl steps over a doctype, including an internal subset.

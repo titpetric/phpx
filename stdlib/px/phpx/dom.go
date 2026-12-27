@@ -151,9 +151,9 @@ type DOMProcessingInstruction struct {
 // nodes with no element of its own.
 type DOMDocumentFragment struct{ domNode }
 
-// DOMCDataSection is a CDATA node; php's HTML5 parser emits one for the text
+// DOMCdataSection is a CDATA node; php's HTML5 parser emits one for the text
 // of a script or style element.
-type DOMCDataSection struct{ domNode }
+type DOMCdataSection struct{ domNode }
 
 // DOMAttr is one attribute, as attributes->item answers it: a reader walks
 // the list and compares name against the one it wants.
@@ -346,8 +346,8 @@ func newDOMProcessingInstruction(content string) *DOMProcessingInstruction {
 	return p
 }
 
-func newDOMCDataSection(value string) *DOMCDataSection {
-	c := &DOMCDataSection{}
+func newDOMCdataSection(value string) *DOMCdataSection {
+	c := &DOMCdataSection{}
 	c.NodeName = "#cdata-section"
 	c.NodeType = 4
 	c.NodeValue = value
@@ -498,8 +498,8 @@ func (d *DOMDocument) CreateDocumentFragment() *DOMDocumentFragment {
 }
 
 // CreateCDATASection builds a CDATA node owned by the document.
-func (d *DOMDocument) CreateCDATASection(value string) *DOMCDataSection {
-	c := newDOMCDataSection(value)
+func (d *DOMDocument) CreateCDATASection(value string) *DOMCdataSection {
+	c := newDOMCdataSection(value)
 	c.OwnerDocument = d
 	return c
 }
@@ -750,7 +750,7 @@ func nodeOf(v any) *domNode {
 		return &t.domNode
 	case *DOMDocumentFragment:
 		return &t.domNode
-	case *DOMCDataSection:
+	case *DOMCdataSection:
 		return &t.domNode
 	case *DOMDocumentType:
 		return &t.domNode
