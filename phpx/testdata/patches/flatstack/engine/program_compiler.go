@@ -1245,7 +1245,7 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 		if err != nil {
 			return err
 		}
-		c.emit(instruction{op: opStaticProp, name: class, extra: node.Name})
+		c.emit(instruction{op: opStaticProp, name: class, extra: node.Name, b: boolInt(c.quiet)})
 	case *model.PropAccess:
 		if node.NameExpr != nil {
 			return unsupported(path, "dynamic property name")

@@ -150,8 +150,10 @@ func (dc *directCompiler) compile(e model.Expr) (closure, error) {
 		}
 		// php reads the left operand through __isset first: a property the
 		// class does not hold answers the right operand without a __get, and
-		// __get runs only when __isset answers true.
-		l = phpxQuietRead(l)
+		// __get runs only when __isset answers true. A quiet refusal answers
+		// null as it does under isset(): `Class::$undeclared ?? []` is an
+		// array, not an Error, which Laravel's traits rely on.
+		l = quietOnRefusal(phpxQuietRead(l))
 		r, err := dc.compile(n.Right)
 		if err != nil {
 			return nil, err

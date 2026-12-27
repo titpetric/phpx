@@ -853,10 +853,17 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 			}
 			value, propErr := props.GetStaticProp(inst.name, inst.extra)
 			if propErr != nil {
-				if st.handle(propErr) {
-					continue
+				// isset(), empty() and the left of ?? read a quiet refusal
+				// (an undeclared static property) as null.
+				var quiet interface{ Quiet() bool }
+				if inst.b != 0 && errors.As(propErr, &quiet) && quiet.Quiet() {
+					value = nil
+				} else {
+					if st.handle(propErr) {
+						continue
+					}
+					return propErr
 				}
-				return propErr
 			}
 			st.stack = append(st.stack, value)
 		case opSetStaticProp:
