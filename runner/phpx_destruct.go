@@ -222,6 +222,31 @@ func (rt *Runtime) phpxCollectDropped(v any, seen *phpMarkSet) {
 		}
 		seen.cells[x] = struct{}{}
 		rt.phpxCollectDropped(x.V, seen)
+	case *Callable:
+		if x == nil {
+			return
+		}
+		if _, ok := seen.callables[x]; ok {
+			return
+		}
+		seen.callables[x] = struct{}{}
+		if x.obj != nil {
+			rt.phpxCollectDropped(x.obj, seen)
+		}
+		if x.env.this != nil {
+			rt.phpxCollectDropped(x.env.this, seen)
+		}
+		for _, val := range x.env.captured {
+			rt.phpxCollectDropped(val, seen)
+		}
+		for _, cell := range x.env.refs {
+			rt.phpxCollectDropped(cell, seen)
+		}
+		for _, bag := range x.env.statics {
+			for _, val := range bag {
+				rt.phpxCollectDropped(val, seen)
+			}
+		}
 	default:
 		phpxEachValue(v, func(item any) { rt.phpxCollectDropped(item, seen) })
 	}
@@ -245,7 +270,7 @@ func (rt *Runtime) phpxSetVar(scope *Scope, name string, val any) {
 	}
 	scope.Set(name, val)
 	switch val.(type) {
-	case *model.Object, *model.Array, *model.Cell:
+	case *model.Object, *model.Array, *model.Cell, *Callable:
 		// The name was unmarked above when it was marked, so it goes back on
 		// the list either way: the new value may hold another instance.
 		scope.phpxHolds = append(scope.phpxHolds, name)
@@ -580,6 +605,9 @@ func phpxSameValue(a, b any) bool {
 	case *model.Cell:
 		y, ok := b.(*model.Cell)
 		return ok && x == y
+	case *Callable:
+		y, ok := b.(*Callable)
+		return ok && x == y
 	}
 	ra, rb := reflect.ValueOf(a), reflect.ValueOf(b)
 	if !ra.IsValid() || !rb.IsValid() || ra.Kind() != rb.Kind() {
@@ -655,16 +683,18 @@ func (rt *Runtime) phpxDestroy(obj *model.Object) error {
 
 // phpMarkSet dedups the containers a reachability walk visits by identity.
 type phpMarkSet struct {
-	objects map[*model.Object]struct{}
-	arrays  map[*model.Array]struct{}
-	cells   map[*model.Cell]struct{}
+	objects   map[*model.Object]struct{}
+	arrays    map[*model.Array]struct{}
+	cells     map[*model.Cell]struct{}
+	callables map[*Callable]struct{}
 }
 
 func newPHPMarkSet() *phpMarkSet {
 	return &phpMarkSet{
-		objects: map[*model.Object]struct{}{},
-		arrays:  map[*model.Array]struct{}{},
-		cells:   map[*model.Cell]struct{}{},
+		objects:   map[*model.Object]struct{}{},
+		arrays:    map[*model.Array]struct{}{},
+		cells:     map[*model.Cell]struct{}{},
+		callables: map[*Callable]struct{}{},
 	}
 }
 
@@ -687,6 +717,9 @@ func acquirePHPMarkSet() *phpMarkSet {
 	if s.cells == nil {
 		s.cells = map[*model.Cell]struct{}{}
 	}
+	if s.callables == nil {
+		s.callables = map[*Callable]struct{}{}
+	}
 	return s
 }
 
@@ -700,12 +733,13 @@ func releasePHPMarkSet(s *phpMarkSet) {
 	// A walk of a test framework reaches six figures of containers, so the
 	// cap sits above one: a smaller one dropped the set on nearly every walk
 	// and the next walk grew its maps from zero again.
-	if len(s.objects)+len(s.arrays)+len(s.cells) > 1<<20 {
-		s.objects, s.arrays, s.cells = nil, nil, nil
+	if len(s.objects)+len(s.arrays)+len(s.cells)+len(s.callables) > 1<<20 {
+		s.objects, s.arrays, s.cells, s.callables = nil, nil, nil, nil
 	} else {
 		clear(s.objects)
 		clear(s.arrays)
 		clear(s.cells)
+		clear(s.callables)
 	}
 	phpMarkSetPool.Put(s)
 }
@@ -911,6 +945,31 @@ func (m *phpxMark) value(v any) {
 			return
 		}
 		m.state.storeMarkCell(x, tracked)
+	case *Callable:
+		if x == nil {
+			return
+		}
+		if _, ok := m.seen.callables[x]; ok {
+			return
+		}
+		m.seen.callables[x] = struct{}{}
+		if x.obj != nil {
+			m.value(x.obj)
+		}
+		if x.env.this != nil {
+			m.value(x.env.this)
+		}
+		for _, val := range x.env.captured {
+			m.value(val)
+		}
+		for _, cell := range x.env.refs {
+			m.value(cell)
+		}
+		for _, bag := range x.env.statics {
+			for _, val := range bag {
+				m.value(val)
+			}
+		}
 	default:
 		phpxEachValue(v, m.value)
 	}
