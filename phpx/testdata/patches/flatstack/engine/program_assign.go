@@ -293,7 +293,7 @@ func (c *compiler) coalesceProp(target *model.PropAccess, co *model.Coalesce, ke
 	}
 	c.emit(instruction{op: opStore, a: recvSlot})
 	c.emit(instruction{op: opLoad, a: recvSlot})
-	c.emit(instruction{op: opGetProperty, name: target.Name})
+	c.emit(instruction{op: opGetProperty, name: target.Name, b: 1})
 	c.emit(instruction{op: opDup})
 	setJump := c.emit(instruction{op: opJumpNotNil, target: -1})
 	c.emit(instruction{op: opPop})
