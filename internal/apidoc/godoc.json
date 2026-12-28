@@ -1297,6 +1297,9 @@
           "them as fields so php's `$document-\u003epreserveWhiteSpace = false` is a",
           "write and not a refused property; the parse already drops whitespace,",
           "which is what the flag asks for."
+        ],
+        "TextContent": [
+          "TextContent is php's document textContent: the text of the whole tree."
         ]
       },
       "methods": {

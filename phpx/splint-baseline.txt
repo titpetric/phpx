@@ -1,5 +1,5 @@
-coverage/uncovered 54
-filecheck/long 7
+coverage/uncovered 52
+filecheck/long 8
 func-args/order 7
 func-returns/order 3
 godoc/format 3
