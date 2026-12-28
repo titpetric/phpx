@@ -23,6 +23,10 @@ var byRefArgs = map[string]map[int]bool{
 	// binding as the setter that writes it.
 	"openssl_encrypt":             {5: true},
 	"openssl_random_pseudo_bytes": {1: true},
+	"openssl_pkey_export":         {1: true},
+	"openssl_private_decrypt":     {1: true},
+	"openssl_public_encrypt":      {1: true},
+	"openssl_sign":                {1: true},
 
 	// The exit status of a command. exec's $output is not here: the caller and
 	// the binding share one array. The binding appends into the caller's array

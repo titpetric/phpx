@@ -38,6 +38,7 @@ const (
 
 // registerPhpxOpenSSL installs the cipher functions and their constants.
 func registerPhpxOpenSSL(rt *runner.Runtime) {
+	registerOpenSSLKey(rt)
 	rt.SetConst("OPENSSL_RAW_DATA", int64(opensslRawData))
 	rt.SetConst("OPENSSL_ZERO_PADDING", int64(opensslZeroPadding))
 	rt.SetConst("OPENSSL_DONT_ZERO_PAD_KEY", int64(4))
