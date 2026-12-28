@@ -138,6 +138,27 @@ func registerPhpxJSON(rt *runner.Runtime) {
 	})
 	rt.RegisterFunc("json_last_error", func() int64 { return last })
 	rt.RegisterFunc("json_last_error_msg", func() string { return jsonMessages[last] })
+	// json_validate reports whether $text is well-formed json without building
+	// a value, and records the failure in json_last_error() the same way a
+	// decode does. Only JSON_INVALID_UTF8_IGNORE applies to a validation.
+	rt.RegisterFunc("json_validate", func(text string, rest ...any) bool {
+		depth := int64(512)
+		flags := int64(0)
+		if len(rest) > 0 && rest[0] != nil {
+			depth = phpval.Int(rest[0])
+		}
+		if len(rest) > 1 {
+			flags = phpval.Int(rest[1])
+		}
+		src := text
+		if flags&jsonIgnoreUTF8 != 0 {
+			src = strings.ToValidUTF8(src, "")
+		}
+		d := &jsonDecoder{src: src, maxDep: int(depth)}
+		_, code := d.decode()
+		last = code
+		return code == 0
+	})
 }
 
 // encode writes v. Strings, numbers and containers follow php's forms; an
@@ -657,7 +678,7 @@ func (d *jsonDecoder) hex4() (rune, bool) {
 }
 
 func (d *jsonDecoder) list(depth int) (any, int64) {
-	if depth > d.maxDep {
+	if depth >= d.maxDep {
 		return nil, 1
 	}
 	d.pos++
@@ -691,7 +712,7 @@ func (d *jsonDecoder) list(depth int) (any, int64) {
 }
 
 func (d *jsonDecoder) object(depth int) (any, int64) {
-	if depth > d.maxDep {
+	if depth >= d.maxDep {
 		return nil, 1
 	}
 	d.pos++
