@@ -33,6 +33,13 @@ func registerPhpxReflection(rt *runner.Runtime) {
 		}
 		return fn(args...)
 	})
+	// __phpx_reflect_invoke runs ReflectionMethod::invokeArgs, which reaches a
+	// member whatever its visibility; call_user_func_array does not.
+	rt.RegisterFunc("__phpx_reflect_invoke", func(target any, method string, args *model.Array) (any, error) {
+		list := make([]any, 0, args.Len())
+		args.Range(func(_, v any) bool { list = append(list, v); return true })
+		return rt.PhpxReflectInvoke(target, method, list)
+	})
 	rt.RegisterFunc("__phpx_param_default", func(class, method string, i int64) (any, error) {
 		return rt.PhpxParamDefault(class, method, int(i))
 	})

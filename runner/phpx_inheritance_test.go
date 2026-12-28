@@ -176,4 +176,16 @@ func TestPhpxCheckRedeclared(t *testing.T) {
 	if err := phpxCheckRedeclared("C", parent, []model.Field{{Name: "arr", Type: "\\array"}}, nil); err != nil {
 		t.Errorf("an unchanged type was refused: %v", err)
 	}
+	// php compares resolved class names, so an alias of the parent's type is
+	// the same type and a different resolved class keeps refusing the child.
+	aliasParent := &model.Class{
+		Name:   "P",
+		Fields: []model.Field{{Name: "package", Visibility: "protected", Type: "Package", Resolved: "Spatie\\Package"}},
+	}
+	if err := phpxCheckRedeclared("C", aliasParent, []model.Field{{Name: "package", Visibility: "protected", Type: "BasePackage", Resolved: "Spatie\\Package"}}, nil); err != nil {
+		t.Errorf("an aliased type was refused: %v", err)
+	}
+	if err := phpxCheckRedeclared("C", aliasParent, []model.Field{{Name: "package", Visibility: "protected", Type: "Other", Resolved: "Webkul\\Package"}}, nil); err == nil {
+		t.Error("a different resolved type was accepted")
+	}
 }

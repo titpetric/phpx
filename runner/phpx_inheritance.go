@@ -181,7 +181,11 @@ func phpxCheckRedeclared(child string, parent *model.Class, ownFields, ownStatic
 				}
 				return fmt.Errorf("Access level to %s::$%s must be public (as in class %s)", child, f.Name, owner)
 			}
-			if phpxTypeKey(pf.Type) != phpxTypeKey(f.Type) {
+			// php resolves a property type through the file's namespace and
+			// `use` imports before comparing it with the parent's, so an alias
+			// of the same class is unchanged. Field.Resolved carries that name;
+			// a field built without the parser falls back to the written type.
+			if phpxTypeKey(phpxPrefer(pf.Resolved, pf.Type)) != phpxTypeKey(phpxPrefer(f.Resolved, f.Type)) {
 				if pf.Type == "" {
 					return fmt.Errorf("Type of %s::$%s must not be defined (as in class %s)", child, f.Name, owner)
 				}

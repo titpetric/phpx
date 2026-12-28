@@ -645,3 +645,41 @@ func (rt *Runtime) PhpxMethodNames(class any) ([]string, error) {
 	})
 	return names, nil
 }
+
+// PhpxReflectInvoke runs a method ReflectionMethod::invoke or invokeArgs names.
+// Reflection reaches a private or protected member regardless of the calling
+// scope, so the call runs here and not through call_user_func_array, which
+// would send an inaccessible method to __callStatic.
+func (rt *Runtime) PhpxReflectInvoke(target any, method string, args []any) (any, error) {
+	switch t := target.(type) {
+	case *model.Object:
+		if t.Class == nil {
+			return nil, fmt.Errorf("ReflectionMethod::invokeArgs(): target object has no class")
+		}
+		decl, ok := lookupPHPMethod(t.Class, method)
+		if !ok {
+			return nil, fmt.Errorf("call to undefined method %s::%s()", t.Class.Name, method)
+		}
+		return rt.invokeMethod(t, decl, args, nil)
+	case string:
+		name := strings.TrimPrefix(t, "\\")
+		if !rt.hasClass(name) {
+			if err := rt.autoload(name, nil); err != nil {
+				return nil, err
+			}
+		}
+		class, ok := rt.lookupClass(name)
+		if !ok {
+			return nil, fmt.Errorf("ReflectionMethod::invokeArgs(): class %s not found", name)
+		}
+		decl, ok := lookupPHPMethod(class, method)
+		if !ok {
+			return nil, fmt.Errorf("call to undefined method %s::%s()", name, method)
+		}
+		if !decl.Static {
+			return nil, fmt.Errorf("Non-static method %s::%s() cannot be called statically", name, method)
+		}
+		return rt.invokeStatic(class, class.Name, decl, args, nil)
+	}
+	return nil, fmt.Errorf("ReflectionMethod::invokeArgs(): target must be an object or class name")
+}

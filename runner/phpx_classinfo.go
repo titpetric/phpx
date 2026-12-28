@@ -170,6 +170,15 @@ func (rt *Runtime) phpxInterfaceChain(name string, seen map[string]bool) []strin
 			continue
 		}
 		seen[parent] = true
+		// The extended interface may live in another file; load it before
+		// asking what it extends, as php does at class composition.
+		if _, known := rt.lookupInterface(parent); !known {
+			// Built-in interfaces are known without a file; no autoloader is
+			// asked for Traversable or Stringable.
+			if _, builtin := phpxBuiltinInterfaces[strings.ToLower(parent)]; !builtin {
+				rt.InterfaceExists(parent, true)
+			}
+		}
 		out = append(out, parent)
 		out = append(out, rt.phpxInterfaceChain(parent, seen)...)
 	}

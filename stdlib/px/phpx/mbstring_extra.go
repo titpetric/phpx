@@ -40,11 +40,39 @@ func mbConvertCase(s string, mode int64) string {
 	case mbCaseLower, mbCaseLowerSimple:
 		return cases.Lower(language.Und).String(s)
 	case mbCaseTitle, mbCaseTitleSimple:
-		return cases.Title(language.Und).String(s)
+		return mbTitle(s)
 	case mbCaseFold, mbCaseFoldSimple:
 		return cases.Fold().String(s)
 	}
 	return s
+}
+
+// mbTitle is php's MB_CASE_TITLE: the first letter of each word upper-cases and
+// the rest lower-case, where a word breaks on anything but a letter and the
+// punctuation php keeps mid-word ('.', ':', quotes, middle dot). Go's
+// cases.Title joins snake_case on '_' and breaks differently, so
+// Str::headline('partially_paid') answered "Partially paid" where php answers
+// "Partially Paid".
+func mbTitle(s string) string {
+	var b strings.Builder
+	inWord := false
+	for _, r := range s {
+		switch {
+		case unicode.IsLetter(r):
+			if inWord {
+				b.WriteString(cases.Lower(language.Und).String(string(r)))
+			} else {
+				b.WriteString(cases.Title(language.Und).String(string(r)))
+				inWord = true
+			}
+		case strings.ContainsRune(".:'`·’‘", r):
+			b.WriteRune(r)
+		default:
+			b.WriteRune(r)
+			inWord = false
+		}
+	}
+	return b.String()
 }
 
 func registerMbstringExtra(rt *runner.Runtime) {

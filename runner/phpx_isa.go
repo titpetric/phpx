@@ -174,6 +174,9 @@ func (rt *Runtime) PhpxParentClass(v any) any {
 // phpxHostImplements reports whether the host class the name refers to
 // implements the interface: the date classes implement DateTimeInterface.
 func phpxHostImplements(class, want string) bool {
+	if phpxHostDescends(class, want) && !strings.EqualFold(class, want) {
+		return true
+	}
 	switch strings.ToLower(strings.TrimPrefix(class, "\\")) {
 	case "datetime", "datetimeimmutable":
 		return strings.EqualFold(strings.TrimPrefix(want, "\\"), "DateTimeInterface")

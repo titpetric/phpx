@@ -359,9 +359,12 @@ final class WeakMap implements Countable, ArrayAccess, IteratorAggregate {
 }
 
 class SplFileInfo implements Stringable {
-    protected $path;
-    public function __construct(string $filename) { $this->path = $filename; }
-    protected function fi(): string { return $this->path; }
+    // pathName, not path: php's SplFileInfo keeps the pathname in internal
+    // state, and a subclass may declare its own protected $path (Livewire's
+    // TemporaryUploadedFile does), which a parent constructor must not clobber.
+    protected $pathName;
+    public function __construct(string $filename) { $this->pathName = $filename; }
+    protected function fi(): string { return $this->pathName; }
     public function getPathname(): string { return $this->fi(); }
     public function getFilename(): string { return basename($this->fi()); }
     public function getPath(): string { $d = dirname($this->fi()); return $d === '.' && strpos($this->fi(), '/') === false ? '' : $d; }
@@ -406,14 +409,14 @@ class FilesystemIterator extends SplFileInfo implements Iterator {
             $this->entries[] = $n;
         }
     }
-    protected function fi(): string { return $this->entries ? rtrim($this->path, '/') . '/' . ($this->entries[$this->pos] ?? '') : $this->path; }
+    protected function fi(): string { return $this->entries ? rtrim($this->pathName, '/') . '/' . ($this->entries[$this->pos] ?? '') : $this->pathName; }
     public function getFlags(): int { return $this->flags; }
     public function setFlags(int $flags): void { $this->flags = $flags; }
     public function rewind(): void { $this->pos = 0; }
     public function valid(): bool { return $this->pos < count($this->entries); }
-    public function key(): mixed { return rtrim($this->path, '/') . '/' . $this->entries[$this->pos]; }
+    public function key(): mixed { return rtrim($this->pathName, '/') . '/' . $this->entries[$this->pos]; }
     public function current(): mixed {
-        $p = rtrim($this->path, '/') . '/' . $this->entries[$this->pos];
+        $p = rtrim($this->pathName, '/') . '/' . $this->entries[$this->pos];
         if ($this->flags & self::CURRENT_AS_PATHNAME) { return $p; }
         return new SplFileInfo($p);
     }
@@ -425,11 +428,11 @@ class RecursiveDirectoryIterator extends FilesystemIterator implements Recursive
     public function __construct(string $directory, int $flags = 0) { parent::__construct($directory, $flags); }
     public function isDot(): bool { $n = $this->entries[$this->pos] ?? ''; return $n === '.' || $n === '..'; }
     public function hasChildren(bool $allowLinks = false): bool {
-        $p = rtrim($this->path, '/') . '/' . $this->entries[$this->pos];
+        $p = rtrim($this->pathName, '/') . '/' . $this->entries[$this->pos];
         return is_dir($p) && ($allowLinks || !is_link($p) || ($this->flags & self::FOLLOW_SYMLINKS));
     }
     public function getChildren(): RecursiveDirectoryIterator {
-        $c = new static(rtrim($this->path, '/') . '/' . $this->entries[$this->pos], $this->flags);
+        $c = new static(rtrim($this->pathName, '/') . '/' . $this->entries[$this->pos], $this->flags);
         $c->sub = ltrim($this->sub . '/' . $this->entries[$this->pos], '/');
         return $c;
     }
@@ -450,11 +453,11 @@ class DirectoryIterator extends SplFileInfo implements Iterator {
     }
     protected function fi(): string { return $this->dir . '/' . ($this->names[$this->pos] ?? ''); }
     public function isDot(): bool { $n = $this->names[$this->pos] ?? ''; return $n === '.' || $n === '..'; }
-    public function rewind(): void { $this->pos = 0; $this->path = $this->dir . '/' . ($this->names[0] ?? ''); }
+    public function rewind(): void { $this->pos = 0; $this->pathName = $this->dir . '/' . ($this->names[0] ?? ''); }
     public function valid(): bool { return $this->pos < count($this->names); }
     public function key(): mixed { return $this->pos; }
     public function current(): mixed { return $this; }
-    public function next(): void { $this->pos++; $this->path = $this->dir . '/' . ($this->names[$this->pos] ?? ''); }
+    public function next(): void { $this->pos++; $this->pathName = $this->dir . '/' . ($this->names[$this->pos] ?? ''); }
 }
 
 interface DateTimeInterface {

@@ -382,6 +382,19 @@ func (rt *Runtime) staticMethod(className, method string, scope *Scope) (func(..
 			return out, err
 		}, true
 	}
+	// An inaccessible method is not callable as itself; php sends it to
+	// __callStatic when the class declares one. Laravel's PruneCommand calls
+	// `$model::isPrunable()` on the protected Model method, which reaches
+	// Model::__callStatic. Without the magic method is_callable answers false.
+	if err := rt.phpxCheckVisible(scope, class, decl); err != nil {
+		if _, has := lookupPHPMethod(class, "__callStatic"); !has {
+			return nil, false
+		}
+		return func(args ...any) (any, error) {
+			out, _, err := rt.phpxMagicCallStatic(class, class.Name, method, args, scope)
+			return out, err
+		}, true
+	}
 	// php runs `call_user_func([self::class, 'method'])` from inside the class
 	// on the calling instance, so a protected method reads the receiver's
 	// properties. CarbonPeriod stores its filters that way and reads

@@ -293,8 +293,8 @@ class ReflectionMethod extends ReflectionFunctionAbstract {
     }
     public function invoke($object = null, ...$args) { return $this->invokeArgs($object, $args); }
     public function invokeArgs($object = null, array $args = []) {
-        if ($this->info['static'] || $object === null) { return call_user_func_array([$this->reflect, $this->name], $args); }
-        return call_user_func_array([$object, $this->name], $args);
+        if ($this->info['static'] || $object === null) { return __phpx_reflect_invoke($this->reflect, $this->name, $args); }
+        return __phpx_reflect_invoke($object, $this->name, $args);
     }
     public function getClosure($object = null) {
         $self = $this;
