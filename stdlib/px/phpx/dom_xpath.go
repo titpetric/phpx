@@ -63,7 +63,7 @@ func (x *DOMXPath) Query(expression string, context ...any) *DOMNodeList {
 	number = func(n *domNode) {
 		order[n] = index
 		index++
-		for _, child := range n.ChildNodes {
+		for _, child := range n.children {
 			if c := nodeOf(child); c != nil {
 				number(c)
 			}
@@ -103,6 +103,20 @@ func (l *DOMNodeList) Key() (any, error) { return int64(l.pos), nil }
 
 // Next advances the cursor.
 func (l *DOMNodeList) Next() error { l.pos++; return nil }
+
+// Len, Range and Count make the list countable as php's DOMNodeList is: it
+// implements Countable and Traversable, so count() and foreach walk the nodes.
+func (l *DOMNodeList) Len() int { return len(l.items) }
+
+func (l *DOMNodeList) Range(fn func(key, val any) bool) {
+	for i, item := range l.items {
+		if !fn(int64(i), item) {
+			return
+		}
+	}
+}
+
+func (l *DOMNodeList) Count() int64 { return int64(len(l.items)) }
 
 // evalXPath evaluates one expression, union included.
 func evalXPath(expr string, start []*domNode, root *domNode) []*domNode {
@@ -167,7 +181,7 @@ func stepNodes(n *domNode, step string) []*domNode {
 		return nil
 	case "*":
 		var out []*domNode
-		for _, child := range n.ChildNodes {
+		for _, child := range n.children {
 			if c := nodeOf(child); c != nil && c.NodeType == 1 {
 				out = append(out, c)
 			}
@@ -189,7 +203,7 @@ func stepNodes(n *domNode, step string) []*domNode {
 
 func childNodesOf(n *domNode, match func(*domNode) bool) []*domNode {
 	var out []*domNode
-	for _, child := range n.ChildNodes {
+	for _, child := range n.children {
 		if c := nodeOf(child); c != nil && match(c) {
 			out = append(out, c)
 		}
@@ -203,7 +217,7 @@ func descendantsOrSelf(nodes []*domNode) []*domNode {
 	var walk func(*domNode)
 	walk = func(n *domNode) {
 		out = append(out, n)
-		for _, child := range n.ChildNodes {
+		for _, child := range n.children {
 			if c := nodeOf(child); c != nil {
 				walk(c)
 			}

@@ -401,6 +401,9 @@ func (h flatHost) Entries(value any) []flatvm.Entry {
 		})
 		return entries
 	}
+	if walked, ok := phpxHostEntries(value); ok {
+		return walked
+	}
 	rv := reflect.ValueOf(value)
 	if !rv.IsValid() {
 		return nil

@@ -882,7 +882,7 @@ func simpleXMLFromDOMIn(n *domNode, parentScope map[string]string) *simpleXMLNod
 		}
 		out.attrs = append(out.attrs, simpleXMLAttr{name: attrLocal, prefix: attrPrefix, space: attrSpace, value: value})
 	}
-	for _, childValue := range n.ChildNodes {
+	for _, childValue := range n.children {
 		child := nodeOf(childValue)
 		if child == nil {
 			continue

@@ -24,7 +24,7 @@ func parseXMLDOM(src string, doc *DOMDocument) *domNode {
 		n := nodeOf(v)
 		n.OwnerDocument = doc
 		n.parent = top()
-		top().ChildNodes = append(top().ChildNodes, v)
+		top().children = append(top().children, v)
 		return n
 	}
 
@@ -102,8 +102,8 @@ func parseXMLDOM(src string, doc *DOMDocument) *domNode {
 // sibling when the combined text can still be spelled inside one section, as
 // libxml does.
 func addDOMCData(parent *domNode, text string) *DOMCdataSection {
-	if n := len(parent.ChildNodes); n > 0 {
-		if prev, ok := parent.ChildNodes[n-1].(*DOMCdataSection); ok && !strings.Contains(prev.NodeValue+text, "]]>") {
+	if n := len(parent.children); n > 0 {
+		if prev, ok := parent.children[n-1].(*DOMCdataSection); ok && !strings.Contains(prev.NodeValue+text, "]]>") {
 			prev.NodeValue += text
 			prev.Data = prev.NodeValue
 			prev.TextContent = prev.NodeValue
@@ -113,7 +113,7 @@ func addDOMCData(parent *domNode, text string) *DOMCdataSection {
 	section := newDOMCdataSection(text)
 	section.OwnerDocument = parent.OwnerDocument
 	section.parent = parent
-	parent.ChildNodes = append(parent.ChildNodes, section)
+	parent.children = append(parent.children, section)
 	return section
 }
 
@@ -219,7 +219,7 @@ func syncXMLAttributes(n *domNode) {
 	if n.NodeType == 1 {
 		n.syncAttributes()
 	}
-	for _, child := range n.ChildNodes {
+	for _, child := range n.children {
 		if c := nodeOf(child); c != nil {
 			syncXMLAttributes(c)
 		}
@@ -243,7 +243,7 @@ func (d *DOMDocument) LoadXML(xml string, _ ...int64) bool {
 	d.root = parseXMLDOM(xml, d)
 	d.DocumentElement = nil
 	d.syncChildren()
-	for _, child := range d.root.ChildNodes {
+	for _, child := range d.root.children {
 		if n := nodeOf(child); n != nil && n.NodeType == 1 {
 			if e, ok := n.self.(*DOMElement); ok {
 				d.DocumentElement = e

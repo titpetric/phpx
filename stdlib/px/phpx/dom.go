@@ -65,6 +65,7 @@ func (*DOMImplementation) CreateDocumentType(name string, _ ...string) *DOMDocum
 	d.NodeName = name
 	d.Name = name
 	d.NodeType = 10
+	d.ChildNodes = &DOMNodeList{}
 	d.self = d
 	return d
 }
@@ -79,7 +80,7 @@ func (*DOMImplementation) CreateDocument(_ any, qualifiedName string, doctype an
 	if dt, ok := doctype.(*DOMDocumentType); ok && dt != nil {
 		dt.OwnerDocument = d
 		dt.parent = d.root
-		d.root.ChildNodes = append(d.root.ChildNodes, dt)
+		d.root.children = append(d.root.children, dt)
 		d.docType = "<!DOCTYPE " + dt.Name + ">"
 		d.htmlDoc = true
 	}
@@ -120,8 +121,10 @@ type DOMDocument struct {
 	Encoding any
 	// ChildNodes is the document's children, the list php's serialiser walks;
 	// root is the same tree in the shape the XPath walk and the parse use.
-	ChildNodes []any
-	root       *domNode
+	ChildNodes *DOMNodeList
+	// TextContent is php's document textContent: the text of the whole tree.
+	TextContent string
+	root        *domNode
 	// htmlDoc marks a document LoadHTML built, which SaveHTML serialises with
 	// the doctype and the html element php's parse gives it. docType is the
 	// doctype line the serialisation writes, "" when the parse read none and
@@ -255,7 +258,8 @@ type domNode struct {
 	// HTML element parsed with no namespace answers NULL for the namespace.
 	LocalName       string
 	NamespaceURI    any
-	ChildNodes      []any
+	children        []any
+	ChildNodes      *DOMNodeList
 	ParentNode      any
 	PreviousSibling any
 	NextSibling     any
@@ -279,7 +283,7 @@ type domNode struct {
 }
 
 func newDOMDocument() *DOMDocument {
-	return &DOMDocument{}
+	return &DOMDocument{ChildNodes: &DOMNodeList{}}
 }
 
 func newDOMElement(name, value string) *DOMElement {
@@ -291,7 +295,17 @@ func newDOMElement(name, value string) *DOMElement {
 	e.NodeValue = value
 	e.TextContent = value
 	e.Attrs = map[string]string{}
+	e.ChildNodes = &DOMNodeList{}
 	e.self = e
+	if value != "" {
+		// php's createElement($name, $value) and DOMElement::__construct add
+		// the value as a text child, not only as nodeValue.
+		t := newDOMText(value)
+		t.parent = &e.domNode
+		t.OwnerDocument = e.OwnerDocument
+		e.children = append(e.children, t)
+		e.syncChildList()
+	}
 	return e
 }
 
@@ -304,6 +318,7 @@ func newXMLElement(name string) *DOMElement {
 	e.TagName = name
 	e.NodeType = 1
 	e.Attrs = map[string]string{}
+	e.ChildNodes = &DOMNodeList{}
 	e.self = e
 	return e
 }
@@ -315,6 +330,7 @@ func newDOMText(value string) *DOMText {
 	t.NodeValue = value
 	t.Data = value
 	t.TextContent = value
+	t.ChildNodes = &DOMNodeList{}
 	t.self = t
 	return t
 }
@@ -326,6 +342,7 @@ func newDOMComment(value string) *DOMComment {
 	c.NodeValue = value
 	c.Data = value
 	c.TextContent = value
+	c.ChildNodes = &DOMNodeList{}
 	c.self = c
 	return c
 }
@@ -342,6 +359,7 @@ func newDOMProcessingInstruction(content string) *DOMProcessingInstruction {
 	p.NodeType = 7
 	p.TextContent = p.NodeValue
 	p.piSelfClose = true
+	p.ChildNodes = &DOMNodeList{}
 	p.self = p
 	return p
 }
@@ -353,6 +371,7 @@ func newDOMCdataSection(value string) *DOMCdataSection {
 	c.NodeValue = value
 	c.Data = value
 	c.TextContent = value
+	c.ChildNodes = &DOMNodeList{}
 	c.self = c
 	return c
 }
@@ -367,7 +386,7 @@ func (d *DOMDocument) LoadHTML(html string, flags ...int64) bool {
 	d.htmlDoc = true
 	d.DocumentElement = nil
 	d.syncChildren()
-	for _, child := range d.root.ChildNodes {
+	for _, child := range d.root.children {
 		if n := nodeOf(child); n != nil && n.NodeType == 1 && n.NodeName == "html" {
 			if e, ok := n.self.(*DOMElement); ok {
 				d.DocumentElement = e
@@ -389,7 +408,7 @@ func (d *DOMDocument) SaveXML(node ...any) string {
 		return ""
 	}
 	var b strings.Builder
-	for _, child := range d.root.ChildNodes {
+	for _, child := range d.root.children {
 		b.WriteString(saveDOMNode(nodeOf(child)))
 	}
 	return b.String()
@@ -409,7 +428,7 @@ func (d *DOMDocument) SaveHTML(node ...any) string {
 		b.WriteString(d.docType)
 		b.WriteString("\n")
 	}
-	for _, child := range d.root.ChildNodes {
+	for _, child := range d.root.children {
 		// The doctype line is written above; the node the factory attached
 		// carries the same name and is skipped here.
 		if n := nodeOf(child); n != nil && n.NodeType == 10 {
@@ -435,7 +454,7 @@ func (d *DOMDocument) AppendChild(child any) any {
 	c := nodeOf(child)
 	c.OwnerDocument = d
 	c.parent = d.root
-	d.root.ChildNodes = append(d.root.ChildNodes, child)
+	d.root.children = append(d.root.children, child)
 	d.root.reflow()
 	d.syncChildren()
 	if e, ok := child.(*DOMElement); ok && d.DocumentElement == nil {
@@ -448,10 +467,12 @@ func (d *DOMDocument) AppendChild(child any) any {
 // serialiser walks. root and ChildNodes share the slice the appends built.
 func (d *DOMDocument) syncChildren() {
 	if d.root == nil {
-		d.ChildNodes = nil
+		d.ChildNodes = &DOMNodeList{}
 		return
 	}
+	d.root.syncChildList()
 	d.ChildNodes = d.root.ChildNodes
+	d.TextContent = domTextContent(d.root)
 }
 
 // RemoveChild detaches a node from the document and answers it. php's
@@ -493,6 +514,7 @@ func (d *DOMDocument) CreateDocumentFragment() *DOMDocumentFragment {
 	f.NodeName = "#document-fragment"
 	f.NodeType = 11
 	f.OwnerDocument = d
+	f.ChildNodes = &DOMNodeList{}
 	f.self = f
 	return f
 }
@@ -553,13 +575,13 @@ func (d *DOMDocument) GetElementsByTagName(name string) *DOMNodeList {
 		if n.NodeType == 1 && (want == "*" || n.NodeName == want || strings.ToLower(n.NodeName) == want) {
 			out.items = append(out.items, n.self)
 		}
-		for _, child := range n.ChildNodes {
+		for _, child := range n.children {
 			if c := nodeOf(child); c != nil {
 				walk(c)
 			}
 		}
 	}
-	for _, child := range d.root.ChildNodes {
+	for _, child := range d.root.children {
 		if c := nodeOf(child); c != nil {
 			walk(c)
 		}
@@ -588,13 +610,13 @@ func (n *domNode) GetElementsByTagName(name string) *DOMNodeList {
 		if n.NodeType == 1 && (want == "*" || n.NodeName == want || strings.ToLower(n.NodeName) == want) {
 			out.items = append(out.items, n.self)
 		}
-		for _, child := range n.ChildNodes {
+		for _, child := range n.children {
 			if c := nodeOf(child); c != nil {
 				walk(c)
 			}
 		}
 	}
-	for _, child := range n.ChildNodes {
+	for _, child := range n.children {
 		if c := nodeOf(child); c != nil {
 			walk(c)
 		}
@@ -654,11 +676,11 @@ func (n *domNode) SetIDAttribute(_ string, _ bool) {}
 func (n *domNode) HasAttributes() bool { return n != nil && len(n.Attrs) > 0 }
 
 // HasChildNodes reports whether the node holds a child, as php's node does.
-func (n *domNode) HasChildNodes() bool { return n != nil && len(n.ChildNodes) > 0 }
+func (n *domNode) HasChildNodes() bool { return n != nil && len(n.children) > 0 }
 
 // HasChildNodes reports whether the document holds a child node.
 func (d *DOMDocument) HasChildNodes() bool {
-	return d != nil && d.root != nil && len(d.root.ChildNodes) > 0
+	return d != nil && d.root != nil && len(d.root.children) > 0
 }
 
 // XInclude answers 0, the substitution count of a document that includes
@@ -686,9 +708,9 @@ func (n *domNode) RemoveChild(child any) any {
 	if c == nil {
 		return nil
 	}
-	for i, have := range n.ChildNodes {
+	for i, have := range n.children {
 		if nodeOf(have) == c {
-			n.ChildNodes = append(n.ChildNodes[:i], n.ChildNodes[i+1:]...)
+			n.children = append(n.children[:i], n.children[i+1:]...)
 			c.parent = nil
 			n.reflow()
 			return child
@@ -705,7 +727,7 @@ func (n *domNode) appendChild(child any) any {
 	}
 	c.parent = n
 	c.OwnerDocument = n.OwnerDocument
-	n.ChildNodes = append(n.ChildNodes, child)
+	n.children = append(n.children, child)
 	n.reflow()
 	return child
 }
@@ -713,7 +735,7 @@ func (n *domNode) appendChild(child any) any {
 // reflow recomputes first/last child and the sibling links php exposes.
 func (n *domNode) reflow() {
 	n.FirstChild, n.LastChild = nil, nil
-	for i, child := range n.ChildNodes {
+	for i, child := range n.children {
 		c := nodeOf(child)
 		if c == nil {
 			continue
@@ -721,12 +743,12 @@ func (n *domNode) reflow() {
 		c.ParentNode = n.self
 		c.PreviousSibling, c.NextSibling = nil, nil
 		if i > 0 {
-			if prev := nodeOf(n.ChildNodes[i-1]); prev != nil {
+			if prev := nodeOf(n.children[i-1]); prev != nil {
 				c.PreviousSibling = prev.self
 			}
 		}
-		if i+1 < len(n.ChildNodes) {
-			if next := nodeOf(n.ChildNodes[i+1]); next != nil {
+		if i+1 < len(n.children) {
+			if next := nodeOf(n.children[i+1]); next != nil {
 				c.NextSibling = next.self
 			}
 		}
@@ -735,6 +757,21 @@ func (n *domNode) reflow() {
 		}
 		n.LastChild = child
 	}
+	if n.NodeType == 1 {
+		n.NodeValue = domTextContent(n)
+		n.TextContent = n.NodeValue
+	}
+	n.syncChildList()
+}
+
+// syncChildList mirrors the tree's children into the live DOMNodeList the
+// childNodes property exposes, keeping the pointer a caller may hold.
+func (n *domNode) syncChildList() {
+	if n.ChildNodes == nil {
+		n.ChildNodes = &DOMNodeList{}
+	}
+	n.ChildNodes.Length = int64(len(n.children))
+	n.ChildNodes.items = append(n.ChildNodes.items[:0], n.children...)
 }
 
 // nodeOf answers the shared node behind a typed value.

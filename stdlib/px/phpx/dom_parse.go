@@ -30,7 +30,7 @@ func parseDOM(html string, doc *DOMDocument) *domNode {
 		n := nodeOf(v)
 		n.OwnerDocument = doc
 		n.parent = top()
-		top().ChildNodes = append(top().ChildNodes, v)
+		top().children = append(top().children, v)
 		return n
 	}
 
@@ -165,7 +165,7 @@ func htmlSourceDoctype(html string) string {
 // opens a paragraph. An input that declares html keeps its own element.
 func wrapHTMLDocument(root *domNode, doc *DOMDocument) {
 	var prolog, nodes []any
-	for _, v := range root.ChildNodes {
+	for _, v := range root.children {
 		n := nodeOf(v)
 		if len(nodes) == 0 && n != nil && (n.NodeType == 7 || n.NodeType == 8) {
 			prolog = append(prolog, v)
@@ -187,7 +187,7 @@ func wrapHTMLDocument(root *domNode, doc *DOMDocument) {
 	}
 	var head, body *DOMElement
 	var loose []any
-	for _, v := range shell.domNode.ChildNodes {
+	for _, v := range shell.domNode.children {
 		n := nodeOf(v)
 		if n == nil || n.NodeType != 1 {
 			loose = append(loose, v)
@@ -228,14 +228,14 @@ func wrapHTMLDocument(root *domNode, doc *DOMDocument) {
 			body.domNode.attach(v)
 		}
 	}
-	shell.domNode.ChildNodes = nil
+	shell.domNode.children = nil
 	if head != nil {
-		shell.domNode.ChildNodes = append(shell.domNode.ChildNodes, head)
+		shell.domNode.children = append(shell.domNode.children, head)
 	}
 	if body != nil {
-		shell.domNode.ChildNodes = append(shell.domNode.ChildNodes, body)
+		shell.domNode.children = append(shell.domNode.children, body)
 	}
-	root.ChildNodes = append(prolog, shell)
+	root.children = append(prolog, shell)
 	linkDOMParents(root, doc)
 }
 
@@ -267,13 +267,13 @@ func (n *domNode) attach(v any) {
 		return
 	}
 	c.parent = n
-	n.ChildNodes = append(n.ChildNodes, v)
+	n.children = append(n.children, v)
 }
 
 // linkDOMParents sets the owner document and parent of every node below n.
 func linkDOMParents(n *domNode, doc *DOMDocument) {
 	n.OwnerDocument = doc
-	for _, v := range n.ChildNodes {
+	for _, v := range n.children {
 		if c := nodeOf(v); c != nil {
 			c.parent = n
 			linkDOMParents(c, doc)
@@ -366,7 +366,7 @@ func closeDOMElement(stack []*domNode, name string) []*domNode {
 
 // reflowDOM fills first/last child and the sibling links after the parse.
 func reflowDOM(n *domNode) {
-	for _, child := range n.ChildNodes {
+	for _, child := range n.children {
 		c := nodeOf(child)
 		if c == nil {
 			continue
@@ -386,7 +386,7 @@ func domTextContent(n *domNode) string {
 		return n.NodeValue
 	}
 	var b strings.Builder
-	for _, child := range n.ChildNodes {
+	for _, child := range n.children {
 		if c := nodeOf(child); c != nil {
 			b.WriteString(domTextContent(c))
 		}
@@ -428,12 +428,12 @@ func saveDOMNode(n *domNode) string {
 		b.WriteString(escapeDOMAttr(n.Attrs[name]))
 		b.WriteString(`"`)
 	}
-	if voidElements[n.NodeName] && len(n.ChildNodes) == 0 {
+	if voidElements[n.NodeName] && len(n.children) == 0 {
 		b.WriteString("/>")
 		return b.String()
 	}
 	b.WriteString(">")
-	for _, child := range n.ChildNodes {
+	for _, child := range n.children {
 		b.WriteString(saveDOMNode(nodeOf(child)))
 	}
 	b.WriteString("</")
@@ -465,7 +465,7 @@ func saveHTMLNode(n *domNode) string {
 	if voidElements[n.NodeName] {
 		return b.String()
 	}
-	for _, child := range n.ChildNodes {
+	for _, child := range n.children {
 		b.WriteString(saveHTMLNode(nodeOf(child)))
 	}
 	b.WriteString("</")
