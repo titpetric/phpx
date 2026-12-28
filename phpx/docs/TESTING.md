@@ -2,7 +2,7 @@
 
 phpx runs PHP on Go. This report measures what a team that wants to put a Laravel or Filament application on phpx can rely on today, and what each number does and does not mean. It runs five open-source consumer apps, at the commits below, through five consumer tests and each app's own test suite. The reference is `php 8.4.29`, and every expected output comes from php.
 
-Sprint 80 closed the walls the candidate `travel-agency-crm` exposed in its payment, document, audit and PDF suites and re-measured the consumer trees at this tree. A property redeclaration compares resolved type names, so an imported alias is not a type change. an inaccessible static callable falls to `__callStatic` and `ReflectionMethod::invoke` runs its member directly. interface chains autoload the interfaces they extend. `SplFileInfo` keeps its pathname apart from a subclass's own `$path` property. `mb_convert_case(MB_CASE_TITLE)` breaks words as php does. a hand-built DOM exposes a live `DOMNodeList` and php's `DOMNode`/`DOMCharacterData` hierarchy. and the openssl extension generates, exports, signs with and applies RSA keys raw, unlocking the PS256/RSA-OAEP path `HblGatewayTest` exercises. Seven new fixtures settle each against php, and the consumer list stays at five.
+Sprint 81 bound json_validate, the stream helpers, iconv's UTF-8 helpers, the INI parsers and the key-derivation functions, and corrected json_decode's depth check. Five new fixtures bring the fork's matrix to 380. Sprint 80 closed the walls the candidate `travel-agency-crm` exposed in its payment, document, audit and PDF suites and re-measured the consumer trees at this tree. A property redeclaration compares resolved type names, so an imported alias is not a type change. an inaccessible static callable falls to `__callStatic` and `ReflectionMethod::invoke` runs its member directly. interface chains autoload the interfaces they extend. `SplFileInfo` keeps its pathname apart from a subclass's own `$path` property. `mb_convert_case(MB_CASE_TITLE)` breaks words as php does. a hand-built DOM exposes a live `DOMNodeList` and php's `DOMNode`/`DOMCharacterData` hierarchy. and the openssl extension generates, exports, signs with and applies RSA keys raw, unlocking the PS256/RSA-OAEP path `HblGatewayTest` exercises. Seven new fixtures settle each against php, and the consumer list stays at five.
 
 | Commit | Area | Change |
 |---|---|---|
@@ -13,7 +13,7 @@ Sprint 80 closed the walls the candidate `travel-agency-crm` exposed in its paym
 
 | What moved | Before | After |
 |---|---|---|
-| Fork fixtures | 368 pass on flatstack, runtime and php | **375 pass on all three runtimes**, 7 new fixtures |
+| Fork fixtures | 375 pass on flatstack, runtime and php | **380 pass on all three runtimes**, 5 new fixtures |
 | Consumer profiles | sprint 79 numbers | **simple-cms 254 of 254 in 12:17 (352 of 390, 90.3%), erpsaas 49 of 49 in 3:59 (1,506 of 7,213, 20.9%), dewakoding 13 of 13 in 21.20 s (90 of 1,779, 5.1%), urlhub 355 of 357 in 12:33 (526 of 538, 97.8%), akaunting `tests/Unit` 97 of 97 in 1.325 s (257 of 21,245, 1.2%)** |
 | `travel-agency-crm` | `tests/Unit` 8 of 8 in 0.76 s, `BookingNumberTest` 2 of 2 in 7.98 s, 103 selected Feature tests | **`tests/Unit` 8 of 8 in 0.76 s, `BookingNumberTest` 2 of 2 in 7.98 s (203 of 4,454, 4.6%), `HblGatewayTest` 21 of 21 at 72 assertions in 75.63 s under `--cover` (520 of 4,454, 11.7%, 110 of 433 files)**; 22 Feature walls closed, 5 GD tests remain; full 710 tree still not complete |
 
@@ -348,7 +348,7 @@ The fork's fixture tree is the language's measure: every fixture's expected outp
 
 | Suite                                                                       | Count        | Result                                                                 |
 |-----------------------------------------------------------------------------|--------------|------------------------------------------------------------------------|
-| `phpx test --matrix --skip-php=false ./phpx/testdata/...` (the fork's tree) | 375          | 375 pass on flatstack, runtime and php, re-run 2026-12-28 at this tree |
+| `phpx test --matrix --skip-php=false ./phpx/testdata/...` (the fork's tree) | 380          | 380 pass on flatstack, runtime and php, re-run 2026-12-29 at this tree |
 | `phpx test --matrix --skip-php=false ./tests/...` (upstream)                | 323          | 323 pass                                                               |
 | `go test ./...` / `go test -tags phpx ./...`                                | 3,944 cases  | pass on both builds (tagged 3,943 pass, 1 skip at 62.9%; untagged 3,731 pass, 1 skip), `go vet` clean |
 | phpunit 11.5 from its source tree, `compare.sh`                             | 9 files      | `same` for each                                                        |

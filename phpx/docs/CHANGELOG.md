@@ -2,6 +2,18 @@
 
 User requests and the work in flight, newest first. The upstream follows and the migration steps are in the root [CHANGELOG.md](../../CHANGELOG.md); the measure each entry cites is in [TESTING.md](TESTING.md), and the areas and sprints are in [AREAS.md](AREAS.md).
 
+## 2026-12-29 - sprint 81
+
+The request for this run: pick up maintenance and implementation work for the fork, keep the integration list and tested surface refreshed from the repository, close the next open compatibility items, update dependencies, run the fixtures and Go gates, and benchmark the interpreter.
+
+- **`json_validate` is bound and `json_decode` counts depth as php does.** `json_validate` validates without building a value, records syntax, depth and UTF-8 failures in `json_last_error()` and honours `JSON_INVALID_UTF8_IGNORE`. The decoder refused a document nested exactly as deep as `$depth`; php accepts one level fewer and refuses at the limit, so `json_decode` and `json_validate` share the corrected check. Laravel's `Str::isJson` and PHPUnit's `IsJson` constraint call it. Fixture `phpx/testdata/functions/json_validate.phpt`.
+- **The stream helpers Laravel and Symfony reach are bound.** `readfile`, `fpassthru` and `fgetc` copy or read one byte from a handle, and `stream_is_local` separates local wrappers from remote and data URLs. Fixture `phpx/testdata/functions/stream_measures.phpt`.
+- **iconv's string helpers count UTF-8 characters.** `iconv_strlen`, `iconv_substr`, `iconv_strpos` and `iconv_strrpos` work in character offsets and lengths with php's negative offset and length forms. Fixture `phpx/testdata/functions/iconv_utf8.phpt`.
+- **`parse_ini_file` and `parse_ini_string` read php's INI syntax.** Comments, sections, quoted values, appended arrays and the normal, raw and typed scanners are parsed. Symfony's translation and dependency-injection loaders call them. Fixture `phpx/testdata/functions/parse_ini.phpt`.
+- **`hash_hkdf` and `hash_pbkdf2` derive keys.** HKDF expands a key with optional info and salt, and PBKDF2 derives over a salt and iteration count in hex or raw bytes with php's length argument. Laravel's Mercure encrypter calls `hash_hkdf()`. Fixture `phpx/testdata/functions/hash_pbkdf2_hkdf.phpt`.
+- **The integration list is re-read from the repository.** Five consumer applications, twenty-one framework shims under `phpx/testdata/frameworks/`, fifteen library suites from `phpx/testdata/upstream/libraries.txt`, and 380 fixtures in the fork's tree with 323 in upstream's. The candidate `travel-agency-crm` stays a candidate, and the consumer list stays capped at five.
+- **Dependencies, gates and the loop benchmark.** `go get -u ./...` leaves the module requirements unchanged. The fork's fixture tree passes 380 of 380 on flatstack, runtime and php; `go test ./...`, `go test -tags phpx ./...`, `go vet` on both builds and `lint-delta` pass. The loop answers 603.5 ms median (597.5 ms min) at 33,212 KiB peak RSS against php's 46.1 ms.
+
 ## 2026-12-28 - sprint 80
 
 The request for this run: implement next steps, increase test measurement for php projects and code coverage, review real Laravel and Filament projects for up to five consumer-focused tests without extending the list beyond five, and refresh the holistic TESTING.md with per-project verdicts, blockers, what a pass means and what the measurements mean for integration.
