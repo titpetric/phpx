@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/titpetric/phpx/internal/phpval"
+	"github.com/titpetric/phpx/modelutil"
 	"github.com/titpetric/phpx/runner"
 )
 
@@ -16,38 +18,77 @@ const (
 	lockEx     = 2 // LOCK_EX
 )
 
+func putContents(data any) (string, io.Reader, error) {
+	switch d := data.(type) {
+	case nil:
+		return "", nil, nil
+	case string:
+		return d, nil, nil
+	case []byte:
+		return string(d), nil, nil
+	case io.Reader:
+		return "", d, nil
+	}
+	if modelutil.IsCollection(data) {
+		parts, err := phpval.Strings(data)
+		if err != nil {
+			return "", nil, err
+		}
+		return strings.Join(parts, ""), nil, nil
+	}
+	return phpval.String(data), nil, nil
+}
+
 func registerWrites(rt *runner.Runtime, r filesRoot) {
 	rt.SetConst("FILE_APPEND", int64(fileAppend))
 	rt.SetConst("LOCK_EX", int64(lockEx))
 
 	// file_put_contents writes $data to $filename and returns the number of
-	// bytes written, or false on failure; FILE_APPEND appends in place of
-	// truncating, LOCK_EX does nothing. It refuses a path outside
-	// writable_paths.
-	rt.RegisterFunc("file_put_contents", func(filename, data string, flags ...int64) (any, error) {
+	// bytes written, or false on failure; $data may be a string, an array of
+	// values or a readable stream, FILE_APPEND appends in place of truncating,
+	// LOCK_EX does nothing. It refuses a path outside writable_paths.
+	rt.RegisterFunc("file_put_contents", func(filename string, data any, args ...any) (any, error) {
+		body, reader, err := putContents(data)
+		if err != nil {
+			return false, err
+		}
 		if scheme, ok := strings.CutPrefix(filename, "php://"); ok {
-			return writeStream(rt, scheme, data), nil
+			if reader != nil {
+				b, readErr := io.ReadAll(reader)
+				if readErr != nil {
+					return false, nil
+				}
+				body = string(b)
+			}
+			return writeStream(rt, scheme, body), nil
 		}
 		name, err := r.resolveWrite("file_put_contents", filename)
 		if err != nil {
 			return false, err
 		}
 		mode := os.O_CREATE | os.O_WRONLY | os.O_TRUNC
-		if len(flags) > 0 && flags[0]&fileAppend != 0 {
+		if len(args) > 0 && phpval.Int(args[0])&fileAppend != 0 {
 			mode = os.O_CREATE | os.O_WRONLY | os.O_APPEND
 		}
 		f, err := os.OpenFile(name, mode, 0o644)
 		if err != nil {
 			return false, nil
 		}
-		n, err := f.WriteString(data)
+		var n int64
+		if reader != nil {
+			written, copyErr := io.Copy(f, reader)
+			n, err = written, copyErr
+		} else {
+			written, writeErr := f.WriteString(body)
+			n, err = int64(written), writeErr
+		}
 		if closeErr := f.Close(); err == nil {
 			err = closeErr
 		}
 		if err != nil {
 			return false, nil
 		}
-		return int64(n), nil
+		return n, nil
 	})
 
 	// mkdir creates $directory and any missing parents; it ignores
