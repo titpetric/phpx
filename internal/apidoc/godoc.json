@@ -193,6 +193,16 @@
         "code"
       ]
     },
+    "Dom\\HTMLDocument": {
+      "params": [
+        "rest"
+      ]
+    },
+    "Dom\\XMLDocument": {
+      "params": [
+        "rest"
+      ]
+    },
     "DomainException": {
       "comment": [
         "Exception is PHP's base exception class; the SPL exception and Error",
@@ -2294,6 +2304,116 @@
         }
       }
     },
+    "github.com/titpetric/phpx/stdlib/px/phpx.XMLReader": {
+      "methods": {
+        "Close": {
+          "comment": [
+            "close releases the parsed document and clears the cursor's properties."
+          ]
+        },
+        "Expand": {
+          "comment": [
+            "expand answers the current element as a DOMElement node."
+          ]
+        },
+        "GetAttribute": {
+          "comment": [
+            "get_attribute answers the named attribute of the current element, or nil."
+          ],
+          "params": [
+            "name"
+          ]
+        },
+        "GetAttributeNo": {
+          "comment": [
+            "get_attribute_no answers the attribute at index in document order, or nil."
+          ],
+          "params": [
+            "index"
+          ]
+        },
+        "GetAttributeNs": {
+          "comment": [
+            "get_attribute_ns answers the attribute with the local name and namespace."
+          ],
+          "params": [
+            "name",
+            "unused"
+          ]
+        },
+        "GetParserProperty": {
+          "comment": [
+            "get_parser_property answers false: this reader carries no parser options."
+          ],
+          "params": [
+            "unused"
+          ]
+        },
+        "IsValid": {
+          "comment": [
+            "is_valid answers true once the document parsed."
+          ]
+        },
+        "LookupNamespace": {
+          "comment": [
+            "lookup_namespace answers the namespace URI bound to a prefix, empty when",
+            "the document declares none."
+          ],
+          "params": [
+            "unused"
+          ]
+        },
+        "Next": {
+          "comment": [
+            "next skips the current subtree and moves to the next sibling node, or to",
+            "the next element whose local name the optional argument names. From an",
+            "unpositioned reader it moves to the document element."
+          ],
+          "params": [
+            "args"
+          ]
+        },
+        "Open": {
+          "comment": [
+            "open reads the document at uri, which is a file path or php's",
+            "`zip://archive#entry` wrapper, and parses it."
+          ],
+          "params": [
+            "uri",
+            "unused"
+          ]
+        },
+        "Read": {
+          "comment": [
+            "read advances the cursor to the next node in document order."
+          ]
+        },
+        "ReadInnerXml": {
+          "comment": [
+            "read_inner_xml answers the serialised content below the current node."
+          ]
+        },
+        "ReadOuterXml": {
+          "comment": [
+            "read_outer_xml answers the serialised current node with its markup."
+          ]
+        },
+        "ReadString": {
+          "comment": [
+            "read_string answers the text content of the current node."
+          ]
+        },
+        "SetParserProperty": {
+          "comment": [
+            "set_parser_property accepts an option and reports it was set."
+          ],
+          "params": [
+            "unused1",
+            "unused2"
+          ]
+        }
+      }
+    },
     "github.com/titpetric/phpx/stdlib/px/phpx.XMLWriter": {
       "methods": {
         "EndAttribute": {
@@ -2459,15 +2579,41 @@
     },
     "github.com/titpetric/phpx/stdlib/px/phpx.ZipArchive": {
       "fields": {
-        "Name": [
-          "Name and NumFiles are php's public properties, read by reflection on",
-          "the host value."
+        "Filename": [
+          "Filename, NumFiles, LastID and Comment are php's public properties, read",
+          "by reflection on the host value."
         ]
       },
       "methods": {
+        "AddEmptyDir": {
+          "comment": [
+            "add_empty_dir adds an empty directory entry, ending with a slash as php does."
+          ],
+          "params": [
+            "name"
+          ]
+        },
+        "AddFile": {
+          "comment": [
+            "add_file adds the file at filename under entryname, or under its own path."
+          ],
+          "params": [
+            "filename",
+            "args"
+          ]
+        },
+        "AddFromString": {
+          "comment": [
+            "add_from_string adds or replaces the named entry with content."
+          ],
+          "params": [
+            "name",
+            "content"
+          ]
+        },
         "Close": {
           "comment": [
-            "close releases the archive and clears the properties it set."
+            "close writes the entries when the archive changed and releases the handle."
           ]
         },
         "Count": {
@@ -2475,9 +2621,25 @@
             "count answers Countable's count, php's numFiles."
           ]
         },
+        "DeleteIndex": {
+          "comment": [
+            "delete_index removes the entry at index and answers whether it existed."
+          ],
+          "params": [
+            "index"
+          ]
+        },
+        "DeleteName": {
+          "comment": [
+            "delete_name removes the named entry and answers whether it existed."
+          ],
+          "params": [
+            "name"
+          ]
+        },
         "GetArchiveComment": {
           "comment": [
-            "get_archive_comment answers the archive comment, which this binding never reads."
+            "get_archive_comment answers the archive comment."
           ],
           "params": [
             "unused"
@@ -2521,11 +2683,57 @@
         },
         "Open": {
           "comment": [
-            "open reads the archive at filename and answers true, or php's error code."
+            "open opens or creates the archive at filename. The flags follow php:",
+            "CREATE makes a missing file, OVERWRITE empties the archive, EXCL refuses an",
+            "existing one and RDONLY keeps the handle for reading."
           ],
           "params": [
             "filename",
-            "unused"
+            "args"
+          ]
+        },
+        "RenameIndex": {
+          "comment": [
+            "rename_index renames the entry at index when the target name is free."
+          ],
+          "params": [
+            "index",
+            "new_name"
+          ]
+        },
+        "RenameName": {
+          "comment": [
+            "rename_name renames the named entry when the target name is free."
+          ],
+          "params": [
+            "old_name",
+            "new_name"
+          ]
+        },
+        "SetArchiveComment": {
+          "comment": [
+            "set_archive_comment sets the archive comment written on close."
+          ],
+          "params": [
+            "comment"
+          ]
+        },
+        "SetCompressionIndex": {
+          "comment": [
+            "set_compression_index sets the compression method of the entry at index."
+          ],
+          "params": [
+            "index",
+            "method"
+          ]
+        },
+        "SetCompressionName": {
+          "comment": [
+            "set_compression_name sets the compression method of the named entry."
+          ],
+          "params": [
+            "name",
+            "method"
           ]
         },
         "StatIndex": {
@@ -2543,6 +2751,20 @@
           ],
           "params": [
             "name",
+            "unused"
+          ]
+        },
+        "UnchangeIndex": {
+          "params": [
+            "unused"
+          ]
+        },
+        "UnchangeName": {
+          "comment": [
+            "UnchangeName, UnchangeIndex, UnchangeArchive and UnchangeAll are no-ops in",
+            "this binding, which buffers edits rather than rolling them back."
+          ],
+          "params": [
             "unused"
           ]
         }

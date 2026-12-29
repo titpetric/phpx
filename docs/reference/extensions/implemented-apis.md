@@ -3251,6 +3251,28 @@ function gethostbynamel(string $host): mixed
 function getmxrr(string $string, &$ref, mixed ...$args): bool
 ```
 
+### Runtime\PX\DOM
+
+```php
+Dom\HTMLDocument::createEmpty(mixed ...$rest): DOMDocument
+```
+
+```php
+Dom\HTMLDocument::createFromFile(string $filename, mixed ...$rest): DOMDocument
+```
+
+```php
+Dom\HTMLDocument::createFromString(string $source, mixed ...$rest): DOMDocument
+```
+
+```php
+Dom\XMLDocument::createFromFile(string $filename, mixed ...$rest): DOMDocument
+```
+
+```php
+Dom\XMLDocument::createFromString(string $source, mixed ...$rest): DOMDocument
+```
+
 ### Runtime\PX\Datefmt
 
 ```php
@@ -3906,6 +3928,15 @@ function json_last_error(): int
 
 ```php
 function json_last_error_msg(): string
+```
+
+```php
+/**
+ * json_validate reports whether $text is well-formed json without building
+ * a value, and records the failure in json_last_error() the same way a
+ * decode does. Only JSON_INVALID_UTF8_IGNORE applies to a validation.
+ */
+function json_validate(string $text, mixed ...$rest): bool
 ```
 
 ### Runtime\PX\Late
@@ -5090,6 +5121,69 @@ function wordwrap(string $str, mixed ...$rest): string
 function zlib_get_coding_type(): mixed
 ```
 
+### Runtime\PX\StdlibExtra
+
+```php
+/**
+ * fgetc reads one byte from $stream and answers it, or false at the end
+ * of the handle.
+ */
+function fgetc(mixed $stream): mixed
+```
+
+```php
+/**
+ * fpassthru writes what is left of $stream to the output and answers the
+ * bytes written, or false when the handle cannot be read.
+ */
+function fpassthru(mixed $stream): mixed
+```
+
+```php
+function hash_hkdf(string $algo, string $key, mixed ...$rest): string
+```
+
+```php
+function hash_pbkdf2(string $algo, string $password, string $salt, int $iterations, mixed ...$rest): string
+```
+
+```php
+function iconv_strpos(string $s, string $needle, mixed ...$remainder): mixed
+```
+
+```php
+function iconv_strrpos(string $s, string $needle, mixed ...$remainder): mixed
+```
+
+```php
+function iconv_substr(string $s, int $start, mixed ...$rest): mixed
+```
+
+```php
+function parse_ini_file(string $name, mixed ...$rest): mixed
+```
+
+```php
+function parse_ini_string(string $text, mixed ...$rest): mixed
+```
+
+```php
+/**
+ * readfile writes every byte of $filename to the output and answers the
+ * byte count, or false with php's warning when the file will not open.
+ */
+function readfile(string $name): mixed
+```
+
+```php
+/**
+ * stream_is_local reports whether the name or resource names a local
+ * stream: a plain path, file://, php:// or an unknown wrapper are local,
+ * while http, ftp, data and friends are not.
+ */
+function stream_is_local(mixed $value): bool
+```
+
 ### Runtime\PX\Strings
 
 #### Runtime\PX\Strings
@@ -5958,6 +6052,230 @@ class DateTimeZone
 
     // get_offset is the zone's offset from UTC in seconds at the given moment.
     public function get_offset(mixed $at): int {}
+}
+```
+
+### `Dom\HTMLDocument`
+
+Registered from `stdlib/px/phpx`.
+
+Area `Runtime\PX\DOM`.
+
+```php
+class Dom\HTMLDocument
+{
+    public function __construct(mixed ...$rest) {}
+
+    /**
+     * append_child attaches a node below the document and answers it, which is how
+     * a tree is built by hand: `$doc->appendChild($doc->createElement('root'))`.
+     * The first element becomes documentElement.
+     */
+    public function append_child(mixed $child): mixed {}
+
+    // create_cdata_section builds a CDATA node owned by the document.
+    public function create_cdata_section(string $value): mixed {}
+
+    // create_comment builds a comment node owned by the document.
+    public function create_comment(string $value): DOMComment {}
+
+    /**
+     * create_document_fragment builds a container the parser fills before it
+     * inserts the nodes into a document.
+     */
+    public function create_document_fragment(): mixed {}
+
+    // create_element builds an element node owned by the document.
+    public function create_element(string $name, string ...$value): DOMElement {}
+
+    /**
+     * create_element_ns builds an element under a namespace; the name is the
+     * qualified one and the namespace is what the serializer checks for a local
+     * element.
+     */
+    public function create_element_ns(mixed $namespace, string $name): DOMElement {}
+
+    /**
+     * create_processing_instruction builds a `<?target data?>` node owned by the
+     * document.
+     */
+    public function create_processing_instruction(string $target, string $data): mixed {}
+
+    // create_text_node builds a text node owned by the document.
+    public function create_text_node(string $value): DOMText {}
+
+    // get_element_by_id is the lookup a page uses when it names an id.
+    public function get_element_by_id(string $id): mixed {}
+
+    // get_elements_by_tag_name answers every element of that name below the document.
+    public function get_elements_by_tag_name(string $name): mixed {}
+
+    // has_child_nodes reports whether the document holds a child node.
+    public function has_child_nodes(): bool {}
+
+    /**
+     * import_node copies a node into the document; the HTML5 parser asks for it
+     * when it inserts content it parsed into a second document.
+     */
+    public function import_node(mixed $node, bool ...$unused): mixed {}
+
+    // load reads and parses the XML file php names.
+    public function load(string $filename, int ...$unused): bool {}
+
+    /**
+     * load_html parses html into the document, replacing the tree it held, in the
+     * shape php's HTML parse answers: a doctype unless LIBXML_HTML_NODEFDTD is
+     * passed, any leading comment or processing instruction, and one html element
+     * whose head and body hold the content. Empty input answers true where php
+     * 8.4 raises ValueError, which no caller here passes.
+     */
+    public function load_html(string $html, int ...$flags): bool {}
+
+    // load_html_file reads and parses an HTML file.
+    public function load_html_file(string $filename, int ...$unused): bool {}
+
+    // load_xml parses an XML document, replacing the tree the document held.
+    public function load_xml(string $xml, int ...$unused): bool {}
+
+    /**
+     * remove_child detaches a node from the document and answers it. php's
+     * DOMDocument extends DOMNode, so a caller drops the document element before
+     * it serialises the doctype alone.
+     */
+    public function remove_child(mixed $child): mixed {}
+
+    /**
+     * save_html serialises one node, or an HTML document as php does: the doctype
+     * line, the prolog nodes and the html element, closed by a newline.
+     */
+    public function save_html(mixed ...$node): string {}
+
+    // save_xml serialises the named node, or the whole document without one.
+    public function save_xml(mixed ...$node): string {}
+
+    // schema_validate answers true: the tree the parse built was read, not checked.
+    public function schema_validate(string $unused1, int ...$unused2): bool {}
+
+    // schema_validate_source answers true, as SchemaValidate does.
+    public function schema_validate_source(string $unused1, int ...$unused2): bool {}
+
+    /**
+     * x_include answers 0, the substitution count of a document that includes
+     * nothing; the parse never reads an include.
+     */
+    public function x_include(): int {}
+}
+```
+
+### `Dom\XMLDocument`
+
+Registered from `stdlib/px/phpx`.
+
+Area `Runtime\PX\DOM`.
+
+```php
+class Dom\XMLDocument
+{
+    public function __construct(mixed ...$rest) {}
+
+    /**
+     * append_child attaches a node below the document and answers it, which is how
+     * a tree is built by hand: `$doc->appendChild($doc->createElement('root'))`.
+     * The first element becomes documentElement.
+     */
+    public function append_child(mixed $child): mixed {}
+
+    // create_cdata_section builds a CDATA node owned by the document.
+    public function create_cdata_section(string $value): mixed {}
+
+    // create_comment builds a comment node owned by the document.
+    public function create_comment(string $value): DOMComment {}
+
+    /**
+     * create_document_fragment builds a container the parser fills before it
+     * inserts the nodes into a document.
+     */
+    public function create_document_fragment(): mixed {}
+
+    // create_element builds an element node owned by the document.
+    public function create_element(string $name, string ...$value): DOMElement {}
+
+    /**
+     * create_element_ns builds an element under a namespace; the name is the
+     * qualified one and the namespace is what the serializer checks for a local
+     * element.
+     */
+    public function create_element_ns(mixed $namespace, string $name): DOMElement {}
+
+    /**
+     * create_processing_instruction builds a `<?target data?>` node owned by the
+     * document.
+     */
+    public function create_processing_instruction(string $target, string $data): mixed {}
+
+    // create_text_node builds a text node owned by the document.
+    public function create_text_node(string $value): DOMText {}
+
+    // get_element_by_id is the lookup a page uses when it names an id.
+    public function get_element_by_id(string $id): mixed {}
+
+    // get_elements_by_tag_name answers every element of that name below the document.
+    public function get_elements_by_tag_name(string $name): mixed {}
+
+    // has_child_nodes reports whether the document holds a child node.
+    public function has_child_nodes(): bool {}
+
+    /**
+     * import_node copies a node into the document; the HTML5 parser asks for it
+     * when it inserts content it parsed into a second document.
+     */
+    public function import_node(mixed $node, bool ...$unused): mixed {}
+
+    // load reads and parses the XML file php names.
+    public function load(string $filename, int ...$unused): bool {}
+
+    /**
+     * load_html parses html into the document, replacing the tree it held, in the
+     * shape php's HTML parse answers: a doctype unless LIBXML_HTML_NODEFDTD is
+     * passed, any leading comment or processing instruction, and one html element
+     * whose head and body hold the content. Empty input answers true where php
+     * 8.4 raises ValueError, which no caller here passes.
+     */
+    public function load_html(string $html, int ...$flags): bool {}
+
+    // load_html_file reads and parses an HTML file.
+    public function load_html_file(string $filename, int ...$unused): bool {}
+
+    // load_xml parses an XML document, replacing the tree the document held.
+    public function load_xml(string $xml, int ...$unused): bool {}
+
+    /**
+     * remove_child detaches a node from the document and answers it. php's
+     * DOMDocument extends DOMNode, so a caller drops the document element before
+     * it serialises the doctype alone.
+     */
+    public function remove_child(mixed $child): mixed {}
+
+    /**
+     * save_html serialises one node, or an HTML document as php does: the doctype
+     * line, the prolog nodes and the html element, closed by a newline.
+     */
+    public function save_html(mixed ...$node): string {}
+
+    // save_xml serialises the named node, or the whole document without one.
+    public function save_xml(mixed ...$node): string {}
+
+    // schema_validate answers true: the tree the parse built was read, not checked.
+    public function schema_validate(string $unused1, int ...$unused2): bool {}
+
+    // schema_validate_source answers true, as SchemaValidate does.
+    public function schema_validate_source(string $unused1, int ...$unused2): bool {}
+
+    /**
+     * x_include answers 0, the substitution count of a document that includes
+     * nothing; the parse never reads an include.
+     */
+    public function x_include(): int {}
 }
 ```
 
@@ -7084,6 +7402,74 @@ class WeakReference
 }
 ```
 
+### `XMLReader`
+
+Registered from `stdlib/px/phpx`.
+
+Area `Runtime\PX\XMLReader`.
+
+```php
+class XMLReader
+{
+    public function __construct() {}
+
+    // close releases the parsed document and clears the cursor's properties.
+    public function close(): bool {}
+
+    // expand answers the current element as a DOMElement node.
+    public function expand(): mixed {}
+
+    // get_attribute answers the named attribute of the current element, or nil.
+    public function get_attribute(string $name): mixed {}
+
+    // get_attribute_no answers the attribute at index in document order, or nil.
+    public function get_attribute_no(int $index): mixed {}
+
+    // get_attribute_ns answers the attribute with the local name and namespace.
+    public function get_attribute_ns(string $name, string $unused): mixed {}
+
+    // get_parser_property answers false: this reader carries no parser options.
+    public function get_parser_property(int $unused): bool {}
+
+    // is_valid answers true once the document parsed.
+    public function is_valid(): bool {}
+
+    /**
+     * lookup_namespace answers the namespace URI bound to a prefix, empty when
+     * the document declares none.
+     */
+    public function lookup_namespace(string $unused): mixed {}
+
+    /**
+     * next skips the current subtree and moves to the next sibling node, or to
+     * the next element whose local name the optional argument names. From an
+     * unpositioned reader it moves to the document element.
+     */
+    public function next(mixed ...$args): bool {}
+
+    /**
+     * open reads the document at uri, which is a file path or php's
+     * `zip://archive#entry` wrapper, and parses it.
+     */
+    public function open(string $uri, mixed ...$unused): bool {}
+
+    // read advances the cursor to the next node in document order.
+    public function read(): bool {}
+
+    // read_inner_xml answers the serialised content below the current node.
+    public function read_inner_xml(): string {}
+
+    // read_outer_xml answers the serialised current node with its markup.
+    public function read_outer_xml(): string {}
+
+    // read_string answers the text content of the current node.
+    public function read_string(): string {}
+
+    // set_parser_property accepts an option and reports it was set.
+    public function set_parser_property(int $unused1, bool $unused2): bool {}
+}
+```
+
 ### `XMLWriter`
 
 Registered from `stdlib/px/phpx`.
@@ -7177,13 +7563,28 @@ class ZipArchive
 {
     public function __construct() {}
 
-    // close releases the archive and clears the properties it set.
+    // add_empty_dir adds an empty directory entry, ending with a slash as php does.
+    public function add_empty_dir(string $name): bool {}
+
+    // add_file adds the file at filename under entryname, or under its own path.
+    public function add_file(string $filename, mixed ...$args): bool {}
+
+    // add_from_string adds or replaces the named entry with content.
+    public function add_from_string(string $name, string $content): bool {}
+
+    // close writes the entries when the archive changed and releases the handle.
     public function close(): bool {}
 
     // count answers Countable's count, php's numFiles.
     public function count(): int {}
 
-    // get_archive_comment answers the archive comment, which this binding never reads.
+    // delete_index removes the entry at index and answers whether it existed.
+    public function delete_index(int $index): bool {}
+
+    // delete_name removes the named entry and answers whether it existed.
+    public function delete_name(string $name): bool {}
+
+    // get_archive_comment answers the archive comment.
     public function get_archive_comment(mixed ...$unused): string {}
 
     // get_from_index answers the bytes of the entry at index, or false.
@@ -7198,14 +7599,45 @@ class ZipArchive
     // locate_name answers the index of the named entry, or false.
     public function locate_name(string $name, mixed ...$unused): mixed {}
 
-    // open reads the archive at filename and answers true, or php's error code.
-    public function open(string $filename, mixed ...$unused): mixed {}
+    /**
+     * open opens or creates the archive at filename. The flags follow php:
+     * CREATE makes a missing file, OVERWRITE empties the archive, EXCL refuses an
+     * existing one and RDONLY keeps the handle for reading.
+     */
+    public function open(string $filename, mixed ...$args): mixed {}
+
+    // rename_index renames the entry at index when the target name is free.
+    public function rename_index(int $index, string $new_name): bool {}
+
+    // rename_name renames the named entry when the target name is free.
+    public function rename_name(string $old_name, string $new_name): bool {}
+
+    // set_archive_comment sets the archive comment written on close.
+    public function set_archive_comment(string $comment): bool {}
+
+    // set_compression_index sets the compression method of the entry at index.
+    public function set_compression_index(int $index, int $method): bool {}
+
+    // set_compression_name sets the compression method of the named entry.
+    public function set_compression_name(string $name, int $method): bool {}
 
     // stat_index answers php's stat array for the entry at index, or false.
     public function stat_index(int $index, mixed ...$unused): mixed {}
 
     // stat_name answers php's stat array for the named entry, or false.
     public function stat_name(string $name, mixed ...$unused): mixed {}
+
+    public function unchange_all(): bool {}
+
+    public function unchange_archive(): bool {}
+
+    public function unchange_index(int $unused): bool {}
+
+    /**
+     * UnchangeName, UnchangeIndex, UnchangeArchive and UnchangeAll are no-ops in
+     * this binding, which buffers edits rather than rolling them back.
+     */
+    public function unchange_name(string $unused): bool {}
 }
 ```
 
