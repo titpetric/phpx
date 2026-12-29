@@ -2093,11 +2093,11 @@ function file_get_contents(string $filename): mixed
 ```php
 /**
  * file_put_contents writes $data to $filename and returns the number of
- * bytes written, or false on failure; FILE_APPEND appends in place of
- * truncating, LOCK_EX does nothing. It refuses a path outside
- * writable_paths.
+ * bytes written, or false on failure; $data may be a string, an array of
+ * values or a readable stream, FILE_APPEND appends in place of truncating,
+ * LOCK_EX does nothing. It refuses a path outside writable_paths.
  */
-function file_put_contents(string $filename, string $data, int ...$flags): mixed
+function file_put_contents(string $filename, mixed $data, mixed ...$args): mixed
 ```
 
 ```php
@@ -2433,6 +2433,11 @@ function unlink(string $filename): bool
 ### Runtime\PS\GD
 
 ```php
+// gd_info lists the formats this GD binding reads and writes.
+function gd_info(): array
+```
+
+```php
 /**
  * getimagesize returns array(width, height, IMAGETYPE_*, "width=..
  * height=..") for $filename, or false when that file is not an image.
@@ -2441,11 +2446,29 @@ function getimagesize(string $filename): mixed
 ```
 
 ```php
+// image_type_to_mime_type maps a getimagesize() type to its MIME type.
+function image_type_to_mime_type(int $kind): string
+```
+
+```php
+/**
+ * imagealphablending accepts the blending switch and keeps it enabled:
+ * this binding blends translucent pixels itself.
+ */
+function imagealphablending(mixed $im, bool $unused): bool
+```
+
+```php
 /**
  * imagecolorallocate returns an opaque colour identifier for $red, $green
  * and $blue, each 0 to 255.
  */
 function imagecolorallocate(mixed $im, int $red, int $green, int $blue): mixed
+```
+
+```php
+// imagecolorallocatealpha allocates a colour with a GD alpha 0 to 127.
+function imagecolorallocatealpha(mixed $im, int $red, int $green, int $blue, int $alpha): mixed
 ```
 
 ```php
@@ -2459,6 +2482,23 @@ function imagecolorat(mixed $im, int $x, int $y): mixed
  * with red, green, blue and alpha keys.
  */
 function imagecolorsforindex(mixed $unused, int $packed): array
+```
+
+```php
+/**
+ * imagecolortransparent sets or reports the transparent colour. A
+ * true colour image carries no palette index, so an unset call answers -1
+ * and setting one answers the colour it was given.
+ */
+function imagecolortransparent(mixed $im, int ...$colour): int
+```
+
+```php
+/**
+ * imagecopy copies a $src_w by $src_h region of $src at $src_x, $src_y
+ * onto $dst at $dst_x, $dst_y without scaling, blending as it goes.
+ */
+function imagecopy(mixed $dst, mixed $src, int $dst_x, int $dst_y, int $src_x, int $src_y, int $src_w, int $src_h): bool
 ```
 
 ```php
@@ -2496,6 +2536,14 @@ function imagecreatefrompng(string $string): mixed
 
 ```php
 /**
+ * imagecreatefromstring decodes image data to a handle, or false when the
+ * bytes are not an image this build reads.
+ */
+function imagecreatefromstring(string $data): mixed
+```
+
+```php
+/**
  * imagecreatetruecolor returns a new true colour image of $width by
  * $height, filled with opaque black.
  */
@@ -2525,6 +2573,24 @@ function imagefilledrectangle(mixed $im, int $x1, int $y1, int $x2, int $y2, int
 
 ```php
 /**
+ * imagegif writes $image to $filename as GIF, or to the output when
+ * $filename is null or empty.
+ */
+function imagegif(mixed $im, mixed ...$args): mixed
+```
+
+```php
+// imageinterlace sets or reports the interlace flag.
+function imageinterlace(mixed $im, mixed ...$enable): bool
+```
+
+```php
+// imageistruecolor reports whether the handle carries a true colour canvas.
+function imageistruecolor(mixed $im): bool
+```
+
+```php
+/**
  * imagejpeg writes $image to $filename as JPEG at $quality (default 75),
  * or to the output when $filename is null or empty.
  */
@@ -2537,11 +2603,24 @@ function imageline(mixed $im, int $x1, int $y1, int $x2, int $y2, int $packed): 
 ```
 
 ```php
+// imagepalettetotruecolor converts a palette handle in place and answers true.
+function imagepalettetotruecolor(mixed $im): bool
+```
+
+```php
 /**
  * imagepng writes $image to $filename as PNG, or to the output when
  * $filename is null or empty. $quality selects the compression level.
  */
 function imagepng(mixed $im, mixed ...$args): mixed
+```
+
+```php
+/**
+ * imagesavealpha accepts the alpha-channel switch; the RGBA canvas keeps
+ * its alpha either way.
+ */
+function imagesavealpha(mixed $im, bool $unused): bool
 ```
 
 ```php
@@ -2552,6 +2631,30 @@ function imagesx(mixed $im): mixed
 ```php
 // imagesy returns the height of $image in pixels.
 function imagesy(mixed $im): mixed
+```
+
+```php
+/**
+ * imagetruecolortopalette converts the canvas to at most $num_colors
+ * palette entries, keeping the distinct colours it holds when they fit.
+ */
+function imagetruecolortopalette(mixed $im, bool $dither, int $num_colors): bool
+```
+
+```php
+/**
+ * imagettfbbox measures $text in the TrueType font at $size points and
+ * returns php's eight-point box around the baseline origin.
+ */
+function imagettfbbox(mixed $size, mixed $angle, string $font_filename, string $text, mixed ...$rest): mixed
+```
+
+```php
+/**
+ * imagettftext draws $text in the TrueType font on $image at baseline
+ * $x, $y and returns the box around the drawn glyphs.
+ */
+function imagettftext(mixed $im, mixed $size, mixed $angle, int $x, int $y, int $packed, string $font_filename, string $text, mixed ...$rest): mixed
 ```
 
 ```php
@@ -3434,6 +3537,17 @@ function idate(string $format, mixed ...$ts): mixed
 
 ```php
 function mktime(mixed ...$parts): mixed
+```
+
+### Runtime\PX\EXIF
+
+```php
+/**
+ * exif_read_data reads a JPEG's EXIF APP1 block: the file facts php
+ * reports, the IFD0 tags including Orientation, and the Exif sub-IFD's
+ * timestamps. A file with no EXIF block answers the file facts alone.
+ */
+function exif_read_data(string $filename, mixed ...$rest): mixed
 ```
 
 ### Runtime\PX\Enums
