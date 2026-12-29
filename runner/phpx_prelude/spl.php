@@ -143,6 +143,22 @@ class SplFixedArray implements Iterator, Countable, ArrayAccess {
     private $size = 0;
     private $pos = 0;
     public function __construct(int $size = 0) { $this->size = $size; for ($i = 0; $i < $size; $i++) { $this->items[$i] = null; } }
+    public static function fromArray($array, bool $preserveKeys = true) {
+        if ($preserveKeys) {
+            $size = 0;
+            foreach ($array as $k => $_) {
+                if (!is_int($k) || $k < 0) { throw new InvalidArgumentException('array must contain only positive integer keys'); }
+                if ($k + 1 > $size) { $size = $k + 1; }
+            }
+            $out = new static($size);
+            foreach ($array as $k => $v) { $out[$k] = $v; }
+            return $out;
+        }
+        $out = new static(count($array));
+        $i = 0;
+        foreach ($array as $v) { $out[$i++] = $v; }
+        return $out;
+    }
     public function getSize() { return $this->size; }
     public function setSize(int $size) {
         for ($i = $this->size; $i < $size; $i++) { $this->items[$i] = null; }

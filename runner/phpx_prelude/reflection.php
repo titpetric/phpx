@@ -400,6 +400,45 @@ class ReflectionProperty {
     public function isInitialized($object = null) { return __phpx_prop_isset($object, $this->name); }
 }
 
+class ReflectionClassConstant {
+    const IS_PUBLIC = 1;
+    const IS_PROTECTED = 2;
+    const IS_PRIVATE = 4;
+    const IS_FINAL = 32;
+    public string $name = '';
+    public string $class = '';
+    protected $info;
+    public function __construct($class, $constant) {
+        $info = __phpx_class_info($class);
+        if ($info === false) {
+            throw new ReflectionException('Class "' . $class . '" does not exist');
+        }
+        foreach ($info['consts'] as $n => $meta) {
+            if (strtolower($n) === strtolower($constant)) {
+                $this->info = is_array($meta) ? $meta : ['name' => $n, 'class' => $info['name'], 'visibility' => 'public'];
+                $this->name = $n;
+                $this->class = $this->info['class'] ?? $info['name'];
+                return;
+            }
+        }
+        throw new ReflectionException('Constant ' . $class . '::' . $constant . ' does not exist');
+    }
+    public function getName() { return $this->name; }
+    public function getValue() { return constant($this->class . '::' . $this->name); }
+    public function isPublic() { return ($this->info['visibility'] ?? 'public') === 'public'; }
+    public function isProtected() { return ($this->info['visibility'] ?? 'public') === 'protected'; }
+    public function isPrivate() { return ($this->info['visibility'] ?? 'public') === 'private'; }
+    public function isFinal() { return !empty($this->info['final']); }
+    public function getModifiers() {
+        $mod = $this->isPublic() ? self::IS_PUBLIC : ($this->isProtected() ? self::IS_PROTECTED : self::IS_PRIVATE);
+        return $this->isFinal() ? ($mod | self::IS_FINAL) : $mod;
+    }
+    public function getDeclaringClass() { return new ReflectionClass($this->class); }
+    public function getDocComment() { return is_string($this->info['file'] ?? null) ? __phpx_doc($this->info['file'], $this->class . '::' . $this->name) : false; }
+    public function getAttributes($name = null, $flags = 0) { return __phpx_attributes_of($this->info['file'] ?? false, $this->class . '::' . $this->name, $this->class, $name, $flags); }
+    public function __toString() { return 'Constant ' . $this->class . '::' . $this->name; }
+}
+
 class ReflectionClass {
     const IS_IMPLICIT_ABSTRACT = 16;
     const IS_EXPLICIT_ABSTRACT = 64;
@@ -531,6 +570,14 @@ class ReflectionClass {
         return $out;
     }
     public function getConstant(string $name) { return isset($this->info['consts'][$name]) ? constant($this->name . '::' . $name) : false; }
+    public function getReflectionConstants($filter = null) {
+        $out = [];
+        foreach ($this->info['consts'] as $n => $_) {
+            $r = new ReflectionClassConstant($this->name, $n);
+            if ($filter === null || ($r->getModifiers() & $filter) !== 0) { $out[] = $r; }
+        }
+        return $out;
+    }
     public function newInstance(...$args) { $n = $this->name; return new $n(...$args); }
     public function newInstanceArgs(array $args = []) { $n = $this->name; return new $n(...$args); }
     public function newInstanceWithoutConstructor() { return __phpx_new_noctor($this->name); }

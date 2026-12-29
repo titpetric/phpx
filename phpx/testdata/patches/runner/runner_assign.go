@@ -135,7 +135,7 @@ func (rt *Runtime) assignIndex(tgt *model.Index, op string, value model.Expr, sc
 		if stored, done, err := rt.phpxStringOffset(tgt, base, key, op, rhs, scope); done {
 			return stored, err
 		}
-		if done, err := rt.phpxArrayAccessSet(tgt, base, op, rhs, scope); done {
+		if done, err := rt.phpxArrayAccessSet(base, op, key, rhs); done {
 			return rhs, err
 		}
 		// Native Go collections are writable where Go itself allows: a map
@@ -334,8 +334,14 @@ func (rt *Runtime) assignToValue(target model.Expr, val any, scope *Scope) (any,
 		if err != nil {
 			return nil, err
 		}
+		var key any
+		if tgt.Index != nil {
+			if key, err = rt.Eval(tgt.Index, scope); err != nil {
+				return nil, err
+			}
+		}
 		if _, isArr := base.(*model.Array); !isArr {
-			if done, err := rt.phpxArrayAccessSet(tgt, base, "=", val, scope); done {
+			if done, err := rt.phpxArrayAccessSet(base, "=", key, val); done {
 				return val, err
 			}
 		}
@@ -352,10 +358,6 @@ func (rt *Runtime) assignToValue(target model.Expr, val any, scope *Scope) (any,
 			}
 			arr.Append(val)
 			return val, nil
-		}
-		key, err := rt.Eval(tgt.Index, scope)
-		if err != nil {
-			return nil, err
 		}
 		if err := storeIndex(base, key, val); err != nil {
 			return nil, err

@@ -331,7 +331,11 @@ func (rt *Runtime) phpxDescribeClassBuild(c *model.Class) *model.Array {
 	}
 	consts := model.NewArray()
 	for _, f := range c.Consts {
-		consts.Set(f.Name, f.Name)
+		vis := f.Visibility
+		if vis == "" {
+			vis = "public"
+		}
+		consts.Set(f.Name, phpxMap("name", f.Name, "class", c.Name, "visibility", vis))
 	}
 	var parent any
 	if len(c.Ancestors) > 0 {
@@ -380,7 +384,11 @@ func (rt *Runtime) phpxDescribeInterface(id *model.InterfaceDecl) *model.Array {
 	}
 	consts := model.NewArray()
 	for _, f := range id.Consts {
-		consts.Set(f.Name, f.Name)
+		vis := f.Visibility
+		if vis == "" {
+			vis = "public"
+		}
+		consts.Set(f.Name, phpxMap("name", f.Name, "class", id.Name, "visibility", vis))
 	}
 	return phpxMap("name", id.Name, "short", short, "namespace", ns, "abstract", true, "final", false,
 		"interface", true, "internal", phpxInternal(id.Name), "parent", nil,

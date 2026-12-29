@@ -10,7 +10,7 @@ import (
 func (rt *Runtime) phpxInstallSPL(_ map[string]any) {}
 
 // phpxArrayAccessSet writes through no ArrayAccess untagged.
-func (rt *Runtime) phpxArrayAccessSet(_ *model.Index, _ any, _ string, _ any, _ *Scope) (bool, error) {
+func (rt *Runtime) phpxArrayAccessSet(_ any, _ string, _ any, _ any) (bool, error) {
 	return false, nil
 }
 

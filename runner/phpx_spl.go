@@ -88,22 +88,15 @@ func (rt *Runtime) phpxOffset(op string, obj *model.Object, rest ...any) (any, e
 }
 
 // phpxArrayAccessSet writes `$object[$k] = v`, `$object[] = v` and the compound
-// forms. It reports false when base is not a script object with offsetSet.
-func (rt *Runtime) phpxArrayAccessSet(target *model.Index, base any, op string, rhs any, scope *Scope) (bool, error) {
+// forms, taking the key the caller evaluated once. It reports false when base
+// is not a script object with offsetSet.
+func (rt *Runtime) phpxArrayAccessSet(base any, op string, key any, rhs any) (bool, error) {
 	obj, ok := base.(*model.Object)
 	if !ok {
 		return false, nil
 	}
 	if _, has := phpxMethod(obj, "offsetSet"); !has {
 		return false, nil
-	}
-	var key any
-	if target.Index != nil && op != "[]=" {
-		k, err := rt.Eval(target.Index, scope)
-		if err != nil {
-			return true, err
-		}
-		key = k
 	}
 	if op != "=" && op != "" && op != "[]=" {
 		cur, err := rt.phpxOffset("get", obj, key)
