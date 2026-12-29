@@ -167,13 +167,21 @@ func (dc *directCompiler) compileBinary(n *model.Binary) (closure, error) {
 				return nil, err
 			}
 			if truthy(a) != and {
+				if env.Drop != nil {
+					env.Drop(a)
+				}
 				return !and, nil
 			}
 			b, err := r(env)
 			if err != nil {
 				return nil, err
 			}
-			return truthy(b), nil
+			out := truthy(b)
+			if env.Drop != nil {
+				env.Drop(a)
+				env.Drop(b)
+			}
+			return out, nil
 		}, nil
 	case "xor":
 		truthy := dc.h.Truthy
@@ -203,6 +211,10 @@ func (dc *directCompiler) compileBinary(n *model.Binary) (closure, error) {
 			if err == nil && env.WarnArith != nil {
 				env.WarnArith(op, a, b)
 			}
+			if env.Drop != nil {
+				env.Drop(a)
+				env.Drop(b)
+			}
 			return out, err
 		}, nil
 	case "&", "|", "^", "<<", ">>":
@@ -227,6 +239,11 @@ func binary2(l, r closure, apply func(a, b any) (any, error)) closure {
 		if err != nil {
 			return nil, err
 		}
-		return apply(a, b)
+		out, err := apply(a, b)
+		if env.Drop != nil {
+			env.Drop(a)
+			env.Drop(b)
+		}
+		return out, err
 	}
 }

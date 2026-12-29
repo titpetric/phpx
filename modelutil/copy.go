@@ -199,17 +199,17 @@ func exprAssignsTo(e model.Expr, root string) bool {
 	case *model.PropAccess:
 		return exprAssignsTo(n.Base, root) || exprAssignsTo(n.NameExpr, root)
 	case *model.MethodCall:
-		return exprAssignsTo(n.Base, root) || exprsAssignTo(n.Args, root)
+		return exprAssignsTo(n.Base, root) || exprsAssignTo(n.Args, root) || callWritesBack(n.Args, root)
 	case *model.Call:
 		// A shim with an output parameter writes back into the frame, and the
 		// by-reference table is not visible from here.
-		return exprsAssignTo(n.Args, root) || callWritesBack(n, root)
+		return exprsAssignTo(n.Args, root) || callWritesBack(n.Args, root)
 	case *model.StaticCall:
-		return exprsAssignTo(n.Args, root)
+		return exprsAssignTo(n.Args, root) || callWritesBack(n.Args, root)
 	case *model.Invoke:
-		return exprAssignsTo(n.Callee, root) || exprsAssignTo(n.Args, root)
+		return exprAssignsTo(n.Callee, root) || exprsAssignTo(n.Args, root) || callWritesBack(n.Args, root)
 	case *model.New:
-		return exprsAssignTo(n.Args, root)
+		return exprsAssignTo(n.Args, root) || callWritesBack(n.Args, root)
 	case *model.ArrayLit:
 		for _, it := range n.Items {
 			if exprAssignsTo(it.Key, root) || exprAssignsTo(it.Val, root) {
@@ -228,8 +228,12 @@ func exprAssignsTo(e model.Expr, root string) bool {
 }
 
 // callWritesBack reports whether a call passes root to an output parameter.
-func callWritesBack(n *model.Call, root string) bool {
-	for _, arg := range n.Args {
+func callWritesBack(args []model.Expr, root string) bool {
+	// A callee may bind any argument to a by-reference parameter, so a variable
+	// handed to a call is conservatively a write: Laravel's Arr::forget(&$array)
+	// is reached through Arr::except($array) and the call must split the array
+	// before the unset lands on the caller's handle.
+	for _, arg := range args {
 		if v, ok := UnwrapParenthesized(arg).(*model.Var); ok && !v.Const && v.Name == root {
 			return true
 		}

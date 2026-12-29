@@ -272,11 +272,20 @@ func (rt *Runtime) phpxHostClassConst(class, name string, ref *scopeRef) (any, b
 		return value, true
 	}
 	date := phpxHostImplements(class, "DateTimeInterface")
-	if c, ok := rt.lookupClass(class); ok && !date {
+	if c, ok := rt.lookupClass(class); ok {
+		// A script class inherits the constants of the host class it extends,
+		// as OpenSpout's XMLReader wrapper reads ELEMENT and END_ELEMENT.
 		for _, a := range c.Ancestors {
-			if phpxHostImplements(a, "DateTimeInterface") {
-				date = true
-				break
+			if value, ok := phpxHostConst(a, name); ok {
+				return value, true
+			}
+		}
+		if !date {
+			for _, a := range c.Ancestors {
+				if phpxHostImplements(a, "DateTimeInterface") {
+					date = true
+					break
+				}
 			}
 		}
 	}

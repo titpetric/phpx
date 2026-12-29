@@ -29,6 +29,11 @@ type Env struct {
 	// with no runtime behind it leaves it nil and the operation stays silent.
 	WarnArith func(op string, a, b any)
 
+	// Drop notes a value an expression discarded, so an instance only that
+	// operand named is destroyed at the statement boundary. A compiler with no
+	// runtime behind it leaves it nil.
+	Drop func(v any)
+
 	// Scratch is the argument arena scratchCall boxes into, growing across
 	// evaluations and reset when the environment goes back to its pool. The
 	// arena is stack-disciplined: a call pushes its arguments, borrows the

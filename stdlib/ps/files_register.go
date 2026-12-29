@@ -28,6 +28,7 @@ func RegisterFiles(rt *runner.Runtime) {
 // RegisterFilesRoot installs the filesystem shims rooted at dir, replacing whatever root stands before it.
 func RegisterFilesRoot(rt *runner.Runtime, dir string) {
 	r := filesRoot{rt: rt, dir: dir}
+	rt.SetFileRoot(dir)
 	r.writable = WritableRoots(dir, rt.WritablePaths())
 
 	registerPaths(rt)

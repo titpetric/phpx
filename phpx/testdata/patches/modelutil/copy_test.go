@@ -169,6 +169,8 @@ func TestAssignsTo(t *testing.T) {
 		{"assignment in a condition", []model.Stmt{&model.If{Cond: &model.AssignExpr{Target: v, Op: "=", Value: one}}}, true},
 		{"unset", []model.Stmt{&model.Unset{Targets: []model.Expr{v}}}, true},
 		{"output parameter", []model.Stmt{&model.ExprStmt{X: &model.Call{Name: "preg_match", Args: []model.Expr{one, one, v}}}}, true},
+		{"static call passing the value", []model.Stmt{&model.ExprStmt{X: &model.StaticCall{Class: "Arr", Method: "forget", Args: []model.Expr{v}}}}, true},
+		{"method call passing the value", []model.Stmt{&model.ExprStmt{X: &model.MethodCall{Base: other, Method: "forget", Args: []model.Expr{v}}}}, true},
 		{"a nested loop rebinding the name", []model.Stmt{&model.Foreach{Source: other, ValTarget: v}}, true},
 		{"a nested loop rebinding through the deprecated field", []model.Stmt{&model.Foreach{Source: other, ValVar: "v"}}, true},
 		{"a catch clause binding the name", []model.Stmt{&model.Try{Catches: []model.Catch{{Type: "Exception", Var: "v"}}}}, true},

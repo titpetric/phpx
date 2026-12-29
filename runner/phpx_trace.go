@@ -186,7 +186,10 @@ func (rt *Runtime) phpxTraceList(frames []phpxTraceFrame) *model.Array {
 		if f.file != "" {
 			entry.Set("file", f.file)
 		}
-		if f.line > 0 {
+		// php keeps a line beside every frame that names a file; a frame whose
+		// call site is unknown reports 0 rather than leaving the key out, which
+		// Symfony's error renderer reads as a null int.
+		if f.file != "" || f.line > 0 {
 			entry.Set("line", int64(f.line))
 		}
 		entry.Set("function", f.function)

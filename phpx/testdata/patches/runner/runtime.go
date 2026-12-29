@@ -38,6 +38,7 @@ type Runtime struct {
 	flat       bool
 	status     telemetry.State
 	entrypoint string
+	fileRoot   string
 	observers  []Observer
 	funcs      map[string]*funcEntry
 	funcsFold  map[string]*funcEntry // lowercased name to the same entry
@@ -761,6 +762,12 @@ func (rt *Runtime) Mail() model.MailProvider { return rt.opts.Mail }
 
 // WritablePaths returns the configured writable path whitelist.
 func (rt *Runtime) WritablePaths() []string { return append([]string(nil), rt.opts.WritablePaths...) }
+
+// SetFileRoot records the directory the filesystem bindings resolve PHP paths under.
+func (rt *Runtime) SetFileRoot(dir string) { rt.fileRoot = dir }
+
+// FileRoot answers the directory the filesystem bindings resolve PHP paths under.
+func (rt *Runtime) FileRoot() string { return rt.fileRoot }
 
 // UploadFileMode returns the mode move_uploaded_file() sets on a stored upload,
 // which is DefaultUploadFileMode unless the host configured one.
