@@ -44,6 +44,7 @@ type Image struct {
 	// palette image in PHP and imagecreatetruecolor did not, and code that
 	// branches on the difference reads it back through imageistruecolor.
 	truecolor bool
+	interlace bool
 }
 
 // Bounds is the image rectangle, for a host to read.
@@ -92,6 +93,7 @@ func RegisterGDRoot(rt *runner.Runtime, dir string) {
 	registerColor(rt)
 	registerDraw(rt)
 	registerWrite(rt, r)
+	phpxRegisterGD(rt, r)
 }
 
 func registerConstants(rt *runner.Runtime) {
