@@ -51,6 +51,7 @@ func registerPhpxDOM(rt *runner.Runtime) {
 	rt.RegisterConstructor("DOMXPath", func(document *DOMDocument) *DOMXPath {
 		return &DOMXPath{Document: document}
 	})
+	registerDomHTML5(rt)
 }
 
 // DOMImplementation is `new DOMImplementation`, the factory a caller builds a
@@ -275,6 +276,9 @@ type domNode struct {
 	// data keeps the `?` the source spelled; the serialisation then writes a
 	// bare `>`. A `createProcessingInstruction` node writes `?>` as php does.
 	piSelfClose bool
+	// emptyElement marks an XML start tag written self-closing, which
+	// XMLReader reports with no separate end element.
+	emptyElement bool
 	// Attributes is the map php exposes on a node: its length and the
 	// DOMAttr at each position.
 	Attributes *DOMNodeList

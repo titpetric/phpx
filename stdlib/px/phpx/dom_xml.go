@@ -86,7 +86,9 @@ func parseXMLDOM(src string, doc *DOMDocument) *domNode {
 				continue
 			}
 			n := add(el)
-			if !selfClosing {
+			if selfClosing {
+				n.emptyElement = true
+			} else {
 				stack = append(stack, n)
 			}
 			i = next

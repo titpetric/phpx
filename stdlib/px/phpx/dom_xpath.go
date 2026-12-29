@@ -89,6 +89,13 @@ func (x *DOMXPath) Query(expression string, context ...any) *DOMNodeList {
 	return out
 }
 
+// GetIterator answers IteratorAggregate::getIterator(); the list itself is the
+// iterator Symfony's HtmlSanitizer walks through attributes.
+func (l *DOMNodeList) GetIterator() any {
+	l.pos = 0
+	return l
+}
+
 // Rewind starts a foreach over the list.
 func (l *DOMNodeList) Rewind() error { l.pos = 0; return nil }
 
