@@ -3,7 +3,7 @@ module github.com/titpetric/phpx
 go 1.27.4
 
 require (
-	github.com/charmbracelet/x/ansi v0.12.2
+	github.com/charmbracelet/x/ansi v0.12.4
 	github.com/dlclark/regexp2 v1.12.0
 	github.com/go-bridget/mig v0.7.0
 	github.com/go-chi/chi/v5 v5.5.0
