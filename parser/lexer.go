@@ -217,6 +217,10 @@ func (l *lexer) lexPHP() error {
 				return err
 			}
 		case c == '.' && l.pos+1 < len(l.src) && l.src[l.pos+1] >= '0' && l.src[l.pos+1] <= '9' && l.phpxLeadingDot():
+		case (c == 'b' || c == 'B') && l.phpxBinaryStringStart():
+			if err := l.phpxBinaryString(); err != nil {
+				return err
+			}
 		case isIdentStart(rune(c)):
 			l.lexIdent()
 		case unicode.IsDigit(rune(c)):
