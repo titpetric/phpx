@@ -209,11 +209,70 @@ func (l *phpTokens) simpleVariable(end int) {
 	}
 }
 
+// binaryPrefix reports whether a `b` or `B` at l.pos prefixes a string or heredoc.
+func (l *phpTokens) binaryPrefix() bool {
+	if l.pos+1 >= len(l.src) || (l.src[l.pos] != 'b' && l.src[l.pos] != 'B') {
+		return false
+	}
+	rest := l.src[l.pos+1:]
+	return rest[0] == '\'' || rest[0] == '"' || strings.HasPrefix(rest, "<<<")
+}
+
+// binaryString tokenizes php's binary-prefixed literal. A non-interpolated
+// string keeps the prefix in its T_CONSTANT_ENCAPSED_STRING text; an
+// interpolated double-quoted one opens with a single character token holding
+// the prefix and quote together, as php's lexer answers.
+func (l *phpTokens) binaryString() {
+	src := l.src
+	start := l.pos
+	switch src[start+1] {
+	case '\'':
+		j := start + 2
+		for j < len(src) && src[j] != '\'' {
+			if src[j] == '\\' {
+				j++
+			}
+			j++
+		}
+		j = min(j+1, len(src))
+		l.emit("T_CONSTANT_ENCAPSED_STRING", src[start:j])
+		l.pos = j
+		l.afterArrow = false
+	case '"':
+		q := start + 1
+		end, interp := l.scanDouble(q)
+		if !interp {
+			stop := min(end+1, len(src))
+			l.emit("T_CONSTANT_ENCAPSED_STRING", src[start:stop])
+			l.pos = stop
+			l.afterArrow = false
+			return
+		}
+		l.out = append(l.out, phpToken{id: int64('"'), text: src[start : q+1], line: l.line})
+		l.pos = q + 1
+		l.parts(end)
+		if l.pos < len(src) {
+			l.emitChar('"')
+			l.pos++
+		}
+		l.afterArrow = false
+	default:
+		if !l.heredocFrom(l.pos+1, l.pos) {
+			l.emit("T_STRING", src[start:start+1])
+			l.pos++
+		}
+	}
+}
+
 // heredoc reads <<<ID, <<<"ID" and <<<'ID' through the closing line. It reports
 // false when the text is not a heredoc opener.
-func (l *phpTokens) heredoc() bool {
+func (l *phpTokens) heredoc() bool { return l.heredocFrom(l.pos, l.pos) }
+
+// heredocFrom reads a heredoc whose <<< is at open, emitting T_START_HEREDOC
+// from emitStart so a binary prefix stays in the opening token.
+func (l *phpTokens) heredocFrom(open, emitStart int) bool {
 	src := l.src
-	i := l.pos + 3
+	i := open + 3
 	for i < len(src) && (src[i] == ' ' || src[i] == '\t') {
 		i++
 	}
@@ -264,7 +323,7 @@ func (l *phpTokens) heredoc() bool {
 	if closeAt < 0 {
 		return false
 	}
-	l.emit("T_START_HEREDOC", src[l.pos:bodyStart])
+	l.emit("T_START_HEREDOC", src[emitStart:bodyStart])
 	l.pos = bodyStart
 	if closeAt > bodyStart {
 		if quote == '\'' {

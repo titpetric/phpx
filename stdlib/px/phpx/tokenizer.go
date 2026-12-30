@@ -233,6 +233,8 @@ func (l *phpTokens) step() bool {
 				l.emit("T_SL", "<<")
 				l.pos += 2
 			}
+		case (c == 'b' || c == 'B') && l.binaryPrefix():
+			l.binaryString()
 		case isIdentStart(c) || c == '\\' && l.pos+1 < len(l.src) && isIdentStart(l.src[l.pos+1]):
 			l.word()
 		case c == '(':
@@ -258,6 +260,12 @@ func (l *phpTokens) operator() {
 		}
 	}
 	c := rest[0]
+	if c < 0x20 && c != '\t' && c != '\n' && c != '\r' || c == 0x7f {
+		l.emit("T_BAD_CHARACTER", string(c))
+		l.pos++
+		l.afterArrow = false
+		return
+	}
 	if c == '&' {
 		// php 8.1 splits & by what follows it.
 		j := l.pos + 1
