@@ -43,12 +43,13 @@ These sit under more than one framework.
   [match_throw_test.php](syntax/match_throw_test.php) and
   [enum_test.php](classes/enum_test.php) settle both.
 - **`extension_loaded()` answers true for the names the fork binds, false for
-  the rest.** True: `xml`, `libxml`, `xmlwriter`, `tokenizer`, `mbstring`,
-  `curl`, `iconv`, `filter`, `json`, `pcre`, `ctype`, `dom`, `date`, `hash`,
-  `Reflection`, `SPL` and `standard`. False: `intl`, `fileinfo`, `gd`,
-  `sockets`, `pcntl`, `posix`, `session`, `random`, `xmlreader`, `SimpleXML`
-  and `Phar`. `PHP_VERSION` answers `8.4.27` and `PHP_VERSION_ID` `80427`, so
-  a `>=8.4.1` platform check passes; the host php answers `8.4.28`.
+  the rest.** True: `core`, `standard`, `spl`, `date`, `reflection`,
+  `mbstring`, `ctype`, `json`, `pcre`, `hash`, `zlib`, `curl`, `filter`,
+  `iconv`, `tokenizer`, `openssl`, `pdo`, `fileinfo`, `libxml`, `dom`,
+  `simplexml`, `xmlwriter`, `intl`, `gd`, `xmlreader`, `zip` and `xml`. False:
+  `sockets`, `pcntl`, `posix`, `session` and `Phar`. `PHP_VERSION` answers
+  `8.4.29` and `PHP_VERSION_ID` `80429`, so a `>=8.4.1` platform check
+  passes.
 
 ## Slim router
 
@@ -137,15 +138,15 @@ the name (`use` lines included), so read it as weight and not as call count.
 | Phar       | 4 uses    | 0        | 0  | 0         | 0  | 0   |
 
 The fork binds `pdo`, `openssl`, a DOM subset, `curl`, `iconv`, `mbstring`,
-`filter`, `json`, `pcre`, `ctype`, `dom`, `date`, `hash`, `Reflection`, `SPL`
-and `standard` in Go; `extension_loaded()` answers true for each, and the
-host's extension stays off. `pdo` is the ORM surface the two frameworks that
-ship one call ([../docs/TESTING.md](../docs/TESTING.md)): `stdlib/px/phpx/pdo.go`
-answers the connection, the statements, the fetch modes, the transactions and
-the error modes the two apps call, and [pdo/](pdo/) settles it against php.
-The rest of the list — `intl`, `fileinfo`, `gd`, `sockets`, `pcntl`, `posix`,
-`session`, `xmlreader`, `SimpleXML`, `Phar` — is a wall the fork leaves
-standing.
+`filter`, `json`, `pcre`, `ctype`, `dom`, `date`, `hash`, `Reflection`, `SPL`,
+`standard`, `intl`, `fileinfo`, `gd`, `xmlreader`, `simplexml` and `zip` in
+Go, and `extension_loaded()` answers true for each while the host's extension
+stays off. `pdo` is the ORM surface the two frameworks that ship one call
+([../docs/TESTING.md](../docs/TESTING.md)): `stdlib/px/phpx/pdo.go` answers the
+connection, the statements, the fetch modes, the transactions and the error
+modes the two apps call, and [pdo/](pdo/) settles it against php. The rest of
+the list — `sockets`, `pcntl`, `posix`, `session` and `Phar` — is a wall the
+fork leaves standing.
 
 ## Biggest blockers by project, aside from OOP
 
