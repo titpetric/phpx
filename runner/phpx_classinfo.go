@@ -235,14 +235,20 @@ func (rt *Runtime) PhpxClassAlias(original, alias string, autoload bool) bool {
 	if !found {
 		return false
 	}
-	if _, taken := rt.classes[alias]; taken {
+	// php records a class alias under its lowercase spelling in
+	// get_declared_classes while keeping lookup case-insensitive.
+	key := strings.ToLower(alias)
+	if _, taken := rt.classes[key]; taken {
 		return false
 	}
 	if _, taken := rt.classesFold[foldName(alias)]; taken {
 		return false
 	}
-	rt.classes[alias] = c
+	rt.classes[key] = c
 	rt.classesFold[foldName(alias)] = c
+	// php declares the alias name at the call, so get_declared_classes appends
+	// it to the list a caller reads the tail of, as PHPUnit's discovery does.
+	rt.declOrder = append(rt.declOrder, key)
 	return true
 }
 

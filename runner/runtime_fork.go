@@ -63,6 +63,8 @@ func (rt *Runtime) Fork(w io.Writer) *Runtime {
 	for name, class := range rt.classes {
 		child.classes[name] = class
 	}
+	// Keep the declaration order a fork's get_declared_classes answers stable.
+	child.declOrder = append(child.declOrder, rt.declOrder...)
 	for name, decl := range rt.interfaces {
 		child.interfaces[name] = decl
 	}

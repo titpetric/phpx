@@ -233,11 +233,20 @@ func (rt *Runtime) DeclaredClasses() []string {
 		}
 	}
 	// A class the table gained without the order list still answers, after the
-	// ones the list names.
+	// ones the list names. Sort it so the snapshot never depends on map order.
+	var rest []string
 	for name := range rt.classes {
-		add(name)
+		if _, known := names[name]; !known {
+			rest = append(rest, name)
+		}
 	}
 	for name := range rt.constructors {
+		if _, known := names[name]; !known {
+			rest = append(rest, name)
+		}
+	}
+	sort.Strings(rest)
+	for _, name := range rest {
 		add(name)
 	}
 	return out
