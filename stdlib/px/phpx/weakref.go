@@ -17,22 +17,22 @@ func init() {
 // without keeping it alive: a parser stores a weak reference to itself in a
 // static table so the table does not close a cycle.
 func registerPhpxWeakReference(rt *runner.Runtime) {
-	rt.RegisterConstructor("WeakReference", func() *phpxWeakReference { return &phpxWeakReference{} })
-	rt.RegisterFunc("WeakReference::create", func(obj *model.Object) *phpxWeakReference {
+	rt.RegisterConstructor("WeakReference", func() *WeakReference { return &WeakReference{} })
+	rt.RegisterFunc("WeakReference::create", func(obj *model.Object) *WeakReference {
 		if obj == nil {
-			return &phpxWeakReference{}
+			return &WeakReference{}
 		}
-		return &phpxWeakReference{obj: weak.Make(obj)}
+		return &WeakReference{obj: weak.Make(obj)}
 	})
 }
 
-// phpxWeakReference is the object WeakReference::create answers.
-type phpxWeakReference struct {
+// WeakReference is the object WeakReference::create answers.
+type WeakReference struct {
 	obj weak.Pointer[model.Object]
 }
 
 // Get answers the instance while anything else still holds it, or nil.
-func (w *phpxWeakReference) Get() any {
+func (w *WeakReference) Get() any {
 	if w == nil || w.obj == (weak.Pointer[model.Object]{}) {
 		return nil
 	}

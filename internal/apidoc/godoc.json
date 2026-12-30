@@ -2304,6 +2304,15 @@
         }
       }
     },
+    "github.com/titpetric/phpx/stdlib/px/phpx.WeakReference": {
+      "methods": {
+        "Get": {
+          "comment": [
+            "get answers the instance while anything else still holds it, or nil."
+          ]
+        }
+      }
+    },
     "github.com/titpetric/phpx/stdlib/px/phpx.XMLReader": {
       "methods": {
         "Close": {
@@ -2973,15 +2982,6 @@
         "ToDateTimeZone": {
           "comment": [
             "to_date_time_zone answers IntlTimeZone::toDateTimeZone()."
-          ]
-        }
-      }
-    },
-    "github.com/titpetric/phpx/stdlib/px/phpx.phpxWeakReference": {
-      "methods": {
-        "Get": {
-          "comment": [
-            "get answers the instance while anything else still holds it, or nil."
           ]
         }
       }

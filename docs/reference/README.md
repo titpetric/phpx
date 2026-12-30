@@ -1,10 +1,10 @@
 # phpscript language reference
 
-| Reference area                                                      | Status                | Notes                                                                    |
-|---------------------------------------------------------------------|-----------------------|--------------------------------------------------------------------------|
-| PHP language reference                                              | Partial compatibility | phpscript implements only the documented chapters and features.          |
-| phpscript extensions                                                | Compatibility         | Documented separately because these APIs and syntax do not exist in PHP. |
-| Fibers, generators, attributes, enums, stream contexts and wrappers | Not implemented       | Omitted from the sitemap because phpscript has no corresponding feature. |
+| Reference area | Status | Notes |
+| --- | --- | --- |
+| PHP language reference | Partial compatibility | phpscript implements only the documented chapters and features. |
+| phpscript extensions | Compatibility | Documented separately because these APIs and syntax do not exist in PHP. |
+| Fibers, generators, attributes, enums, stream contexts and wrappers | Not implemented | Omitted from the sitemap because phpscript has no corresponding feature. |
 
 A PHP language-reference-shaped guide to the syntax and runtime behavior implemented by phpscript.
 
@@ -375,6 +375,7 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
     - [Runtime\PX\Datefmt](extensions/implemented-apis.md#runtimepxdatefmt)
     - [Runtime\PX\DatetimeMore](extensions/implemented-apis.md#runtimepxdatetimemore)
     - [Runtime\PX\Datezone](extensions/implemented-apis.md#runtimepxdatezone)
+    - [Runtime\PX\EXIF](extensions/implemented-apis.md#runtimepxexif)
     - [Runtime\PX\Enums](extensions/implemented-apis.md#runtimepxenums)
     - [Runtime\PX\Environment](extensions/implemented-apis.md#runtimepxenvironment)
     - [Runtime\PX\Errors](extensions/implemented-apis.md#runtimepxerrors)

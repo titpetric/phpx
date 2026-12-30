@@ -243,6 +243,65 @@ class CallbackFilterIterator extends FilterIterator {
     public function accept(): bool { return (bool) call_user_func($this->callback, $this->current(), $this->key(), $this->inner); }
 }
 
+class RegexIterator extends FilterIterator {
+    const USE_KEY = 1;
+    const INVERT_MATCH = 2;
+    const MATCH = 0;
+    const GET_MATCH = 1;
+    const ALL_MATCHES = 2;
+    const SPLIT = 3;
+    const REPLACE = 4;
+    private $regex;
+    private $mode;
+    private $flags;
+    private $pregFlags;
+    private $result = null;
+    public function __construct(Traversable $iterator, string $pattern, int $mode = self::MATCH, int $flags = 0, int $pregFlags = 0) {
+        parent::__construct($iterator);
+        $this->regex = $pattern;
+        $this->mode = $mode;
+        $this->flags = $flags;
+        $this->pregFlags = $pregFlags;
+    }
+    public function getMode(): int { return $this->mode; }
+    public function setMode(int $mode): void { $this->mode = $mode; }
+    public function getFlags(): int { return $this->flags; }
+    public function setFlags(int $flags): void { $this->flags = $flags; }
+    public function getPregFlags(): int { return $this->pregFlags; }
+    public function setPregFlags(int $pregFlags): void { $this->pregFlags = $pregFlags; }
+    public function getRegex(): string { return $this->regex; }
+    public function accept(): bool {
+        $subject = ($this->flags & self::USE_KEY) ? $this->inner->key() : $this->inner->current();
+        $subject = (string) $subject;
+        $this->result = null;
+        $matched = false;
+        $m = null;
+        if ($this->mode === self::MATCH) {
+            $matched = preg_match($this->regex, $subject, $m, $this->pregFlags) === 1;
+        } elseif ($this->mode === self::GET_MATCH) {
+            $matched = preg_match($this->regex, $subject, $m, $this->pregFlags) === 1;
+            $this->result = $m;
+        } elseif ($this->mode === self::ALL_MATCHES) {
+            $matched = preg_match_all($this->regex, $subject, $m, $this->pregFlags) > 0;
+            $this->result = $m;
+        } elseif ($this->mode === self::SPLIT) {
+            $m = preg_split($this->regex, $subject, -1, $this->pregFlags);
+            $matched = is_array($m) && count($m) > 1;
+            $this->result = $m;
+        } elseif ($this->mode === self::REPLACE) {
+            $m = preg_replace($this->regex, '', $subject);
+            $matched = $m !== null && $m !== $subject;
+            $this->result = $m;
+        }
+        if ($this->flags & self::INVERT_MATCH) { return !$matched; }
+        return $matched;
+    }
+    public function current(): mixed {
+        if ($this->mode === self::MATCH || $this->mode === self::REPLACE) { return parent::current(); }
+        return $this->result;
+    }
+}
+
 abstract class RecursiveFilterIterator extends FilterIterator implements RecursiveIterator {
     public function __construct(RecursiveIterator $iterator) { parent::__construct($iterator); }
     public function hasChildren(): bool { return $this->inner->hasChildren(); }

@@ -55,7 +55,7 @@ var phpxPreludes = []phpxPreludeFile{
 			"splobserver": true, "splsubject": true, "arrayiterator": true, "arrayobject": true,
 			"splobjectstorage": true, "spldoublylinkedlist": true, "splqueue": true, "splstack": true,
 			"splfixedarray": true, "weakmap": true, "fiber": true, "datetimeinterface": true, "directoryiterator": true, "splfileinfo": true, "filesystemiterator": true, "recursivedirectoryiterator": true, "unitenum": true, "backedenum": true, "unhandledmatcherror": true, "outeriterator": true, "recursiveiterator": true, "iteratoriterator": true,
-			"filteriterator": true, "callbackfilteriterator": true, "recursivefilteriterator": true,
+			"filteriterator": true, "callbackfilteriterator": true, "recursivefilteriterator": true, "regexiterator": true,
 			"splfileobject": true, "spltempfileobject": true, "seekableiterator": true,
 			"dateperiod": true, "limititerator": true, "appenditerator": true, "emptyiterator": true, "recursivearrayiterator": true, "recursiveiteratoriterator": true,
 		},
