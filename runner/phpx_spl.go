@@ -483,7 +483,9 @@ func (rt *Runtime) PhpxEval(code string) (any, error) {
 	if err := rt.hoist(prog, file); err != nil {
 		return nil, err
 	}
-	value, _, runErr := rt.exec(prog.Stmts, rt.newScope())
+	// php evaluates the code in the caller's variable scope, so a variable it
+	// assigns is the caller's and a read sees the caller's values.
+	value, _, runErr := rt.exec(prog.Stmts, rt.CurrentScope())
 	return value, runErr
 }
 
