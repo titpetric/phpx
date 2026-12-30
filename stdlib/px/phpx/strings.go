@@ -4,7 +4,6 @@ package phpx
 
 import (
 	"math"
-	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -44,16 +43,7 @@ func registerPhpxStrings(rt *runner.Runtime) {
 		return parts, nil
 	})
 	rt.RegisterFunc("strcspn", func(s, mask string, rest ...int64) int64 { return phpxSpan(s, mask, false, rest) })
-	rt.RegisterFunc("octdec", func(s string) any {
-		n, err := strconv.ParseUint(s, 8, 64)
-		if err != nil {
-			return int64(0)
-		}
-		if n > math.MaxInt64 {
-			return float64(n)
-		}
-		return int64(n)
-	})
+	rt.RegisterFunc("octdec", func(s string) any { return parseBase(s, 8) })
 	rt.RegisterFunc("fmod", func(x, y float64) float64 { return math.Mod(x, y) })
 	rt.RegisterFunc("mb_strwidth", func(s string, _ ...string) int64 {
 		width := int64(0)

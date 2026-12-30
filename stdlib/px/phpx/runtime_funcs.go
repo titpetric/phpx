@@ -213,12 +213,48 @@ func splitFileLines(content string, flags int64) *model.Array {
 }
 
 func parseBase(s string, base int) any {
-	n, err := strconv.ParseUint(s, base, 64)
-	if err != nil {
-		return int64(0)
+	var u uint64
+	var f float64
+	overflow := false
+	for i := 0; i < len(s); i++ {
+		d := baseDigit(s[i], base)
+		if d < 0 {
+			continue
+		}
+		if !overflow {
+			if u > (math.MaxUint64-uint64(d))/uint64(base) {
+				overflow = true
+				f = float64(u)
+			} else {
+				u = u*uint64(base) + uint64(d)
+				continue
+			}
+		}
+		f = f*float64(base) + float64(d)
 	}
-	if n > math.MaxInt64 {
-		return float64(n)
+	if overflow || u > math.MaxInt64 {
+		if overflow {
+			return f
+		}
+		return float64(u)
 	}
-	return int64(n)
+	return int64(u)
+}
+
+// baseDigit returns the value of a digit for the base, or -1 when the byte is
+// not a digit of that base, which php's bindec, octdec and hexdec skip.
+func baseDigit(c byte, base int) int {
+	d := -1
+	switch {
+	case c >= '0' && c <= '9':
+		d = int(c - '0')
+	case c >= 'a' && c <= 'f':
+		d = int(c-'a') + 10
+	case c >= 'A' && c <= 'F':
+		d = int(c-'A') + 10
+	}
+	if d < base {
+		return d
+	}
+	return -1
 }
