@@ -429,6 +429,10 @@ func decodeEscape(src string, i int, quote byte, b *strings.Builder) int {
 	case '\\', '$':
 		b.WriteByte(next)
 	case '"':
+		// A heredoc body (quote 0) has no quotes to escape: the backslash stays.
+		if quote == 0 {
+			b.WriteByte('\\')
+		}
 		b.WriteByte('"')
 	case '\'':
 		// Only a single-quoted string escapes an apostrophe; in a double-quoted
