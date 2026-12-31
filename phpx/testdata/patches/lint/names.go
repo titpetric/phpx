@@ -209,6 +209,9 @@ func lintUndefinedNames(file string, prog *model.Program, out *[]Diagnostic) {
 				report(line, fmt.Sprintf("static property %s::$%s: unknown class", n.Class, n.Name))
 			}
 		case *model.ClassConst:
+			if n.NameExpr != nil {
+				return
+			}
 			// `Name::class` is the name as a string and needs no declaration.
 			if n.Name != "class" && !classKnown(n.Class) {
 				// A constant also resolves through an interface's own name;

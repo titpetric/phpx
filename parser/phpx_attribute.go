@@ -24,6 +24,13 @@ func (l *lexer) phpxSkipAttribute() bool {
 				}
 				return true
 			}
+		case '<':
+			if strings.HasPrefix(l.src[i:], "<<<") {
+				if end := phpxHeredocEnd(l.src, i); end >= 0 {
+					i = end
+					continue
+				}
+			}
 		case '\'', '"':
 			i++
 			for i < len(l.src) && l.src[i] != c {

@@ -3,8 +3,6 @@
 package parser
 
 import (
-	"fmt"
-
 	"github.com/titpetric/phpx/model"
 )
 
@@ -17,8 +15,9 @@ func (p *parser) phpxByRefName() bool {
 	return false
 }
 
-// phpxStaticDynamicMember reads `Class::{expr}(args)`: the braces hold the
-// name of the static method to call.
+// phpxStaticDynamicMember reads `Class::{expr}`: the braces hold a class
+// constant's name, or the name of the static method a following `(args)`
+// calls.
 func (p *parser) phpxStaticDynamicMember(class string) (model.Expr, bool, error) {
 	if !p.isOp("{") {
 		return nil, false, nil
@@ -32,7 +31,7 @@ func (p *parser) phpxStaticDynamicMember(class string) (model.Expr, bool, error)
 		return nil, true, err
 	}
 	if !p.isOp("(") {
-		return nil, true, fmt.Errorf("line %d: expected ( after a dynamic static member", p.cur().line)
+		return &model.ClassConst{Class: class, NameExpr: name}, true, nil
 	}
 	args, firstClass, err := p.parseCallArgs()
 	if err != nil {

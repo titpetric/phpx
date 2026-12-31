@@ -167,6 +167,9 @@ func defaultSignature(e model.Expr) string {
 		}
 		return "$" + n.Name
 	case *model.ClassConst:
+		if n.NameExpr != nil {
+			return ""
+		}
 		return n.Class + "::" + n.Name
 	case *model.ArrayLit:
 		parts := make([]string, 0, len(n.Items))

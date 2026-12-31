@@ -1798,7 +1798,7 @@ func repeatableExpr(e model.Expr) bool {
 	case *model.StaticProp:
 		return true
 	case *model.ClassConst:
-		return true
+		return n.NameExpr == nil || repeatableExpr(n.NameExpr)
 	case *model.Parenthesized:
 		return repeatableExpr(n.X)
 	case *model.Cast:

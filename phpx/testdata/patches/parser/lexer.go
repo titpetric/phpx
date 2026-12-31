@@ -428,13 +428,13 @@ func decodeEscape(src string, i int, quote byte, b *strings.Builder) int {
 		b.WriteByte(0x1b)
 	case '\\', '$':
 		b.WriteByte(next)
-	case '"', '\'':
-		// A heredoc body (quote 0) has no quotes to escape: the backslash
-		// stays, as php keeps it.
-		if quote == 0 {
-			b.WriteByte('\\')
-		}
-		b.WriteByte(next)
+	case '"':
+		b.WriteByte('"')
+	case '\'':
+		// Only a single-quoted string escapes an apostrophe; in a double-quoted
+		// body and in a heredoc body (quote 0) the backslash stays, as php keeps it.
+		b.WriteByte('\\')
+		b.WriteByte('\'')
 	case 'x', 'X':
 		// \xH or \xHH: one or two hex digits; a lone `\x` is literal.
 		digits := hexRun(src[i+2:], 2)

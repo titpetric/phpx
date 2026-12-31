@@ -357,7 +357,11 @@ func (dc *directCompiler) compile(e model.Expr) (closure, error) {
 		return dc.compileCall(n)
 
 	case *model.ClassConst:
-		return baseCall("__classconst", []closure{constClosure(n.Class), constClosure(n.Name)}), nil
+		name, err := dc.nameOrExpr(n.Name, n.NameExpr)
+		if err != nil {
+			return nil, err
+		}
+		return baseCall("__classconst", []closure{constClosure(n.Class), name}), nil
 
 	case *model.StaticProp:
 		name, err := dc.nameOrExpr(n.Name, n.NameExpr)

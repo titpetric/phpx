@@ -102,6 +102,57 @@ func (l *lexer) phpxHeredoc() bool {
 	return true
 }
 
+// phpxHeredocEnd answers the index just past the closing identifier of the
+// heredoc or nowdoc opener at src[pos], or -1 when src[pos:] is no heredoc. It
+// lets the attribute scanner step over a body whose apostrophes are text.
+func phpxHeredocEnd(src string, pos int) int {
+	i := pos + 3
+	for i < len(src) && (src[i] == ' ' || src[i] == '\t') {
+		i++
+	}
+	var closer byte
+	if i < len(src) && (src[i] == '\'' || src[i] == '"') {
+		closer = src[i]
+		i++
+	}
+	idStart := i
+	for i < len(src) && isIdentPart(rune(src[i])) {
+		i++
+	}
+	if i == idStart || !isIdentStart(rune(src[idStart])) {
+		return -1
+	}
+	id := src[idStart:i]
+	if closer != 0 {
+		if i >= len(src) || src[i] != closer {
+			return -1
+		}
+		i++
+	}
+	if i < len(src) && src[i] == '\r' {
+		i++
+	}
+	if i >= len(src) || src[i] != '\n' {
+		return -1
+	}
+	for p := i + 1; p <= len(src); {
+		eol := strings.IndexByte(src[p:], '\n')
+		line := src[p:]
+		if eol >= 0 {
+			line = src[p : p+eol]
+		}
+		trimmed := strings.TrimLeft(line, " \t")
+		if strings.HasPrefix(trimmed, id) && (len(trimmed) == len(id) || !isIdentPart(rune(trimmed[len(id)]))) {
+			return p + len(line) - len(trimmed) + len(id)
+		}
+		if eol < 0 {
+			return -1
+		}
+		p += eol + 1
+	}
+	return -1
+}
+
 // phpxQuoteBody makes a heredoc body a double-quoted literal's body: a bare
 // quote is escaped, and an escaped quote keeps its backslash as php does.
 func phpxQuoteBody(body string) string {

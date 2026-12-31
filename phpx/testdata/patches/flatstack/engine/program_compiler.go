@@ -1276,6 +1276,13 @@ func (c *compiler) expr(expr model.Expr, path string) error {
 		if err != nil {
 			return err
 		}
+		if node.NameExpr != nil {
+			if err := c.expr(node.NameExpr, path+".name"); err != nil {
+				return err
+			}
+			c.emit(instruction{op: opClassConstDynamic, name: class})
+			return nil
+		}
 		c.emit(instruction{op: opClassConst, name: class, extra: node.Name})
 	case *model.Cast:
 		if err := c.expr(node.X, path+".operand"); err != nil {

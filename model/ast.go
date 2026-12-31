@@ -720,8 +720,9 @@ type Coalesce struct {
 // pseudo-constant `Class::class` sets Name to "class" and resolves to the
 // fully-qualified class name as a string.
 type ClassConst struct {
-	Class string
-	Name  string
+	Class    string
+	Name     string
+	NameExpr Expr // set for `Class::{expr}`; Name is "" then
 }
 
 // StaticCall is `Class::method(args...)`, including the `self::` and `static::`

@@ -1065,6 +1065,20 @@ func run(program *Program, host Host, entryPC int, seeds []localSeed, globals ma
 				return constErr
 			}
 			st.stack = append(st.stack, value)
+		case opClassConstDynamic:
+			nameVal, popErr := st.pop()
+			if popErr != nil {
+				return popErr
+			}
+			name, _ := nameVal.(string)
+			value, constErr := host.ClassConst(inst.name, name)
+			if constErr != nil {
+				if st.handle(constErr) {
+					continue
+				}
+				return constErr
+			}
+			st.stack = append(st.stack, value)
 		case opDefineConst:
 			value, popErr := st.pop()
 			if popErr != nil {

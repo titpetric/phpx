@@ -66,6 +66,8 @@ const (
 	opVivifyIndex
 	opVivifyProperty
 	opClassConst
+	// opClassConstDynamic is `Class::{expr}`: the name sits on the stack.
+	opClassConstDynamic
 	opCast
 	opClosure
 	// opDefineConst pops the value and declares it by the name a top-level

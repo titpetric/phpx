@@ -101,6 +101,9 @@ func (p *printer) expr(e model.Expr) string {
 		}
 		return p.expr(n.Cond) + " ? " + p.expr(n.Then) + " : " + p.expr(n.Else)
 	case *model.ClassConst:
+		if n.NameExpr != nil {
+			return p.typeName(n.Class) + "::{" + p.expr(n.NameExpr) + "}"
+		}
 		return p.typeName(n.Class) + "::" + n.Name
 	case *model.StaticProp:
 		return p.typeName(n.Class) + "::$" + n.Name
