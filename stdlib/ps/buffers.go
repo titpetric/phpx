@@ -62,8 +62,7 @@ func (b *buffers) push() {
 	b.pushWith(nil, 0)
 }
 
-// pushWith starts a buffering level with an optional output callback and
-// chunk size, backing ob_start($callback, $chunk_size).
+// pushWith starts a level with an optional output callback and chunk size.
 func (b *buffers) pushWith(handler any, chunk int) {
 	buf := b.take()
 	b.stack = append(b.stack, buf)
@@ -72,8 +71,7 @@ func (b *buffers) pushWith(handler any, chunk int) {
 	b.rt.PushOutput(buf)
 }
 
-// passHandler runs a level's callback over its contents, splitting at the
-// chunk size when one was given. An absent callback leaves the text alone.
+// passHandler runs a level's callback over its contents at its chunk size.
 func (b *buffers) passHandler(handler any, chunk int, contents string) string {
 	if handler == nil {
 		return contents

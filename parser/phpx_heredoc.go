@@ -102,9 +102,7 @@ func (l *lexer) phpxHeredoc() bool {
 	return true
 }
 
-// phpxHeredocEnd answers the index just past the closing identifier of the
-// heredoc or nowdoc opener at src[pos], or -1 when src[pos:] is no heredoc. It
-// lets the attribute scanner step over a body whose apostrophes are text.
+// phpxHeredocEnd answers the index past the closing identifier, or -1.
 func phpxHeredocEnd(src string, pos int) int {
 	i := pos + 3
 	for i < len(src) && (src[i] == ' ' || src[i] == '\t') {
