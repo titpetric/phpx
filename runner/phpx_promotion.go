@@ -25,7 +25,7 @@ func phpxPromote(cd *model.ClassDecl) *model.ClassDecl {
 			if p.Modifiers == "" {
 				continue
 			}
-			fields = append(fields, model.Field{Name: p.Name, Visibility: phpxPromotedVisibility(p.Modifiers), Type: p.Type, Readonly: strings.Contains(" "+p.Modifiers+" ", " readonly ")})
+			fields = append(fields, model.Field{Name: p.Name, Visibility: phpxPromotedVisibility(p.Modifiers), Type: p.Type, Resolved: p.Resolved, Readonly: strings.Contains(" "+p.Modifiers+" ", " readonly ")})
 			var value model.Expr = &model.Var{Name: p.Name}
 			if p.ByRef {
 				// `private array &$names` shares the caller's variable.

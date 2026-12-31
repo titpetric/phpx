@@ -71,6 +71,29 @@ func TestPhpxReadonlyWrite(t *testing.T) {
 	}
 }
 
+// TestPhpxShadowReadonlyWrite pins that an ancestor's own non-readonly private
+// property stays writable in the ancestor's constructor beside a descendant's
+// readonly declaration of the same name.
+func TestPhpxShadowReadonlyWrite(t *testing.T) {
+	p := &model.Class{Name: "P", Fields: []model.Field{{Name: "v", Visibility: "private"}}}
+	phpxBindProps(p, p.Fields, nil)
+	c := &model.Class{Name: "C", Ancestors: []string{"P"}, Fields: phpxMergeFields(p.Fields, []model.Field{{Name: "v", Visibility: "private", Readonly: true}})}
+	phpxBindProps(c, []model.Field{{Name: "v", Visibility: "private", Readonly: true}}, p)
+	scopeOf := func(class string) *Scope {
+		s := NewScope()
+		s.Set("__class__", class)
+		return s
+	}
+	obj := model.NewObject(c)
+	obj.SetProp("v", "child")
+	if err := phpxReadonlyWrite(obj, "v", scopeOf("P")); err != nil {
+		t.Fatalf("ancestor write to its shadow slot: %v", err)
+	}
+	if err := phpxReadonlyWrite(obj, "v", scopeOf("C")); err == nil {
+		t.Error("second write to the child's readonly slot was allowed")
+	}
+}
+
 // TestPhpxSlotKey pins the two slots: a private property of an ancestor and
 // the child's declaration of the same name live apart, and each scope reads
 // its own.

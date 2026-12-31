@@ -4,6 +4,7 @@ package runner
 
 import (
 	"fmt"
+	"reflect"
 	"sort"
 	"strings"
 	"sync"
@@ -236,11 +237,48 @@ func (rt *Runtime) phpxDescribeClassBuild(c *model.Class) *model.Array {
 			file = c.Methods[name].Filename
 		}
 	}
+	addHostMethods := func(host string) {
+		ctor, ok := rt.lookupConstructor(host)
+		if !ok {
+			return
+		}
+		ft := reflect.TypeOf(ctor.fn)
+		if ft == nil || ft.Kind() != reflect.Func {
+			return
+		}
+		var t reflect.Type
+		for i := 0; i < ft.NumOut(); i++ {
+			if out := ft.Out(i); out.Kind() == reflect.Pointer && out.Elem().Kind() == reflect.Struct {
+				t = out
+				break
+			}
+		}
+		if t == nil {
+			return
+		}
+		for i := 0; i < t.NumMethod(); i++ {
+			m := t.Method(i)
+			if m.PkgPath != "" {
+				continue
+			}
+			name := strings.ToLower(m.Name[:1]) + m.Name[1:]
+			key := strings.ToLower(name)
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			methods.Set(name, phpxMap("name", name, "class", host, "attrClass", host,
+				"visibility", "public", "static", false, "abstract", false,
+				"params", model.NewArray(), "returnType", nil, "file", false))
+		}
+	}
 	for _, anc := range c.Ancestors {
 		if pc, ok := rt.lookupClass(anc); ok {
 			if pd := phpxDeclOf(pc); pd != nil {
 				addDecl(pd, pc.Name)
 			}
+		} else {
+			addHostMethods(anc)
 		}
 	}
 	// What a trait contributed sits in the flattened table and not in a decl.

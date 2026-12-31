@@ -22,6 +22,12 @@ func TestPhpxPromote(t *testing.T) {
 	if len(got.Fields) != 2 || got.Fields[0].Visibility != "private" || got.Fields[1].Visibility != "public" || got.Fields[1].Type != "int" {
 		t.Fatalf("fields = %+v", got.Fields)
 	}
+	aliased := phpxPromote(&model.ClassDecl{Name: "C", Methods: []*model.FuncDecl{{Name: "__construct", Params: []model.Param{
+		{Name: "x", Modifiers: "public", Type: "?Alias", Resolved: "?Example\\Thing"},
+	}}}})
+	if len(aliased.Fields) != 1 || aliased.Fields[0].Resolved != "?Example\\Thing" {
+		t.Fatalf("a promoted field keeps its resolved type: %+v", aliased.Fields)
+	}
 	if len(got.Methods[0].Body) != 2 {
 		t.Fatalf("body = %d statements, want 2 assignments", len(got.Methods[0].Body))
 	}

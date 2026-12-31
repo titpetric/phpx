@@ -267,21 +267,33 @@ func phpxReadonlyWrite(obj *model.Object, name string, scope *Scope) error {
 		return nil
 	}
 	p, ok := table.(map[string]phpxPropInfo)[name]
-	if !ok || !p.readonly {
+	if !ok {
 		return nil
 	}
-	if _, set := obj.Prop(name); set {
-		return &phpxPropHidden{msg: fmt.Sprintf("Cannot modify readonly property %s::$%s", p.owner, name)}
-	}
+	// A body of an ancestor whose private property the class redeclared writes
+	// that ancestor's own slot, with the readonly flag it declared there.
+	slotKey, owner, readonly := name, p.owner, p.readonly
 	from := phpxCallerClass(scope)
-	if from == p.owner {
+	for _, slot := range p.shadows {
+		if strings.EqualFold(slot.owner, from) {
+			slotKey, owner, readonly = slot.key, slot.owner, slot.field.Readonly
+			break
+		}
+	}
+	if !readonly {
+		return nil
+	}
+	if _, set := obj.Prop(slotKey); set {
+		return &phpxPropHidden{msg: fmt.Sprintf("Cannot modify readonly property %s::$%s", owner, name)}
+	}
+	if from == owner {
 		return nil
 	}
 	where := "global scope"
 	if from != "" {
 		where = "scope " + from
 	}
-	return &phpxPropHidden{msg: fmt.Sprintf("Cannot modify protected(set) readonly property %s::$%s from %s", p.owner, name, where)}
+	return &phpxPropHidden{msg: fmt.Sprintf("Cannot modify protected(set) readonly property %s::$%s from %s", owner, name, where)}
 }
 
 // phpxUninitialized reports that f has no value until the constructor writes
