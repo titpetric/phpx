@@ -162,9 +162,108 @@
         "names"
       ]
     },
+    "DateError": {
+      "comment": [
+        "Exception is PHP's base exception class; the SPL exception and Error",
+        "classes are the same Go type under a different class name and a catch",
+        "clause filters on the name and not on a subclass relation."
+      ],
+      "params": [
+        "message",
+        "code"
+      ]
+    },
+    "DateException": {
+      "comment": [
+        "Exception is PHP's base exception class; the SPL exception and Error",
+        "classes are the same Go type under a different class name and a catch",
+        "clause filters on the name and not on a subclass relation."
+      ],
+      "params": [
+        "message",
+        "code"
+      ]
+    },
     "DateInterval": {
       "params": [
         "spec"
+      ]
+    },
+    "DateInvalidOperationException": {
+      "comment": [
+        "Exception is PHP's base exception class; the SPL exception and Error",
+        "classes are the same Go type under a different class name and a catch",
+        "clause filters on the name and not on a subclass relation."
+      ],
+      "params": [
+        "message",
+        "code"
+      ]
+    },
+    "DateInvalidTimeZoneException": {
+      "comment": [
+        "Exception is PHP's base exception class; the SPL exception and Error",
+        "classes are the same Go type under a different class name and a catch",
+        "clause filters on the name and not on a subclass relation."
+      ],
+      "params": [
+        "message",
+        "code"
+      ]
+    },
+    "DateMalformedIntervalStringException": {
+      "comment": [
+        "Exception is PHP's base exception class; the SPL exception and Error",
+        "classes are the same Go type under a different class name and a catch",
+        "clause filters on the name and not on a subclass relation."
+      ],
+      "params": [
+        "message",
+        "code"
+      ]
+    },
+    "DateMalformedPeriodStringException": {
+      "comment": [
+        "Exception is PHP's base exception class; the SPL exception and Error",
+        "classes are the same Go type under a different class name and a catch",
+        "clause filters on the name and not on a subclass relation."
+      ],
+      "params": [
+        "message",
+        "code"
+      ]
+    },
+    "DateMalformedStringException": {
+      "comment": [
+        "Exception is PHP's base exception class; the SPL exception and Error",
+        "classes are the same Go type under a different class name and a catch",
+        "clause filters on the name and not on a subclass relation."
+      ],
+      "params": [
+        "message",
+        "code"
+      ]
+    },
+    "DateObjectError": {
+      "comment": [
+        "Exception is PHP's base exception class; the SPL exception and Error",
+        "classes are the same Go type under a different class name and a catch",
+        "clause filters on the name and not on a subclass relation."
+      ],
+      "params": [
+        "message",
+        "code"
+      ]
+    },
+    "DateRangeError": {
+      "comment": [
+        "Exception is PHP's base exception class; the SPL exception and Error",
+        "classes are the same Go type under a different class name and a catch",
+        "clause filters on the name and not on a subclass relation."
+      ],
+      "params": [
+        "message",
+        "code"
       ]
     },
     "DateTime": {
@@ -1262,6 +1361,11 @@
             "string"
           ]
         },
+        "RemoveAttribute": {
+          "params": [
+            "string"
+          ]
+        },
         "RemoveChild": {
           "params": [
             "value2"
@@ -1535,6 +1639,11 @@
             "string"
           ]
         },
+        "RemoveAttribute": {
+          "params": [
+            "string"
+          ]
+        },
         "RemoveChild": {
           "params": [
             "value2"
@@ -1611,6 +1720,11 @@
           ]
         },
         "HasAttribute": {
+          "params": [
+            "string"
+          ]
+        },
+        "RemoveAttribute": {
           "params": [
             "string"
           ]
@@ -2068,6 +2182,14 @@
             "symbol"
           ]
         },
+        "GetTextAttribute": {
+          "comment": [
+            "get_text_attribute answers NumberFormatter::getTextAttribute()."
+          ],
+          "params": [
+            "attr"
+          ]
+        },
         "Parse": {
           "comment": [
             "parse answers NumberFormatter::parse()."
@@ -2101,6 +2223,15 @@
           ],
           "params": [
             "symbol",
+            "value"
+          ]
+        },
+        "SetTextAttribute": {
+          "comment": [
+            "set_text_attribute answers NumberFormatter::setTextAttribute()."
+          ],
+          "params": [
+            "attr",
             "value"
           ]
         }

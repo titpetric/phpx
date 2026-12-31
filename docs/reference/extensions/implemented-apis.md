@@ -90,10 +90,10 @@ function ob_list_handlers(): array
 
 ```php
 /**
- * ob_start takes a callback and chunk size in PHP. Neither changes what a
- * template engine sees and ob_start accepts and ignores both.
+ * ob_start starts a buffering level; an output callback and chunk size
+ * transform the text as the level is flushed or closed.
  */
-function ob_start(mixed ...$unused): bool
+function ob_start(mixed ...$rest): bool
 ```
 
 ```php
@@ -3725,6 +3725,106 @@ function http_get_last_response_headers(): mixed
 #### Runtime\PX\Intl
 
 ```php
+IntlChar::chr(mixed $v): mixed
+```
+
+```php
+IntlChar::digit(mixed $v, mixed ...$rest): mixed
+```
+
+```php
+IntlChar::foldCase(mixed $v): mixed
+```
+
+```php
+IntlChar::forDigit(int $digit, int $base): mixed
+```
+
+```php
+IntlChar::isUAlphabetic(mixed $value): mixed
+```
+
+```php
+IntlChar::isULowercase(mixed $value): mixed
+```
+
+```php
+IntlChar::isUUppercase(mixed $value): mixed
+```
+
+```php
+IntlChar::isUWhiteSpace(mixed $value): mixed
+```
+
+```php
+IntlChar::isalnum(mixed $value): mixed
+```
+
+```php
+IntlChar::isalpha(mixed $value): mixed
+```
+
+```php
+IntlChar::isblank(mixed $value): mixed
+```
+
+```php
+IntlChar::iscntrl(mixed $value): mixed
+```
+
+```php
+IntlChar::isdefined(mixed $value): mixed
+```
+
+```php
+IntlChar::isdigit(mixed $value): mixed
+```
+
+```php
+IntlChar::isgraph(mixed $value): mixed
+```
+
+```php
+IntlChar::islower(mixed $value): mixed
+```
+
+```php
+IntlChar::isprint(mixed $value): mixed
+```
+
+```php
+IntlChar::ispunct(mixed $value): mixed
+```
+
+```php
+IntlChar::isspace(mixed $value): mixed
+```
+
+```php
+IntlChar::istitle(mixed $value): mixed
+```
+
+```php
+IntlChar::isupper(mixed $value): mixed
+```
+
+```php
+IntlChar::isxdigit(mixed $value): mixed
+```
+
+```php
+IntlChar::ord(mixed $v): mixed
+```
+
+```php
+IntlChar::tolower(mixed $v): mixed
+```
+
+```php
+IntlChar::toupper(mixed $v): mixed
+```
+
+```php
 IntlTimeZone::createTimeZone(mixed ...$args): IntlTimeZone
 ```
 
@@ -4015,6 +4115,10 @@ function numfmt_get_symbol(mixed $f, int $symbol): mixed
 ```
 
 ```php
+function numfmt_get_text_attribute(mixed $f, int $attr): mixed
+```
+
+```php
 function numfmt_open(mixed ...$args): NumberFormatter
 ```
 
@@ -4032,6 +4136,10 @@ function numfmt_set_pattern(mixed $f, string $pattern): bool
 
 ```php
 function numfmt_set_symbol(mixed $f, int $symbol, string $value): bool
+```
+
+```php
+function numfmt_set_text_attribute(mixed $f, int $attr, string $value): bool
 ```
 
 ### Runtime\PX\JSON
@@ -5539,7 +5647,7 @@ function stream_set_timeout(mixed $unused1, int ...$unused2): bool
 ```
 
 ```php
-function strip_tags(string $s, mixed ...$unused): string
+function strip_tags(string $s, mixed ...$allowed): string
 ```
 
 ```php
@@ -5661,6 +5769,8 @@ class DOMComment
     public function has_attributes(): bool {}
 
     public function has_child_nodes(): bool {}
+
+    public function remove_attribute(string $string): void {}
 
     public function remove_child(mixed $value2): mixed {}
 
@@ -5814,6 +5924,8 @@ class DOMElement
 
     public function has_child_nodes(): bool {}
 
+    public function remove_attribute(string $string): void {}
+
     public function remove_child(mixed $value2): mixed {}
 
     public function set_attribute(string $string1, string $string2): mixed {}
@@ -5878,6 +5990,8 @@ class DOMText
     public function has_attributes(): bool {}
 
     public function has_child_nodes(): bool {}
+
+    public function remove_attribute(string $string): void {}
 
     public function remove_child(mixed $value2): mixed {}
 
@@ -6438,7 +6552,7 @@ class Exception
 }
 ```
 
-Also registered with this constructor: `ArgumentCountError`, `ArithmeticError`, `AssertionError`, `BadFunctionCallException`, `BadMethodCallException`, `CompileError`, `DivisionByZeroError`, `DomainException`, `Error`, `ErrorException`, `InvalidArgumentException`, `JsonException`, `LengthException`, `LogicException`, `OutOfBoundsException`, `OutOfRangeException`, `OverflowException`, `ParseError`, `RangeException`, `RuntimeException`, `TypeError`, `UnderflowException`, `UnexpectedValueException`, `ValueError`.
+Also registered with this constructor: `ArgumentCountError`, `ArithmeticError`, `AssertionError`, `BadFunctionCallException`, `BadMethodCallException`, `CompileError`, `DateError`, `DateException`, `DateInvalidOperationException`, `DateInvalidTimeZoneException`, `DateMalformedIntervalStringException`, `DateMalformedPeriodStringException`, `DateMalformedStringException`, `DateObjectError`, `DateRangeError`, `DivisionByZeroError`, `DomainException`, `Error`, `ErrorException`, `InvalidArgumentException`, `JsonException`, `LengthException`, `LogicException`, `OutOfBoundsException`, `OutOfRangeException`, `OverflowException`, `ParseError`, `RangeException`, `RuntimeException`, `TypeError`, `UnderflowException`, `UnexpectedValueException`, `ValueError`.
 
 ### `HTTP\Client`
 
@@ -6890,6 +7004,9 @@ class NumberFormatter
     // get_symbol answers NumberFormatter::getSymbol().
     public function get_symbol(int $symbol): mixed {}
 
+    // get_text_attribute answers NumberFormatter::getTextAttribute().
+    public function get_text_attribute(int $attr): mixed {}
+
     // parse answers NumberFormatter::parse().
     public function parse(string $value, mixed ...$rest): mixed {}
 
@@ -6904,6 +7021,9 @@ class NumberFormatter
 
     // set_symbol answers NumberFormatter::setSymbol().
     public function set_symbol(int $symbol, string $value): bool {}
+
+    // set_text_attribute answers NumberFormatter::setTextAttribute().
+    public function set_text_attribute(int $attr, string $value): bool {}
 }
 ```
 
