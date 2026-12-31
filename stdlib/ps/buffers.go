@@ -2,7 +2,9 @@ package ps
 
 import (
 	"bytes"
+	"strings"
 
+	"github.com/titpetric/phpx/internal/phpval"
 	"github.com/titpetric/phpx/runner"
 )
 
@@ -14,9 +16,11 @@ import (
 // byte slice per test. A string read out of a level is a copy, as php's is, so
 // the buffer under it is reusable immediately.
 type buffers struct {
-	rt    *runner.Runtime
-	stack []*bytes.Buffer
-	free  []*bytes.Buffer
+	rt       *runner.Runtime
+	stack    []*bytes.Buffer
+	handlers []any
+	chunks   []int
+	free     []*bytes.Buffer
 }
 
 const (
@@ -55,9 +59,52 @@ func (b *buffers) put(buf *bytes.Buffer) {
 
 // push starts a buffering level, backing ob_start.
 func (b *buffers) push() {
+	b.pushWith(nil, 0)
+}
+
+// pushWith starts a buffering level with an optional output callback and
+// chunk size, backing ob_start($callback, $chunk_size).
+func (b *buffers) pushWith(handler any, chunk int) {
 	buf := b.take()
 	b.stack = append(b.stack, buf)
+	b.handlers = append(b.handlers, handler)
+	b.chunks = append(b.chunks, chunk)
 	b.rt.PushOutput(buf)
+}
+
+// passHandler runs a level's callback over its contents, splitting at the
+// chunk size when one was given. An absent callback leaves the text alone.
+func (b *buffers) passHandler(handler any, chunk int, contents string) string {
+	if handler == nil {
+		return contents
+	}
+	fn, ok := b.rt.Callable(handler)
+	if !ok {
+		return contents
+	}
+	call := func(part string) string {
+		out, err := fn(part)
+		if err != nil {
+			return part
+		}
+		if out == nil {
+			return ""
+		}
+		return phpval.String(out)
+	}
+	if chunk <= 0 {
+		return call(contents)
+	}
+	var bld strings.Builder
+	for len(contents) > 0 {
+		n := chunk
+		if n > len(contents) {
+			n = len(contents)
+		}
+		bld.WriteString(call(contents[:n]))
+		contents = contents[n:]
+	}
+	return bld.String()
 }
 
 // level reports how many levels are active, backing ob_get_level.
@@ -71,6 +118,8 @@ func (b *buffers) reset() {
 	}
 	clear(b.stack)
 	b.stack = b.stack[:0]
+	b.handlers = b.handlers[:0]
+	b.chunks = b.chunks[:0]
 }
 
 // contents returns the innermost buffer without ending it. The string is a
@@ -99,16 +148,21 @@ func (b *buffers) pop(flush bool) (string, bool) {
 	}
 	last := len(b.stack) - 1
 	buf := b.stack[last]
+	handler, chunk := b.handlers[last], b.chunks[last]
 	b.stack = b.stack[:last]
+	b.handlers = b.handlers[:last]
+	b.chunks = b.chunks[:last]
 	b.rt.PopOutput()
+	raw := buf.String()
+	passed := b.passHandler(handler, chunk, raw)
 	if flush {
 		// Write, not WriteString: the enclosing writer may be another level's
-		// byte buffer, and the bytes are already here.
-		_, _ = b.rt.Output().Write(buf.Bytes())
+		// byte buffer, and the bytes are already here. ob_get_clean hands the
+		// script the raw text, as php does, while the callback still runs.
+		_, _ = b.rt.Output().Write([]byte(passed))
 	}
-	contents := buf.String()
 	b.put(buf)
-	return contents, true
+	return raw, true
 }
 
 // end ends the innermost level without answering its contents, so the script
@@ -120,10 +174,14 @@ func (b *buffers) end(flush bool) bool {
 	}
 	last := len(b.stack) - 1
 	buf := b.stack[last]
+	handler, chunk := b.handlers[last], b.chunks[last]
 	b.stack = b.stack[:last]
+	b.handlers = b.handlers[:last]
+	b.chunks = b.chunks[:last]
 	b.rt.PopOutput()
+	contents := b.passHandler(handler, chunk, buf.String())
 	if flush {
-		_, _ = b.rt.Output().Write(buf.Bytes())
+		_, _ = b.rt.Output().Write([]byte(contents))
 	}
 	b.put(buf)
 	return true
@@ -153,10 +211,12 @@ func (b *buffers) flush() bool {
 	if len(b.stack) == 0 {
 		return false
 	}
-	buf := b.stack[len(b.stack)-1]
+	last := len(b.stack) - 1
+	buf := b.stack[last]
 	// Write to the writer under this level, not to the level itself.
 	b.rt.PopOutput()
-	_, _ = b.rt.Output().Write(buf.Bytes())
+	contents := b.passHandler(b.handlers[last], b.chunks[last], buf.String())
+	_, _ = b.rt.Output().Write([]byte(contents))
 	buf.Reset()
 	b.rt.PushOutput(buf)
 	return true

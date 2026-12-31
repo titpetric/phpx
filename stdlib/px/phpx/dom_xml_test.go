@@ -62,6 +62,28 @@ func TestXPathReadsConfiguration(t *testing.T) {
 	}
 }
 
+// TestXPathCssSelectors covers the descendant-or-self axes and predicates
+// Symfony's CssSelector emits for a stylesheet rule.
+func TestXPathCssSelectors(t *testing.T) {
+	doc := newDOMDocument()
+	doc.LoadXML(`<root><a class="button button-primary" href="#">Go</a><p class="panel-item">one</p><p class="panel-item">two</p><style>x</style></root>`)
+	xpath := &DOMXPath{Document: doc}
+	for _, tc := range []struct {
+		query string
+		want  int64
+	}{
+		{"descendant-or-self::a", 1},
+		{"descendant-or-self::*[@class and contains(concat(' ', normalize-space(@class), ' '), ' button-primary ')]", 1},
+		{"descendant-or-self::*[not(name() = 'root') and not(name() = 'style')]", 3},
+		{"descendant-or-self::*[@class and contains(concat(' ', normalize-space(@class), ' '), ' panel-item ')]", 2},
+		{"descendant-or-self::p[position() = last()]", 1},
+	} {
+		if got := xpath.Query(tc.query).Length; got != tc.want {
+			t.Errorf("query %q = %d nodes, want %d", tc.query, got, tc.want)
+		}
+	}
+}
+
 // TestXPathNodeListIterates walks a result the way a foreach does.
 func TestXPathNodeListIterates(t *testing.T) {
 	doc := newDOMDocument()

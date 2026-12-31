@@ -967,6 +967,7 @@ var phpxIniValues = struct {
 	"date.timezone": "UTC", "zend.assertions": "-1", "user_agent": "", "default_socket_timeout": "60",
 	"zend.exception_ignore_args": "1", "log_errors": "1", "file_uploads": "1",
 	"session.auto_start": "0", "zlib.output_compression": "0", "suhosin.session.encrypt": "0",
+	"arg_separator.input": "&", "arg_separator.output": "&",
 }}
 
 // phpxIniGet answers a setting from the ini table.

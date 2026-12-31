@@ -178,6 +178,11 @@ func applyXPathStep(nodes []*domNode, step string) []*domNode {
 
 // stepNodes answers the nodes one step selects below a context node.
 func stepNodes(n *domNode, step string) []*domNode {
+	axis := "child"
+	if i := strings.Index(step, "::"); i >= 0 {
+		axis = strings.TrimSpace(step[:i])
+		step = strings.TrimSpace(step[i+2:])
+	}
 	switch step {
 	case ".", "":
 		return []*domNode{n}
@@ -186,26 +191,102 @@ func stepNodes(n *domNode, step string) []*domNode {
 			return []*domNode{n.parent}
 		}
 		return nil
+	}
+	var candidates []*domNode
+	switch axis {
+	case "descendant-or-self":
+		candidates = descendantsOrSelf([]*domNode{n})
+	case "descendant":
+		for _, d := range descendantsOrSelf([]*domNode{n}) {
+			if d != n {
+				candidates = append(candidates, d)
+			}
+		}
+	case "self":
+		candidates = []*domNode{n}
+	case "parent":
+		if n.parent != nil {
+			candidates = []*domNode{n.parent}
+		}
+	case "following-sibling":
+		candidates = siblingNodes(n, true)
+	case "preceding-sibling":
+		candidates = siblingNodes(n, false)
+	default:
+		candidates = childNodesOf(n, func(*domNode) bool { return true })
+	}
+	switch step {
 	case "*":
 		var out []*domNode
-		for _, child := range n.children {
-			if c := nodeOf(child); c != nil && c.NodeType == 1 {
+		for _, c := range candidates {
+			if c.NodeType == 1 {
 				out = append(out, c)
 			}
 		}
 		return out
 	case "node()":
-		return childNodesOf(n, func(*domNode) bool { return true })
+		return candidates
 	case "text()":
-		return childNodesOf(n, func(c *domNode) bool { return c.NodeType == 3 })
+		var out []*domNode
+		for _, c := range candidates {
+			if c.NodeType == 3 {
+				out = append(out, c)
+			}
+		}
+		return out
 	case "comment()":
-		return childNodesOf(n, func(c *domNode) bool { return c.NodeType == 8 })
+		var out []*domNode
+		for _, c := range candidates {
+			if c.NodeType == 8 {
+				out = append(out, c)
+			}
+		}
+		return out
 	}
 	if strings.HasPrefix(step, "@") {
 		// An attribute is not a node here: no reader iterates one.
 		return nil
 	}
-	return childNodesOf(n, func(c *domNode) bool { return c.NodeType == 1 && c.NodeName == step })
+	var out []*domNode
+	for _, c := range candidates {
+		if c.NodeType == 1 && c.NodeName == step {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// siblingNodes answers the following or preceding element siblings of n.
+func siblingNodes(n *domNode, following bool) []*domNode {
+	if n.parent == nil {
+		return nil
+	}
+	var out []*domNode
+	sibs := n.parent.children
+	at := -1
+	for i, c := range sibs {
+		if cn := nodeOf(c); cn == n {
+			at = i
+			break
+		}
+	}
+	if at < 0 {
+		return nil
+	}
+	if following {
+		for _, c := range sibs[at+1:] {
+			if cn := nodeOf(c); cn != nil && cn.NodeType == 1 {
+				out = append(out, cn)
+			}
+		}
+	} else {
+		for i := at - 1; i >= 0; i-- {
+			if cn := nodeOf(sibs[i]); cn != nil && cn.NodeType == 1 {
+				out = append(out, cn)
+			}
+		}
+	}
+	return out
 }
 
 func childNodesOf(n *domNode, match func(*domNode) bool) []*domNode {
@@ -303,52 +384,315 @@ func predicateHolds(n *domNode, predicate string, position, size int) bool {
 	if predicate == "" {
 		return true
 	}
-	if predicate == "last()" {
-		return position == size
+	return xpathTruthy(evalXPathValue(n, predicate, position, size))
+}
+
+// evalXPathValue evaluates the expression forms CSS selector predicates and
+// simple reader queries use: and/or, not(), comparisons, @attr, name(),
+// position(), last(), contains(), concat() and normalize-space().
+func evalXPathValue(n *domNode, expr string, position, size int) any {
+	expr = strings.TrimSpace(expr)
+	for len(expr) > 1 && expr[0] == '(' && xpathClosingParen(expr) == len(expr)-1 {
+		expr = strings.TrimSpace(expr[1 : len(expr)-1])
 	}
-	// `[@id]` asks whether the attribute is present, even when its value is
-	// empty; `[@id='x']` goes on to the comparison below.
-	if strings.HasPrefix(predicate, "@") && !strings.ContainsAny(predicate[1:], "=<>!()'\"") {
-		_, ok := n.Attrs[strings.TrimSpace(predicate[1:])]
-		return ok
+	if expr == "" {
+		return false
 	}
-	if !strings.ContainsAny(predicate, "=<>!()'\"") {
-		if i, err := strconv.Atoi(predicate); err == nil {
-			return position == i
+	if parts := xpathSplitKeyword(expr, "or"); len(parts) > 1 {
+		for _, part := range parts {
+			if xpathTruthy(evalXPathValue(n, part, position, size)) {
+				return true
+			}
 		}
 		return false
 	}
-	if strings.HasPrefix(predicate, "not(") && strings.HasSuffix(predicate, ")") {
-		return !predicateHolds(n, predicate[4:len(predicate)-1], position, size)
+	if parts := xpathSplitKeyword(expr, "and"); len(parts) > 1 {
+		for _, part := range parts {
+			if !xpathTruthy(evalXPathValue(n, part, position, size)) {
+				return false
+			}
+		}
+		return true
 	}
-	left, op, right := splitXPathComparison(predicate)
-	if op == "" {
+	if strings.HasPrefix(expr, "not(") && xpathClosingParen(expr) == len(expr)-1 {
+		return !xpathTruthy(evalXPathValue(n, strings.TrimSpace(expr[4:len(expr)-1]), position, size))
+	}
+	if left, op, right := splitXPathComparisonFull(expr); op != "" {
+		l := evalXPathValue(n, left, position, size)
+		r := evalXPathValue(n, right, position, size)
+		return xpathCompare(l, op, r)
+	}
+	if expr == "last()" {
+		return float64(size)
+	}
+	if expr == "position()" {
+		return float64(position)
+	}
+	if expr == "name()" {
+		return n.NodeName
+	}
+	if expr == "text()" || expr == "." {
+		return n.TextContent
+	}
+	if strings.HasPrefix(expr, "@") {
+		attr := strings.TrimSpace(expr[1:])
+		if _, ok := n.Attrs[attr]; !ok {
+			return false
+		}
+		return n.GetAttribute(attr)
+	}
+	if strings.HasPrefix(expr, "php:functionString(") {
+		return xpathFunctionString(expr, n)
+	}
+	if strings.HasPrefix(expr, "contains(") && xpathClosingParen(expr) == len(expr)-1 {
+		args := xpathSplitArgs(expr[len("contains(") : len(expr)-1])
+		if len(args) == 2 {
+			return strings.Contains(xpathStringValue(evalXPathValue(n, args[0], position, size)), xpathStringValue(evalXPathValue(n, args[1], position, size)))
+		}
 		return false
 	}
-	want := xpathLiteral(right)
-	var have string
-	switch {
-	case left == "name()":
-		have = n.NodeName
-	case left == "text()" || left == ".":
-		have = n.TextContent
-	case strings.HasPrefix(left, "@"):
-		have = n.GetAttribute(left[1:])
-	case strings.HasPrefix(left, "php:functionString("):
-		// `php:functionString("strtolower", @rel)` is what a reader that
-		// selects an attribute case-insensitively writes; embed's document
-		// selects its oembed link that way.
-		have = xpathFunctionString(left, n)
-	default:
-		return false
+	if strings.HasPrefix(expr, "normalize-space(") && xpathClosingParen(expr) == len(expr)-1 {
+		arg := strings.TrimSpace(expr[len("normalize-space(") : len(expr)-1])
+		if arg == "" {
+			return strings.Join(strings.Fields(n.TextContent), " ")
+		}
+		return strings.Join(strings.Fields(xpathStringValue(evalXPathValue(n, arg, position, size))), " ")
 	}
-	switch op {
-	case "=":
-		return have == want
-	case "!=":
-		return have != want
+	if strings.HasPrefix(expr, "concat(") && xpathClosingParen(expr) == len(expr)-1 {
+		var b strings.Builder
+		for _, arg := range xpathSplitArgs(expr[len("concat(") : len(expr)-1]) {
+			b.WriteString(xpathStringValue(evalXPathValue(n, arg, position, size)))
+		}
+		return b.String()
+	}
+	if len(expr) >= 2 && (expr[0] == '\'' || expr[0] == '"') && expr[len(expr)-1] == expr[0] {
+		return expr[1 : len(expr)-1]
+	}
+	if f, err := strconv.ParseFloat(expr, 64); err == nil {
+		return f
+	}
+	if expr == "true()" {
+		return true
+	}
+	if expr == "false()" {
+		return false
 	}
 	return false
+}
+
+// xpathTruthy reports whether an XPath value is true.
+func xpathTruthy(v any) bool {
+	switch x := v.(type) {
+	case bool:
+		return x
+	case float64:
+		return x != 0
+	case string:
+		return x != ""
+	case int64:
+		return x != 0
+	}
+	return false
+}
+
+// xpathStringValue converts an XPath value to a string.
+func xpathStringValue(v any) string {
+	switch x := v.(type) {
+	case string:
+		return x
+	case bool:
+		if x {
+			return "true"
+		}
+		return "false"
+	case float64:
+		return strconv.FormatFloat(x, 'f', -1, 64)
+	case int64:
+		return strconv.FormatInt(x, 10)
+	}
+	return ""
+}
+
+// xpathCompare compares two XPath values; numbers compare numerically and
+// anything else compares as strings.
+func xpathCompare(l any, op string, r any) bool {
+	lf, lok := xpathNumber(l)
+	rf, rok := xpathNumber(r)
+	if lok && rok {
+		switch op {
+		case "=":
+			return lf == rf
+		case "!=":
+			return lf != rf
+		case "<":
+			return lf < rf
+		case ">":
+			return lf > rf
+		case "<=":
+			return lf <= rf
+		case ">=":
+			return lf >= rf
+		}
+		return false
+	}
+	ls, rs := xpathStringValue(l), xpathStringValue(r)
+	switch op {
+	case "=":
+		return ls == rs
+	case "!=":
+		return ls != rs
+	case "<":
+		return ls < rs
+	case ">":
+		return ls > rs
+	case "<=":
+		return ls <= rs
+	case ">=":
+		return ls >= rs
+	}
+	return false
+}
+
+func xpathNumber(v any) (float64, bool) {
+	switch x := v.(type) {
+	case float64:
+		return x, true
+	case int64:
+		return float64(x), true
+	case string:
+		f, err := strconv.ParseFloat(strings.TrimSpace(x), 64)
+		return f, err == nil
+	}
+	return 0, false
+}
+
+// xpathClosingParen answers the index of the parenthesis closing expr[0], or -1.
+func xpathClosingParen(expr string) int {
+	depth, quote := 0, byte(0)
+	for i := 0; i < len(expr); i++ {
+		c := expr[i]
+		if quote != 0 {
+			if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch c {
+		case '\'', '"':
+			quote = c
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth == 0 {
+				return i
+			}
+		}
+	}
+	return -1
+}
+
+// xpathSplitKeyword splits at a top-level and/or keyword.
+func xpathSplitKeyword(expr, word string) []string {
+	var parts []string
+	depth, quote, start := 0, byte(0), 0
+	needle := " " + word + " "
+	lower := strings.ToLower(expr)
+	for i := 0; i < len(expr); i++ {
+		c := expr[i]
+		if quote != 0 {
+			if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch c {
+		case '\'', '"':
+			quote = c
+		case '(':
+			depth++
+		case ')':
+			if depth > 0 {
+				depth--
+			}
+		}
+		if depth == 0 && strings.HasPrefix(lower[i:], needle) {
+			parts = append(parts, strings.TrimSpace(expr[start:i]))
+			i += len(needle) - 1
+			start = i + 1
+		}
+	}
+	if len(parts) == 0 {
+		return []string{expr}
+	}
+	parts = append(parts, strings.TrimSpace(expr[start:]))
+	return parts
+}
+
+// xpathSplitArgs splits a call's arguments at top-level commas.
+func xpathSplitArgs(inner string) []string {
+	var parts []string
+	depth, quote, start := 0, byte(0), 0
+	for i := 0; i < len(inner); i++ {
+		c := inner[i]
+		if quote != 0 {
+			if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch c {
+		case '\'', '"':
+			quote = c
+		case '(':
+			depth++
+		case ')':
+			if depth > 0 {
+				depth--
+			}
+		case ',':
+			if depth == 0 {
+				parts = append(parts, strings.TrimSpace(inner[start:i]))
+				start = i + 1
+			}
+		}
+	}
+	parts = append(parts, strings.TrimSpace(inner[start:]))
+	return parts
+}
+
+// splitXPathComparisonFull splits a comparison outside quotes and parentheses.
+func splitXPathComparisonFull(expr string) (string, string, string) {
+	depth, quote := 0, byte(0)
+	for i := 0; i < len(expr); i++ {
+		c := expr[i]
+		if quote != 0 {
+			if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		switch c {
+		case '\'', '"':
+			quote = c
+		case '(':
+			depth++
+		case ')':
+			if depth > 0 {
+				depth--
+			}
+		}
+		if depth > 0 {
+			continue
+		}
+		if i+1 < len(expr) && (expr[i:i+2] == "!=" || expr[i:i+2] == "<=" || expr[i:i+2] == ">=") {
+			return strings.TrimSpace(expr[:i]), expr[i : i+2], strings.TrimSpace(expr[i+2:])
+		}
+		if c == '=' || c == '<' || c == '>' {
+			return strings.TrimSpace(expr[:i]), string(c), strings.TrimSpace(expr[i+1:])
+		}
+	}
+	return "", "", ""
 }
 
 // xpathFunctionString evaluates `php:functionString("name", argument)` on a

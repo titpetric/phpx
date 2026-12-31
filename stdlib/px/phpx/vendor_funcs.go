@@ -7,7 +7,6 @@ import (
 	"github.com/titpetric/phpx/modelutil"
 	"net/url"
 	"os"
-	"regexp"
 	"strconv"
 	"strings"
 
@@ -129,8 +128,8 @@ func registerPhpxVendorFuncs(rt *runner.Runtime) {
 	rt.RegisterFunc("stream_set_blocking", func(_ any, _ bool) bool { return true })
 	rt.RegisterFunc("sys_get_temp_dir", func() string { return os.TempDir() })
 	rt.RegisterFunc("strspn", func(s, mask string, rest ...int64) int64 { return phpxSpan(s, mask, true, rest) })
-	rt.RegisterFunc("strip_tags", func(s string, _ ...any) string {
-		return regexp.MustCompile(`<[^>]*>`).ReplaceAllString(s, "")
+	rt.RegisterFunc("strip_tags", func(s string, allowed ...any) string {
+		return phpxStripTags(s, allowed)
 	})
 	rt.RegisterFunc("stripcslashes", func(s string) string {
 		var b strings.Builder
@@ -314,4 +313,112 @@ func phpxIsScheme(s string) bool {
 		}
 	}
 	return s != ""
+}
+
+// phpxStripTags answers strip_tags(): tags named in allowed keep their markup,
+// other tags are removed, and comments and processing instructions go with
+// them. allowed may be a string of tags as php's docs write them or an array of
+// tag names.
+func phpxStripTags(s string, allowed []any) string {
+	keep := map[string]bool{}
+	add := func(raw string) {
+		raw = strings.TrimSpace(raw)
+		raw = strings.TrimPrefix(raw, "<")
+		raw = strings.TrimSuffix(raw, ">")
+		raw = strings.TrimPrefix(raw, "/")
+		raw = strings.TrimSpace(raw)
+		if i := strings.IndexAny(raw, " \t\r\n/"); i >= 0 {
+			raw = raw[:i]
+		}
+		if raw != "" {
+			keep[strings.ToLower(raw)] = true
+		}
+	}
+	for _, a := range allowed {
+		switch v := a.(type) {
+		case string:
+			for i := 0; i < len(v); i++ {
+				if v[i] != '<' {
+					continue
+				}
+				j := i + 1
+				for j < len(v) && (v[j] == '/' || v[j] == ' ' || v[j] == '\t') {
+					j++
+				}
+				if k := strings.IndexByte(v[j:], '>'); k >= 0 {
+					add(v[j : j+k])
+					i = j + k
+				}
+			}
+		case *model.Array:
+			v.Range(func(_, val any) bool {
+				if name, ok := val.(string); ok {
+					add(name)
+				}
+				return true
+			})
+		}
+	}
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); {
+		if s[i] != '<' {
+			b.WriteByte(s[i])
+			i++
+			continue
+		}
+		if strings.HasPrefix(s[i:], "<!--") {
+			if end := strings.Index(s[i+4:], "-->"); end >= 0 {
+				i += 4 + end + 3
+			} else {
+				i = len(s)
+			}
+			continue
+		}
+		if i+1 < len(s) && (s[i+1] == '?' || s[i+1] == '!') {
+			if end := strings.IndexByte(s[i:], '>'); end >= 0 {
+				i += end + 1
+			} else {
+				i = len(s)
+			}
+			continue
+		}
+		if i+1 >= len(s) || !((s[i+1] >= 'a' && s[i+1] <= 'z') || (s[i+1] >= 'A' && s[i+1] <= 'Z') || s[i+1] == '/') {
+			b.WriteByte('<')
+			i++
+			continue
+		}
+		j := i + 1
+		quote := byte(0)
+		for j < len(s) {
+			c := s[j]
+			if quote != 0 {
+				if c == quote {
+					quote = 0
+				}
+			} else if c == '"' || c == '\'' {
+				quote = c
+			} else if c == '>' {
+				break
+			}
+			j++
+		}
+		if j >= len(s) {
+			break
+		}
+		tag := s[i : j+1]
+		nameStart := 1
+		if tag[nameStart] == '/' {
+			nameStart++
+		}
+		nameEnd := nameStart
+		for nameEnd < len(tag)-1 && (tag[nameEnd] >= 'a' && tag[nameEnd] <= 'z' || tag[nameEnd] >= 'A' && tag[nameEnd] <= 'Z' || tag[nameEnd] >= '0' && tag[nameEnd] <= '9') {
+			nameEnd++
+		}
+		if keep[strings.ToLower(tag[nameStart:nameEnd])] {
+			b.WriteString(tag)
+		}
+		i = j + 1
+	}
+	return b.String()
 }

@@ -62,10 +62,22 @@ func RegisterBuffers(rt *runner.Runtime) {
 	rt.OnFinish(buffers.finish)
 	phpxRegisterBuffers(rt, buffers)
 
-	// ob_start takes a callback and chunk size in PHP. Neither changes what a
-	// template engine sees and ob_start accepts and ignores both.
-	rt.RegisterFunc("ob_start", func(_ ...any) bool {
-		buffers.push()
+	// ob_start starts a buffering level; an output callback and chunk size
+	// transform the text as the level is flushed or closed.
+	rt.RegisterFunc("ob_start", func(rest ...any) bool {
+		var handler any
+		chunk := 0
+		if len(rest) > 0 && rest[0] != nil {
+			if _, ok := rt.Callable(rest[0]); ok {
+				handler = rest[0]
+			}
+		}
+		if len(rest) > 1 {
+			if n, ok := rest[1].(int64); ok && n > 0 {
+				chunk = int(n)
+			}
+		}
+		buffers.pushWith(handler, chunk)
 		return true
 	})
 	// ob_get_level returns the number of active output buffers.

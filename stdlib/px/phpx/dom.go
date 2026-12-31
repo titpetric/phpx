@@ -665,6 +665,16 @@ func (n *domNode) SetAttribute(name, value string) any {
 	return nil
 }
 
+// RemoveAttribute drops the attribute and keeps the attribute list current.
+func (n *domNode) RemoveAttribute(name string) {
+	if n.Attrs == nil {
+		return
+	}
+	delete(n.Attrs, name)
+	delete(n.Attrs, strings.ToLower(name))
+	n.syncAttributes()
+}
+
 // SetAttributeNS writes a namespaced attribute. This binding matches
 // attributes by name, so the namespace is accepted and dropped.
 func (n *domNode) SetAttributeNS(_, name, value string) any {
