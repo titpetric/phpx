@@ -63,6 +63,10 @@ var phpxThrowables = []string{
 	"BadFunctionCallException", "BadMethodCallException", "JsonException",
 	"Error", "TypeError", "ValueError", "ArithmeticError", "DivisionByZeroError",
 	"ArgumentCountError", "AssertionError", "CompileError", "ParseError",
+	"DateError", "DateObjectError", "DateRangeError", "DateException",
+	"DateInvalidTimeZoneException", "DateInvalidOperationException",
+	"DateMalformedIntervalStringException", "DateMalformedPeriodStringException",
+	"DateMalformedStringException",
 }
 
 // registerPhpxExceptions replaces upstream's two-argument constructors.

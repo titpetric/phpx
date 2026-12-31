@@ -573,7 +573,7 @@ func (p *parsedDate) resolve(base time.Time) time.Time {
 	if p.timeReset && !p.haveTime {
 		h, mi, s, ns = 0, 0, 0, 0
 	}
-	t := time.Date(y, time.Month(mo), d, h, mi, s, ns, loc)
+	t := phpxWallTime(y, time.Month(mo), d, h, mi, s, ns, loc)
 	return p.applyRelative(t)
 }
 

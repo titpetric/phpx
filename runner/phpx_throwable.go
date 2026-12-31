@@ -42,6 +42,15 @@ var phpxThrowableParents = [][2]string{
 	{"AssertionError", "Error"},
 	{"CompileError", "Error"},
 	{"ParseError", "CompileError"},
+	{"DateError", "Error"},
+	{"DateObjectError", "DateError"},
+	{"DateRangeError", "DateError"},
+	{"DateException", "Exception"},
+	{"DateInvalidTimeZoneException", "DateException"},
+	{"DateInvalidOperationException", "DateException"},
+	{"DateMalformedIntervalStringException", "DateException"},
+	{"DateMalformedPeriodStringException", "DateException"},
+	{"DateMalformedStringException", "DateException"},
 }
 
 // phpxThrowableBody is the member set a throwable root declares. The Go

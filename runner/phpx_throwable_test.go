@@ -32,6 +32,13 @@ func TestPhpxThrowableHierarchy(t *testing.T) {
 	if _, ok := rt.classes["LogicException"]; !ok {
 		t.Error("an ancestor is registered for parent:: to resolve")
 	}
+	date, ok, err := rt.phpxThrowableParent("DateInvalidTimeZoneException", nil, nil, map[string]bool{})
+	if !ok || err != nil {
+		t.Fatalf("DateInvalidTimeZoneException: ok=%v err=%v", ok, err)
+	}
+	if len(date.Ancestors) != 2 || date.Ancestors[0] != "DateException" || date.Ancestors[1] != "Exception" {
+		t.Errorf("date exception ancestors %v", date.Ancestors)
+	}
 	if _, ok, _ := rt.phpxThrowableParent("PDO", nil, nil, map[string]bool{}); ok {
 		t.Error("a host class that is no throwable keeps the host-class answer")
 	}

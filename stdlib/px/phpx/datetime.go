@@ -90,7 +90,7 @@ func registerPhpxDateTime(rt *runner.Runtime) {
 	rt.RegisterConstructor("DateTimeZone", func(name string) (*DateTimeZone, error) {
 		loc, err := phpxLocation(name)
 		if err != nil {
-			return nil, fmt.Errorf("DateTimeZone::__construct(): Unknown or bad timezone (%s)", name)
+			return nil, &phpxDateError{message: fmt.Sprintf("DateTimeZone::__construct(): Unknown or bad timezone (%s)", name), class: "DateInvalidTimeZoneException"}
 		}
 		return &DateTimeZone{loc: loc}, nil
 	})
@@ -111,12 +111,52 @@ func registerPhpxDateTime(rt *runner.Runtime) {
 	})
 }
 
-// phpxDateError is the DateMalformedStringException php raises for a string it
-// cannot read as a date.
-type phpxDateError struct{ message string }
+// phpxDateError is a php date exception, by default the
+// DateMalformedStringException a string php cannot read as a date raises.
+type phpxDateError struct{ message, class string }
 
-func (e *phpxDateError) Error() string          { return e.message }
-func (e *phpxDateError) ThrowableClass() string { return "DateMalformedStringException" }
+func (e *phpxDateError) Error() string { return e.message }
+func (e *phpxDateError) ThrowableClass() string {
+	if e.class != "" {
+		return e.class
+	}
+	return "DateMalformedStringException"
+}
+
+// phpxWallTime builds the instant php reads for civil fields in loc. A wall
+// clock inside a spring-forward gap is read with the pre-transition offset, so
+// it lands after the gap; Go's time.Date picks the offset that moves it back.
+func phpxWallTime(y int, mo time.Month, d, h, mi, s, ns int, loc *time.Location) time.Time {
+	if loc == nil || loc == time.UTC {
+		return time.Date(y, mo, d, h, mi, s, ns, loc)
+	}
+	wall := time.Date(y, mo, d, h, mi, s, ns, time.UTC)
+	_, before := wall.Add(-26 * time.Hour).In(loc).Zone()
+	_, after := wall.Add(26 * time.Hour).In(loc).Zone()
+	if before == after {
+		return time.Date(y, mo, d, h, mi, s, ns, loc)
+	}
+	smallest := before
+	if after < smallest {
+		smallest = after
+	}
+	seen := map[int]bool{}
+	valid := false
+	for _, off := range []int{before, after} {
+		if seen[off] {
+			continue
+		}
+		seen[off] = true
+		cand := wall.Add(-time.Duration(off) * time.Second)
+		if _, actual := cand.In(loc).Zone(); actual == off {
+			valid = true
+		}
+	}
+	if valid {
+		return time.Date(y, mo, d, h, mi, s, ns, loc)
+	}
+	return wall.Add(-time.Duration(smallest) * time.Second).In(loc)
+}
 
 func phpxLocation(name string) (*time.Location, error) {
 	switch strings.ToUpper(name) {
@@ -206,6 +246,11 @@ func phpxParseSpec(spec string, now time.Time, loc *time.Location) (time.Time, e
 	}
 	for _, l := range phpxLayouts {
 		if t, err := time.ParseInLocation(l, s, loc); err == nil {
+			if !strings.Contains(l, "Z07") && !strings.Contains(l, "-0700") {
+				if wall, werr := time.Parse(l, s); werr == nil {
+					t = phpxWallTime(wall.Year(), wall.Month(), wall.Day(), wall.Hour(), wall.Minute(), wall.Second(), wall.Nanosecond(), loc)
+				}
+			}
 			return t, nil
 		}
 	}
