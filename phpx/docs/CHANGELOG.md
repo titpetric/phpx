@@ -2,6 +2,15 @@
 
 User requests and the work in flight, newest first. The upstream follows and the migration steps are in the root [CHANGELOG.md](../../CHANGELOG.md); the measure each entry cites is in [TESTING.md](TESTING.md), and the areas and sprints are in [AREAS.md](AREAS.md).
 
+## 2027-01-01 - sprint 87
+
+Standing request: pick up maintenance and implementation work for the fork, keep the integration list and the tested surface refreshed from the repository and never stale, answer "Is my application compatible?" in the root README, log requests and work here, keep every area with one sprint row and previous and next, work on `main`, commit and push, update dependencies with `go get -u ./...`, and benchmark and test the runtime.
+
+- **`filament-saas-starter`'s Feature suite passes whole at this tree.** Run with the app's own `phpunit.xml` configuration, `tests/Feature` passes 437 of 437 tests at 1,949 assertions in 12:05 (724.99 s), with one warning about the environment bootstrap. The sprint-86 upload wall is gone on the same code: `UploadsTest` passes 19 of 19 at 100 assertions in 64.6 s (from 15 of 19 with 4 logo-storage failures), and the other files that failed or stopped in the first pass pass too: `BillingPageTest` 52 of 52 at 245 assertions (62.7 s), `DataExportTest` 8 of 8 at 75 assertions (16.5 s), `MailTest` 16 of 16 at 46 assertions (15.0 s), `RevenueMetricsTest` 17 of 17 at 47 assertions (16.2 s) and `TableRulesTest` 3 of 3 at 7 assertions (5.4 s). The app's 9-rule `Unit/ArchTest` remains the one unfinished suite; run on its own it exits with PHPUnit's premature-end shutdown message instead of a result.
+- **The integration list and the README are re-read from the repository.** The candidate tables, the candidate verdict, the README's compatibility summary and its candidate reference name `filament-saas-starter`'s passing Feature suite and its remaining architecture wall. `README.phpx.md` is synced to the current `README.md` so the next migration does not restore the sprint-85 text. The five-app cap stands at five; the three new candidates and `travel-agency-crm` are the replacement pool.
+- **The gates hold at the sprint-87 tree.** The fork's fixture matrix passes 413 of 413 on runtime and php, upstream's 323 of 323, `go test -tags phpx ./...` passes, and `go get -u ./...` leaves the module requirements unchanged. Upstream stayed at `991f5d85`, so there was nothing to follow.
+- Verified: `bin/phpx test --matrix --skip-php=false ./phpx/testdata/...` 413 of 413, the upstream matrix 323 of 323, `go test -tags phpx ./...` passes, and the full `filament-saas-starter` Feature suite passes 437 of 437.
+
 ## 2026-12-31 - sprint 86
 
 The request for this run: implement next steps, increase test measurement for php projects code coverage, find real Laravel or Filament applications in the wild, qualify consumer-focused tests without extending the list beyond five, and refresh the holistic TESTING.md with per-project tables, per-project blockers, what a passing test means and what the measurement means for someone integrating phpx.
