@@ -35,6 +35,7 @@ var extensionMarkers = map[string]extensionMarker{
 	"iconv":     {symbol: "iconv"},
 	"tokenizer": {symbol: "token_get_all"},
 	"openssl":   {symbol: "openssl_encrypt"},
+	"bcmath":    {symbol: "bcadd"},
 	"pdo":       {symbol: "PDO", class: true},
 	"fileinfo":  {symbol: "finfo_open"},
 	"libxml":    {symbol: "libxml_get_errors"},

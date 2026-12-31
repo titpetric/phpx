@@ -5,7 +5,7 @@ package phpx
 import "testing"
 
 func TestExtensionLoaded(t *testing.T) {
-	exists := func(name string) bool { return name == "mb_strlen" || name == "utf8_encode" }
+	exists := func(name string) bool { return name == "mb_strlen" || name == "utf8_encode" || name == "bcadd" }
 	hasClass := func(name string) bool { return name == "DOMDocument" || name == "PDO" }
 	if !extensionLoaded(exists, hasClass, "MBString") || !extensionLoaded(exists, hasClass, "spl") {
 		t.Fatal("mbstring and spl should be loaded")
@@ -18,6 +18,9 @@ func TestExtensionLoaded(t *testing.T) {
 	}
 	if !extensionLoaded(exists, hasClass, "pdo") {
 		t.Fatal("pdo names a class marker and the class is present")
+	}
+	if !extensionLoaded(exists, hasClass, "bcmath") {
+		t.Fatal("bcmath names bcadd, which the runtime carries")
 	}
 	if extensionLoaded(exists, hasClass, "xmlwriter") {
 		t.Fatal("xmlwriter names XMLWriter, which this runtime does not carry")

@@ -20,12 +20,13 @@ import (
 
 // NumberFormatter is php's numeric formatter handle.
 type NumberFormatter struct {
-	rt      *runner.Runtime
-	locale  string
-	style   int64
-	pattern string
-	attrs   map[int64]int64
-	symbols map[int64]string
+	rt        *runner.Runtime
+	locale    string
+	style     int64
+	pattern   string
+	attrs     map[int64]int64
+	symbols   map[int64]string
+	textAttrs map[int64]string
 }
 
 func init() {
@@ -117,7 +118,7 @@ func registerPhpxNumber(rt *runner.Runtime) {
 		locale, style, pattern := nfOpenArgs(rt, args)
 		return &NumberFormatter{
 			rt: rt, locale: locale, style: style, pattern: pattern,
-			attrs: map[int64]int64{}, symbols: map[int64]string{},
+			attrs: map[int64]int64{}, symbols: map[int64]string{}, textAttrs: map[int64]string{},
 		}
 	}
 	rt.RegisterConstructor("NumberFormatter", constructor)
@@ -137,6 +138,12 @@ func registerPhpxNumber(rt *runner.Runtime) {
 	})
 	rt.RegisterFunc("numfmt_get_attribute", func(f *NumberFormatter, attr int64) any {
 		return f.GetAttribute(attr)
+	})
+	rt.RegisterFunc("numfmt_set_text_attribute", func(f *NumberFormatter, attr int64, value string) bool {
+		return f.SetTextAttribute(attr, value)
+	})
+	rt.RegisterFunc("numfmt_get_text_attribute", func(f *NumberFormatter, attr int64) any {
+		return f.GetTextAttribute(attr)
 	})
 	rt.RegisterFunc("numfmt_set_symbol", func(f *NumberFormatter, symbol int64, value string) bool {
 		return f.SetSymbol(symbol, value)
@@ -265,6 +272,44 @@ func (f *NumberFormatter) SetAttribute(attr, value int64) bool {
 		f.attrs[attr] = value
 	}
 	return true
+}
+
+// SetTextAttribute answers NumberFormatter::setTextAttribute().
+func (f *NumberFormatter) SetTextAttribute(attr int64, value string) bool {
+	f.textAttrs[attr] = value
+	return true
+}
+
+// GetTextAttribute answers NumberFormatter::getTextAttribute().
+func (f *NumberFormatter) GetTextAttribute(attr int64) any {
+	if value, ok := f.textAttrs[attr]; ok {
+		return value
+	}
+	data := intlNumberLocaleOf(f.locale)
+	code := data.currency
+	if set, ok := f.textAttrs[5]; ok && set != "" {
+		code = set
+	}
+	symbol := ""
+	if f.style == nfCurrency || f.style == nfCurrencyAccount {
+		symbol = f.symbol(nfCurrencySymbol, data.currencySymbol(code))
+		if data.currencyAfter {
+			symbol = ""
+		}
+	}
+	switch attr {
+	case 0:
+		return symbol
+	case 1, 3, 6, 7:
+		return ""
+	case 2:
+		return "-" + symbol
+	case 4:
+		return " "
+	case 5:
+		return code
+	}
+	return ""
 }
 
 // GetAttribute answers NumberFormatter::getAttribute().
@@ -435,6 +480,9 @@ func (f *NumberFormatter) render(value any, style int64, currency string) any {
 	data := intlNumberLocaleOf(F.locale)
 	if currency == "" {
 		currency = data.currency
+		if code, ok := F.textAttrs[5]; ok && code != "" {
+			currency = code
+		}
 	}
 	negative, digits, special := nfDecimalValue(value)
 	if special != "" {

@@ -72,6 +72,7 @@ func (s *intlState) setDefaultLocale(locale string) {
 
 func registerPhpxIntl(rt *runner.Runtime) {
 	state := intlStateOf(rt)
+	registerPhpxIntlChar(rt)
 	for name, value := range map[string]any{
 		"INTL_ICU_VERSION":                "76.1",
 		"INTL_ICU_DATA_VERSION":           "76.1",
