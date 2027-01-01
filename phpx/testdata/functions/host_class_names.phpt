@@ -8,7 +8,7 @@ description: >
   Expected output is php 8.4's.
 ---
 <?php
-foreach (['mail', 'Mail', 'database', 'Database', 'time', 'Time', 'sharedmemory', 'SharedMemory', 'DateTime', 'DateTimeImmutable', 'IntlDateFormatter', 'DOMDocument', 'PDO', 'finfo', 'ZipArchive', 'WeakReference', 'NoSuchClass'] as $class) {
+foreach (['mail', 'Mail', 'database', 'Database', 'time', 'Time', 'sharedmemory', 'SharedMemory', 'DateTime', 'DateTimeImmutable', 'IntlDateFormatter', 'DOMDocument', 'PDO', 'finfo', 'ZipArchive', 'WeakReference', 'RuntimeException', 'DateInvalidTimeZoneException', 'NoSuchClass'] as $class) {
     echo $class, '=', class_exists($class) ? 'yes' : 'no', "\n";
 }
 ---
@@ -28,4 +28,6 @@ PDO=yes
 finfo=yes
 ZipArchive=yes
 WeakReference=yes
+RuntimeException=yes
+DateInvalidTimeZoneException=yes
 NoSuchClass=no

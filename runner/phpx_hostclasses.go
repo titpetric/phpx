@@ -35,6 +35,9 @@ func (rt *Runtime) PhpxHiddenConstructorClass(name string) bool {
 	if _, ok := rt.lookupClass(clean); ok {
 		return false
 	}
+	if phpxInternal(clean) {
+		return false
+	}
 	if _, ok := rt.lookupConstructor(clean); !ok {
 		return false
 	}
