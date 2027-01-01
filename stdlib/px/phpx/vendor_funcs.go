@@ -122,7 +122,7 @@ func registerPhpxVendorFuncs(rt *runner.Runtime) {
 		return rt.InvokeNamed("sprintf", vals...)
 	})
 	rt.RegisterFunc("error_get_last", func() any { return nil })
-	rt.RegisterFunc("flock", func(_ any, _ int64, _ ...any) bool { return true })
+	rt.RegisterFunc("flock", phpxFlock)
 	rt.RegisterFunc("stream_set_chunk_size", func(_ any, n int64) int64 { return n })
 	rt.RegisterFunc("stream_set_timeout", func(_ any, _ ...int64) bool { return true })
 	rt.RegisterFunc("stream_set_blocking", func(_ any, _ bool) bool { return true })

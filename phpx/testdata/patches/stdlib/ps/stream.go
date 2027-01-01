@@ -196,6 +196,14 @@ func openMode(name, mode string) (*os.File, error) {
 		return os.OpenFile(name, os.O_RDWR, 0)
 	case "a", "a+":
 		return os.OpenFile(name, os.O_CREATE|os.O_APPEND|os.O_RDWR, 0o644)
+	case "c":
+		return os.OpenFile(name, os.O_CREATE|os.O_WRONLY, 0o644)
+	case "c+":
+		return os.OpenFile(name, os.O_CREATE|os.O_RDWR, 0o644)
+	case "x":
+		return os.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	case "x+":
+		return os.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o644)
 	default: // "w", "w+"
 		return os.OpenFile(name, os.O_CREATE|os.O_TRUNC|os.O_RDWR, 0o644)
 	}
