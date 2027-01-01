@@ -87,6 +87,7 @@ var builtinParams = map[string][]string{
 	"array_walk":           {"array", "callback", "arg"},
 	"array_reduce":         {"array", "callback", "initial"},
 	"call_user_func_array": {"callback", "args"},
+	"stream_get_contents":  {"stream", "length", "offset"},
 }
 
 // builtinDefaults answers the default of a named parameter a call left out, so
@@ -140,6 +141,7 @@ var builtinDefaults = map[string]map[string]any{
 	"array_walk":               {"arg": nil},
 	"array_reduce":             {"initial": nil},
 	"htmlspecialchars":         {"flags": int64(11), "encoding": nil, "double_encode": true},
+	"stream_get_contents":      {"length": nil, "offset": int64(-1)},
 }
 
 // phpxOrderNamed puts the arguments of a call to a built-in into positional

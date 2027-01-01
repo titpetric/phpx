@@ -153,6 +153,19 @@ func phpxRefArgs(args []any, fn any) []any {
 	if t == nil || t.Kind() != reflect.Func {
 		return phpxBareArgs(args)
 	}
+	return phpxRefArgsType(args, t)
+}
+
+// phpxMethodArgs binds a host method's by-reference arguments to its setters.
+func phpxMethodArgs(t reflect.Type, args []any) []any {
+	if t == nil || t.Kind() != reflect.Func {
+		return phpxBareArgs(args)
+	}
+	return phpxRefArgsType(args, t)
+}
+
+// phpxRefArgsType is phpxRefArgs with the function type already resolved.
+func phpxRefArgsType(args []any, t reflect.Type) []any {
 	var out []any
 	for i, a := range args {
 		switch arg := a.(type) {

@@ -125,6 +125,7 @@ func bindGoMethod(mtype reflect.Type) func(*Runtime, reflect.Value, []any) (any,
 
 // callGoMethod invokes a Go method, calling scopeFor to inject a context.
 func (rt *Runtime) callGoMethod(base any, method string, args []any, scopeFor func() *Scope) (result any, err error) {
+	rawArgs := args
 	args = phpxBareArgs(args)
 	defer func() {
 		if recovered := recover(); recovered != nil {
@@ -160,8 +161,11 @@ func (rt *Runtime) callGoMethod(base any, method string, args []any, scopeFor fu
 		// author can look for in the source.
 		return nil, fmt.Errorf("call to undefined method %s::%s()", phpClassName(base), method)
 	}
+	boundArgs := phpxMethodArgs(info.mtype, rawArgs)
 	if info.wantsCtx {
-		args = append([]any{rt.bindingContext(scopeFor())}, args...)
+		ctxArg := rt.bindingContext(scopeFor())
+		args = append([]any{ctxArg}, args...)
+		boundArgs = append([]any{ctxArg}, boundArgs...)
 	} else if info.direct != nil {
 		if result, handled, err := info.direct(base, args); handled {
 			if err != nil {
@@ -170,7 +174,7 @@ func (rt *Runtime) callGoMethod(base any, method string, args []any, scopeFor fu
 			return result, nil
 		}
 	}
-	result, err = info.bind(rt, rv.Method(info.index), args)
+	result, err = info.bind(rt, rv.Method(info.index), boundArgs)
 	if err != nil {
 		return nil, methodCallError(err, method)
 	}

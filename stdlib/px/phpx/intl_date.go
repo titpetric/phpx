@@ -26,6 +26,8 @@ type IntlDateFormatter struct {
 	timeType int64
 	loc      *time.Location
 	pattern  string
+	calendar int
+	lenient  bool
 }
 
 func init() {
@@ -60,8 +62,14 @@ func registerPhpxIntlDate(rt *runner.Runtime) {
 	rt.RegisterFunc("datefmt_format", func(d *IntlDateFormatter, value any) any {
 		return d.Format(value)
 	})
-	rt.RegisterFunc("datefmt_parse", func(d *IntlDateFormatter, value string) any {
-		return d.Parse(value)
+	rt.RegisterFunc("datefmt_parse", func(d *IntlDateFormatter, value string, rest ...func(any)) any {
+		return d.Parse(value, rest...)
+	})
+	rt.RegisterFunc("datefmt_set_lenient", func(d *IntlDateFormatter, lenient bool) bool {
+		return d.SetLenient(lenient)
+	})
+	rt.RegisterFunc("datefmt_is_lenient", func(d *IntlDateFormatter) bool {
+		return d.IsLenient()
 	})
 	rt.RegisterFunc("datefmt_set_pattern", func(d *IntlDateFormatter, pattern string) bool {
 		return d.SetPattern(pattern)
@@ -79,14 +87,16 @@ func registerPhpxIntlDate(rt *runner.Runtime) {
 
 func intlDateOpen(rt *runner.Runtime, args []any) *IntlDateFormatter {
 	d := &IntlDateFormatter{
-		rt:     rt,
-		locale: intlStateOf(rt).defaultLocale(),
-		loc:    zoneOf(rt),
+		rt:      rt,
+		locale:  intlStateOf(rt).defaultLocale(),
+		loc:     zoneOf(rt),
+		lenient: true,
 	}
 	for i, arg := range args {
 		switch i {
 		case 0:
 			if name, ok := arg.(string); ok && name != "" {
+				d.calendar, name = intlCalendarOf(name)
 				d.locale = intlCanonical(name)
 			}
 		case 1:
@@ -120,17 +130,43 @@ func (d *IntlDateFormatter) Format(value any) any {
 		return false
 	}
 	when := time.Unix(timestamp, 0).In(d.loc)
+	if d.calendar != intlCalGregorian {
+		year, month, day, conv := intlCalendarFromGregorian(d.calendar, when.Year(), int(when.Month()), when.Day())
+		if !conv {
+			return false
+		}
+		when = time.Date(year, time.Month(month), day, when.Hour(), when.Minute(), when.Second(), when.Nanosecond(), d.loc)
+	}
 	return intlFormatPattern(d.GetPattern(), when, d.loc, intlDateLanguage(d.locale))
 }
 
 // Parse answers IntlDateFormatter::parse().
-func (d *IntlDateFormatter) Parse(value string) any {
+func (d *IntlDateFormatter) Parse(value string, position ...func(any)) any {
 	when, ok := intlParsePattern(d.GetPattern(), value, d.loc)
 	if !ok {
 		return false
 	}
+	if d.calendar != intlCalGregorian {
+		year, month, day, conv := intlCalendarToGregorian(d.calendar, when.Year(), int(when.Month()), when.Day())
+		if !conv {
+			return false
+		}
+		when = time.Date(year, time.Month(month), day, 0, 0, 0, 0, d.loc)
+	}
+	if len(position) > 0 && position[0] != nil {
+		position[0](int64(len(value)))
+	}
 	return when.Unix()
 }
+
+// SetLenient answers IntlDateFormatter::setLenient().
+func (d *IntlDateFormatter) SetLenient(lenient bool) bool {
+	d.lenient = lenient
+	return true
+}
+
+// IsLenient answers IntlDateFormatter::isLenient().
+func (d *IntlDateFormatter) IsLenient() bool { return d.lenient }
 
 // SetPattern answers IntlDateFormatter::setPattern().
 func (d *IntlDateFormatter) SetPattern(pattern string) bool {

@@ -3,6 +3,8 @@
 package runner
 
 import (
+	"reflect"
+
 	"github.com/titpetric/phpx/model"
 )
 
@@ -53,3 +55,6 @@ func phpxBindArray(_ *model.FuncDecl, _ string, arg any) any { return arg }
 
 // phpxInstallArgs adds nothing untagged.
 func (rt *Runtime) phpxInstallArgs(_ map[string]any, _ *scopeRef) {}
+
+// phpxMethodArgs leaves the arguments alone untagged.
+func phpxMethodArgs(_ reflect.Type, args []any) []any { return args }

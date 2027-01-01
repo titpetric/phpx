@@ -988,6 +988,11 @@ func (p *parser) parseNew() (model.Expr, error) {
 		class, absolute = full, true
 	}
 	n := &model.New{Class: p.qualify(class, absolute)}
+	if strings.EqualFold(strings.TrimPrefix(n.Class, "\\"), "IntlDateFormatter") {
+		// The constructor's parse() takes its offset by reference; a program
+		// that builds one needs the runtime's reference arguments.
+		model.PhpxAnyByRef.Store(true)
+	}
 	if prop, ok, perr := p.phpxNewStaticProp(n.Class); perr != nil {
 		return nil, perr
 	} else if ok {
