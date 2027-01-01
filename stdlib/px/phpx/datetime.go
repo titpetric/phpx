@@ -476,6 +476,68 @@ func (z *DateTimeZone) GetOffset(at *DateTimeImmutable) int64 {
 	return int64(off)
 }
 
+// GetTransitions returns the zone's offset changes from $begin to $end, php's
+// DateTimeZone::getTransitions(): each entry carries ts, time, offset, isdst
+// and abbr, with an entry for the state at $begin first. dragonmantank's
+// cron-expression asks for a year either side of a date to find the DST change
+// a scheduled hour lands in.
+func (z *DateTimeZone) GetTransitions(args ...any) *model.Array {
+	begin := int64(-62135596800) // 0001-01-01
+	end := int64(253402300799)   // 9999-12-31
+	if len(args) > 0 && args[0] != nil {
+		begin = toInt(args[0])
+	}
+	if len(args) > 1 && args[1] != nil {
+		end = toInt(args[1])
+	}
+	out := model.NewArray()
+	if end < begin {
+		return out
+	}
+	appendEntry := func(ts int64) {
+		local := time.Unix(ts, 0).In(z.loc)
+		abbr, offset := local.Zone()
+		_, dst := local.Zone()
+		// time.Time.Zone reports dst as the third value through ZoneBounds
+		// only on some zones; IsDST is not exposed, so ask whether the zone's
+		// standard offset differs from this one.
+		_ = dst
+		isdst := z.isDST(ts)
+		entry := model.NewArray()
+		entry.Set("ts", ts)
+		entry.Set("time", time.Unix(ts, 0).UTC().Format("2006-01-02T15:04:05+00:00"))
+		entry.Set("offset", int64(offset))
+		entry.Set("isdst", isdst)
+		entry.Set("abbr", abbr)
+		out.Append(entry)
+	}
+	appendEntry(begin)
+	cur := time.Unix(begin, 0).In(z.loc)
+	for cur.Unix() <= end {
+		_, zoneEnd := cur.ZoneBounds()
+		if zoneEnd.IsZero() || zoneEnd.Unix() > end || zoneEnd.Unix() <= cur.Unix() {
+			break
+		}
+		appendEntry(zoneEnd.Unix())
+		cur = zoneEnd.In(z.loc)
+	}
+	return out
+}
+
+// isDST reports whether the zone at ts is in daylight saving time: its offset
+// differs from the zone's standard offset, which is the larger of its January
+// and July offsets in the northern or southern hemisphere.
+func (z *DateTimeZone) isDST(ts int64) bool {
+	_, off := time.Unix(ts, 0).In(z.loc).Zone()
+	_, jan := time.Date(1970, 1, 1, 0, 0, 0, 0, z.loc).Zone()
+	_, jul := time.Date(1970, 7, 1, 0, 0, 0, 0, z.loc).Zone()
+	std := jan
+	if jul < std {
+		std = jul
+	}
+	return off != std
+}
+
 // Format writes the moment as php's date() does. A date Go's calendar reads
 // differently from the fields php kept formats from those fields.
 func (d *DateTimeImmutable) Format(layout string) string {
