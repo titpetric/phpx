@@ -4,6 +4,7 @@ package phpx
 
 import (
 	"os"
+	"syscall"
 
 	"github.com/titpetric/phpx/runner"
 )
@@ -23,4 +24,9 @@ func registerPosix(rt *runner.Runtime) {
 	rt.RegisterFunc("posix_getuid", func() int64 { return int64(os.Getuid()) })
 	// posix_getgid returns the real group id of the running process.
 	rt.RegisterFunc("posix_getgid", func() int64 { return int64(os.Getgid()) })
+	// posix_kill sends a signal to a process id, with 0 probing whether it
+	// exists, and answers false when the kernel refuses the signal.
+	rt.RegisterFunc("posix_kill", func(pid, signal int64) bool {
+		return syscall.Kill(int(pid), syscall.Signal(signal)) == nil
+	})
 }
