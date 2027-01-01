@@ -3,6 +3,7 @@ package ps
 import (
 	"image"
 	"image/color"
+	"math"
 
 	"github.com/titpetric/phpx/runner"
 )
@@ -40,6 +41,16 @@ func registerDraw(rt *runner.Runtime) {
 				blendPixel(im, x, y, packed)
 			}
 		}
+		return true
+	})
+
+	// imagefilledellipse fills the ellipse centred at $cx, $cy with the given
+	// width and height in $color.
+	rt.RegisterFunc("imagefilledellipse", func(im *GdImage, cx, cy, width, height, packed int64) bool {
+		if im == nil || im.m == nil {
+			return false
+		}
+		fillEllipse(im, int(cx), int(cy), int(width), int(height), packed)
 		return true
 	})
 
@@ -179,6 +190,52 @@ func floodFill(im *GdImage, x, y int, packed int64) {
 					inRun = false
 				}
 			}
+		}
+	}
+}
+
+// fillEllipse paints the ellipse centred at (cx, cy) with full $width and
+// $height, clipped to the image, blending when the colour is not opaque.
+func fillEllipse(im *GdImage, cx, cy, width, height int, packed int64) {
+	if width <= 0 || height <= 0 {
+		return
+	}
+	b := im.m.Bounds()
+	x0 := cx - width/2
+	y0 := cy - height/2
+	y1 := y0 + height
+	rx := float64(width) / 2
+	ry := float64(height) / 2
+	ccx := float64(x0) + rx
+	ccy := float64(y0) + ry
+	c := rgba(packed)
+	opaque := c.A == 255
+	for y := y0; y < y1; y++ {
+		if y < b.Min.Y || y >= b.Max.Y {
+			continue
+		}
+		dy := (float64(y) + 0.5 - ccy) / ry
+		if dy <= -1 || dy >= 1 {
+			continue
+		}
+		span := rx * math.Sqrt(1-dy*dy)
+		xs := int(math.Floor(ccx - span))
+		xe := int(math.Ceil(ccx + span))
+		if xs < b.Min.X {
+			xs = b.Min.X
+		}
+		if xe > b.Max.X {
+			xe = b.Max.X
+		}
+		if xe <= xs {
+			continue
+		}
+		if opaque {
+			fillRect(im.m, image.Rect(xs, y, xe, y+1), c)
+			continue
+		}
+		for x := xs; x < xe; x++ {
+			blendPixel(im, x, y, packed)
 		}
 	}
 }

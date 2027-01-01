@@ -32,6 +32,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 
 	"github.com/titpetric/phpx/runner"
 )
@@ -249,6 +250,21 @@ func registerInfo(rt *runner.Runtime, r gdRoot) {
 		// The four positional elements only. PHP adds "bits", "channels" and
 		// "mime" alongside them; nothing reads those through this binding. A
 		// list keeps the indices a caller destructures by.
+		return []any{
+			int64(cfg.Width),
+			int64(cfg.Height),
+			imageTypeOf(format),
+			fmt.Sprintf(`width="%d" height="%d"`, cfg.Width, cfg.Height),
+		}
+	})
+
+	// getimagesizefromstring answers getimagesize's array for image bytes held
+	// in a string, or false when they are not an image.
+	rt.RegisterFunc("getimagesizefromstring", func(data string) any {
+		cfg, format, err := image.DecodeConfig(strings.NewReader(data))
+		if err != nil {
+			return false
+		}
 		return []any{
 			int64(cfg.Width),
 			int64(cfg.Height),
