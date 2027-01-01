@@ -16,7 +16,7 @@ const (
 func registerColor(rt *runner.Runtime) {
 	// imagecolorallocate returns an opaque colour identifier for $red, $green
 	// and $blue, each 0 to 255.
-	rt.RegisterFunc("imagecolorallocate", func(im *Image, red, green, blue int64) (any, error) {
+	rt.RegisterFunc("imagecolorallocate", func(im *GdImage, red, green, blue int64) (any, error) {
 		if im == nil {
 			return false, nil
 		}
@@ -27,7 +27,7 @@ func registerColor(rt *runner.Runtime) {
 	})
 
 	// imagecolorat returns the packed colour identifier of the pixel at $x, $y.
-	rt.RegisterFunc("imagecolorat", func(im *Image, x, y int64) any {
+	rt.RegisterFunc("imagecolorat", func(im *GdImage, x, y int64) any {
 		if im == nil || im.m == nil {
 			return false
 		}
@@ -40,7 +40,7 @@ func registerColor(rt *runner.Runtime) {
 
 	// imagecolorsforindex splits the packed identifier $color into an array
 	// with red, green, blue and alpha keys.
-	rt.RegisterFunc("imagecolorsforindex", func(_ *Image, packed int64) map[string]any {
+	rt.RegisterFunc("imagecolorsforindex", func(_ *GdImage, packed int64) map[string]any {
 		r, g, b, a := unpackColor(packed)
 		return map[string]any{
 			"red":   int64(r),
@@ -101,12 +101,12 @@ func alphaFromByte(a uint8) int64 {
 	return int64(alphaTransparent - (int(a) * alphaTransparent / 255))
 }
 
-func image_ptIn(im *Image, x, y int64) bool {
+func image_ptIn(im *GdImage, x, y int64) bool {
 	b := im.m.Bounds()
 	return int(x) >= b.Min.X && int(x) < b.Max.X && int(y) >= b.Min.Y && int(y) < b.Max.Y
 }
 
-func blendPixel(im *Image, x, y int, packed int64) {
+func blendPixel(im *GdImage, x, y int, packed int64) {
 	c := rgba(packed)
 	if c.A == 255 {
 		im.m.Set(x, y, c)

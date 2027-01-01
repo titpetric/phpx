@@ -11,12 +11,12 @@ func registerDraw(rt *runner.Runtime) {
 	// imagecopyresampled copies a $src_w by $src_h region of $src at $src_x,
 	// $src_y into $dst at $dst_x, $dst_y, scaled to $dst_w by $dst_h,
 	// interpolating as it goes.
-	rt.RegisterFunc("imagecopyresampled", func(dst, src *Image, dstX, dstY, srcX, srcY, dstW, dstH, srcW, srcH int64) bool {
+	rt.RegisterFunc("imagecopyresampled", func(dst, src *GdImage, dstX, dstY, srcX, srcY, dstW, dstH, srcW, srcH int64) bool {
 		return copyResampled(dst, src, dstX, dstY, srcX, srcY, dstW, dstH, srcW, srcH)
 	})
 
 	// imageline draws a line from $x1, $y1 to $x2, $y2 in $color.
-	rt.RegisterFunc("imageline", func(im *Image, x1, y1, x2, y2, packed int64) bool {
+	rt.RegisterFunc("imageline", func(im *GdImage, x1, y1, x2, y2, packed int64) bool {
 		if im == nil || im.m == nil {
 			return false
 		}
@@ -25,7 +25,7 @@ func registerDraw(rt *runner.Runtime) {
 	})
 
 	// imagefilledrectangle fills the rectangle with corners $x1, $y1 and $x2, $y2 in $color.
-	rt.RegisterFunc("imagefilledrectangle", func(im *Image, x1, y1, x2, y2, packed int64) bool {
+	rt.RegisterFunc("imagefilledrectangle", func(im *GdImage, x1, y1, x2, y2, packed int64) bool {
 		if im == nil || im.m == nil {
 			return false
 		}
@@ -45,7 +45,7 @@ func registerDraw(rt *runner.Runtime) {
 
 	// imagefill flood fills from $x, $y in $color, replacing the connected
 	// region that shares the starting pixel's colour.
-	rt.RegisterFunc("imagefill", func(im *Image, x, y, packed int64) bool {
+	rt.RegisterFunc("imagefill", func(im *GdImage, x, y, packed int64) bool {
 		if im == nil || im.m == nil {
 			return false
 		}
@@ -59,7 +59,7 @@ func registerDraw(rt *runner.Runtime) {
 	})
 }
 
-func copyResampled(dst, src *Image, dstX, dstY, srcX, srcY, dstW, dstH, srcW, srcH int64) bool {
+func copyResampled(dst, src *GdImage, dstX, dstY, srcX, srcY, dstW, dstH, srcW, srcH int64) bool {
 	if dst == nil || src == nil || dst.m == nil || src.m == nil {
 		return false
 	}
@@ -92,7 +92,7 @@ func normalise(x1, y1, x2, y2 int) image.Rectangle {
 	return image.Rect(x1, y1, x2+1, y2+1)
 }
 
-func line(im *Image, x1, y1, x2, y2 int, packed int64) {
+func line(im *GdImage, x1, y1, x2, y2 int, packed int64) {
 	dx := gdAbs(x2 - x1)
 	dy := -gdAbs(y2 - y1)
 	sx, sy := 1, 1
@@ -129,7 +129,7 @@ func gdAbs(v int) int {
 	return v
 }
 
-func floodFill(im *Image, x, y int, packed int64) {
+func floodFill(im *GdImage, x, y int, packed int64) {
 	b := im.m.Bounds()
 	target := color.RGBAModel.Convert(im.m.At(x, y)).(color.RGBA)
 	fill := rgba(packed)

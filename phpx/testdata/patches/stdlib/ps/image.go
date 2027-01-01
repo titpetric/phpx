@@ -16,7 +16,7 @@
 // the phpscript main package names all three. A host embedding this one answers
 // imagecreatefromgif() once it does the same.
 //
-// A GD image reaches a script as a *Image, the way fopen returns a stream. A
+// A GD image reaches a script as a *GdImage, the way fopen returns a stream. A
 // colour reaches it as an int packed the way libgd packs one, 0xAARRGGBB with
 // alpha in the top byte; a script holds a colour in a variable and passes it to
 // any drawing call.
@@ -36,22 +36,24 @@ import (
 	"github.com/titpetric/phpx/runner"
 )
 
-// Image is a GD image handle. A script never looks inside the handle; it holds
+// GdImage is a GD image handle. A script never looks inside the handle; it holds
 // the handle and passes it back to the drawing and writing functions.
-type Image struct {
+type GdImage struct {
 	m Drawable
 	// truecolor records which constructor made it. imagecreate produced a
 	// palette image in PHP and imagecreatetruecolor did not, and code that
 	// branches on the difference reads it back through imageistruecolor.
 	truecolor bool
 	interlace bool
+	xres      int
+	yres      int
 }
 
 // Bounds is the image rectangle, for a host to read.
-func (im *Image) Bounds() image.Rectangle { return im.m.Bounds() }
+func (im *GdImage) Bounds() image.Rectangle { return im.m.Bounds() }
 
 // Underlying returns the drawable the handle wraps.
-func (im *Image) Underlying() Drawable { return im.m }
+func (im *GdImage) Underlying() Drawable { return im.m }
 
 // PHP's IMG_* format bitmask, as libgd numbers them.
 const (
@@ -156,7 +158,7 @@ func registerCreate(rt *runner.Runtime, r gdRoot) {
 		}
 		m := image.NewRGBA(image.Rect(0, 0, int(width), int(height)))
 		fillRect(m, m.Bounds(), color.RGBA{A: 255})
-		return &Image{m: m, truecolor: true}, nil
+		return &GdImage{m: m, truecolor: true}, nil
 	})
 
 	// imagecreatefromjpeg decodes $filename as JPEG and returns an image, or
@@ -170,7 +172,7 @@ func registerCreate(rt *runner.Runtime, r gdRoot) {
 	rt.RegisterFunc("imagecreatefromgif", decoder(r, "gif"))
 	// imagedestroy frees $image. The garbage collector reclaims the memory
 	// here and it only drops the pixels and returns true.
-	rt.RegisterFunc("imagedestroy", func(im *Image) bool {
+	rt.RegisterFunc("imagedestroy", func(im *GdImage) bool {
 		if im == nil {
 			return false
 		}
@@ -194,17 +196,17 @@ func decoder(r gdRoot, want string) func(string) any {
 	}
 }
 
-func wrap(src image.Image) *Image {
+func wrap(src image.Image) *GdImage {
 	if d, ok := src.(Drawable); ok {
 		if _, paletted := src.(*image.Paletted); !paletted {
-			return &Image{m: d, truecolor: true}
+			return &GdImage{m: d, truecolor: true}
 		}
 	}
 	b := src.Bounds()
 	m := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
 	copyPixels(m, src, b.Min)
 	_, paletted := src.(*image.Paletted)
-	return &Image{m: m, truecolor: !paletted}
+	return &GdImage{m: m, truecolor: !paletted}
 }
 
 // ---------------------------------------------------------------------------
@@ -217,7 +219,7 @@ func registerInfo(rt *runner.Runtime, r gdRoot) {
 	rt.RegisterFunc("imagetypes", func() int64 { return imgSupported })
 
 	// imagesx returns the width of $image in pixels.
-	rt.RegisterFunc("imagesx", func(im *Image) any {
+	rt.RegisterFunc("imagesx", func(im *GdImage) any {
 		if im == nil || im.m == nil {
 			return false
 		}
@@ -225,7 +227,7 @@ func registerInfo(rt *runner.Runtime, r gdRoot) {
 	})
 
 	// imagesy returns the height of $image in pixels.
-	rt.RegisterFunc("imagesy", func(im *Image) any {
+	rt.RegisterFunc("imagesy", func(im *GdImage) any {
 		if im == nil || im.m == nil {
 			return false
 		}
@@ -275,7 +277,7 @@ func imageTypeOf(format string) int64 {
 func registerWrite(rt *runner.Runtime, r gdRoot) {
 	// imagejpeg writes $image to $filename as JPEG at $quality (default 75),
 	// or to the output when $filename is null or empty.
-	rt.RegisterFunc("imagejpeg", func(im *Image, args ...any) (any, error) {
+	rt.RegisterFunc("imagejpeg", func(im *GdImage, args ...any) (any, error) {
 		return encodeTo(rt, r, "imagejpeg", im, args, func(w io.Writer, m image.Image, opts []any) error {
 			quality := 75
 			if len(opts) > 0 {
@@ -289,7 +291,7 @@ func registerWrite(rt *runner.Runtime, r gdRoot) {
 
 	// imagepng writes $image to $filename as PNG, or to the output when
 	// $filename is null or empty. $quality selects the compression level.
-	rt.RegisterFunc("imagepng", func(im *Image, args ...any) (any, error) {
+	rt.RegisterFunc("imagepng", func(im *GdImage, args ...any) (any, error) {
 		return encodeTo(rt, r, "imagepng", im, args, func(w io.Writer, m image.Image, opts []any) error {
 			enc := png.Encoder{CompressionLevel: png.DefaultCompression}
 			if len(opts) > 0 {
@@ -311,7 +313,7 @@ func registerWrite(rt *runner.Runtime, r gdRoot) {
 	})
 }
 
-func encodeTo(rt *runner.Runtime, r gdRoot, fn string, im *Image, args []any, enc func(io.Writer, image.Image, []any) error) (any, error) {
+func encodeTo(rt *runner.Runtime, r gdRoot, fn string, im *GdImage, args []any, enc func(io.Writer, image.Image, []any) error) (any, error) {
 	if im == nil || im.m == nil {
 		return false, nil
 	}
@@ -321,8 +323,18 @@ func encodeTo(rt *runner.Runtime, r gdRoot, fn string, im *Image, args []any, en
 		options []any
 	)
 	if len(args) > 0 {
-		if s, ok := args[0].(string); ok && s != "" {
-			name, toFile = s, true
+		switch dest := args[0].(type) {
+		case string:
+			if dest != "" {
+				name, toFile = dest, true
+			}
+		case io.Writer:
+			if dest != nil {
+				if err := enc(dest, im.m, args[1:]); err != nil {
+					return false, nil
+				}
+				return true, nil
+			}
 		}
 		options = args[1:]
 	}
