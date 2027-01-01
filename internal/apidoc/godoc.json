@@ -2097,12 +2097,26 @@
             "get_time_zone answers IntlDateFormatter::getTimeZone()."
           ]
         },
+        "IsLenient": {
+          "comment": [
+            "is_lenient answers IntlDateFormatter::isLenient()."
+          ]
+        },
         "Parse": {
           "comment": [
             "parse answers IntlDateFormatter::parse()."
           ],
           "params": [
-            "value"
+            "value",
+            "position"
+          ]
+        },
+        "SetLenient": {
+          "comment": [
+            "set_lenient answers IntlDateFormatter::setLenient()."
+          ],
+          "params": [
+            "lenient"
           ]
         },
         "SetPattern": {

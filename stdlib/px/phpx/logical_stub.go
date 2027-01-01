@@ -6,10 +6,7 @@ import (
 	"github.com/titpetric/phpx/runner"
 )
 
-// The parser lowers `print x` to a call of __phpx_print in both builds, so the
-// name has to answer where the phpx runtime is absent too. The phpx build
-// registers it beside match; this is the same binding over the untagged string
-// conversion.
+// init registers __phpx_print where the phpx runtime is absent.
 func init() {
 	runner.RegisterArea(`Runtime\PX\Logical\Print`, registerPrintStub)
 }

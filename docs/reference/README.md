@@ -404,6 +404,7 @@ Runtime-specific syntax and APIs that are not part of the PHP language reference
     - [Runtime\PX\Openssl](extensions/implemented-apis.md#runtimepxopenssl)
     - [Runtime\PX\PDO](extensions/implemented-apis.md#runtimepxpdo)
     - [Runtime\PX\Pack](extensions/implemented-apis.md#runtimepxpack)
+    - [Runtime\PX\Phar](extensions/implemented-apis.md#runtimepxphar)
     - [Runtime\PX\Pointer](extensions/implemented-apis.md#runtimepxpointer)
     - [Runtime\PX\Posix](extensions/implemented-apis.md#runtimepxposix)
     - [Runtime\PX\Reflection](extensions/implemented-apis.md#runtimepxreflection)

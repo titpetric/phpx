@@ -1517,7 +1517,7 @@ function str_repeat(string $str, int $times): string
 ```
 
 ```php
-function str_replace(mixed $search, mixed $replace, mixed $subject): string
+function str_replace(mixed $search, mixed $replace, mixed $subject): mixed
 ```
 
 ```php
@@ -2613,6 +2613,14 @@ function imagepalettetotruecolor(mixed $im): bool
  * $filename is null or empty. $quality selects the compression level.
  */
 function imagepng(mixed $im, mixed ...$args): mixed
+```
+
+```php
+/**
+ * imageresolution reads the image's horizontal and vertical resolution,
+ * defaulting to 96 dpi, or sets both when given one or two values.
+ */
+function imageresolution(mixed $im, mixed ...$rest): mixed
 ```
 
 ```php
@@ -4065,7 +4073,15 @@ function datefmt_get_pattern(mixed $d): string
 ```
 
 ```php
-function datefmt_parse(mixed $d, string $value): mixed
+function datefmt_is_lenient(mixed $d): bool
+```
+
+```php
+function datefmt_parse(mixed $d, string $value, &$rest = null): mixed
+```
+
+```php
+function datefmt_set_lenient(mixed $d, bool $lenient): bool
 ```
 
 ```php
@@ -4626,6 +4642,88 @@ PDO::getAvailableDrivers(): array
 
 ```php
 function pack(string $format, mixed ...$args): mixed
+```
+
+### Runtime\PX\Phar
+
+```php
+function phpx_phar_add_dir(mixed $obj, string $local_name): bool
+```
+
+```php
+function phpx_phar_add_file(mixed $obj, string $filename, mixed $local_name): bool
+```
+
+```php
+function phpx_phar_add_string(mixed $obj, string $local_name, string $contents): bool
+```
+
+```php
+function phpx_phar_count(mixed $value): int
+```
+
+```php
+function phpx_phar_entry(mixed $value, string $field): mixed
+```
+
+```php
+function phpx_phar_extract(mixed $obj, string $directory, mixed $files, bool $overwrite): bool
+```
+
+```php
+function phpx_phar_iter_children(mixed $obj): mixed
+```
+
+```php
+function phpx_phar_iter_current(mixed $obj): mixed
+```
+
+```php
+function phpx_phar_iter_has_children(mixed $value): bool
+```
+
+```php
+function phpx_phar_iter_key(mixed $value): mixed
+```
+
+```php
+function phpx_phar_iter_next(mixed $value): void
+```
+
+```php
+function phpx_phar_iter_rewind(mixed $value): void
+```
+
+```php
+function phpx_phar_iter_seek(mixed $value, int $offset): bool
+```
+
+```php
+function phpx_phar_iter_valid(mixed $value): bool
+```
+
+```php
+function phpx_phar_offset_exists(mixed $value, mixed $offset): bool
+```
+
+```php
+function phpx_phar_offset_get(mixed $obj, mixed $offset): mixed
+```
+
+```php
+function phpx_phar_offset_set(mixed $obj, mixed $offset, mixed $content): bool
+```
+
+```php
+function phpx_phar_offset_unset(mixed $obj, mixed $offset): bool
+```
+
+```php
+function phpx_phar_open(mixed $obj, string $filename, int $flags, int $format): string
+```
+
+```php
+function phpx_phar_path(mixed $value): string
 ```
 
 ### Runtime\PX\Pointer
@@ -5619,7 +5717,12 @@ function fflush(mixed $unused): bool
 ```
 
 ```php
-function flock(mixed $unused1, int $unused2, mixed ...$unused3): bool
+/**
+ * flock answers php's flock() over the file descriptor of an open
+ * handle. PHP's LOCK_SH, LOCK_EX and LOCK_UN are 1, 2 and 3; the kernel's
+ * flock(2) calls the lock operation 8.
+ */
+function flock(mixed $handle, int $operation, mixed ...$rest): bool
 ```
 
 ```php
@@ -6763,8 +6866,14 @@ class IntlDateFormatter
     // get_time_zone answers IntlDateFormatter::getTimeZone().
     public function get_time_zone(): IntlTimeZone {}
 
+    // is_lenient answers IntlDateFormatter::isLenient().
+    public function is_lenient(): bool {}
+
     // parse answers IntlDateFormatter::parse().
-    public function parse(string $value): mixed {}
+    public function parse(string $value, &$position = null): mixed {}
+
+    // set_lenient answers IntlDateFormatter::setLenient().
+    public function set_lenient(bool $lenient): bool {}
 
     // set_pattern answers IntlDateFormatter::setPattern().
     public function set_pattern(string $pattern): bool {}
