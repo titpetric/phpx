@@ -67,14 +67,15 @@ func (p *parser) phpxStaticOnValue(base model.Expr) (model.Expr, error) {
 	return nil, fmt.Errorf("line %d: unexpected %s after ::", t.line, t)
 }
 
-// phpxCallStatic builds call_user_func([base, method], args...).
+// phpxCallStatic calls the callable `[base, method]` with its arguments. An
+// Invoke keeps named arguments; call_user_func() passed them by position.
 func (p *parser) phpxCallStatic(base, method model.Expr) (model.Expr, error) {
-	args, _, err := p.parseCallArgs()
+	args, firstClass, err := p.parseCallArgs()
 	if err != nil {
 		return nil, err
 	}
 	target := &model.ArrayLit{Items: []model.ArrayItem{{Val: base}, {Val: method}}}
-	return &model.Call{Name: "call_user_func", Args: append([]model.Expr{target}, args...)}, nil
+	return &model.Invoke{Callee: target, Args: args, FirstClass: firstClass}, nil
 }
 
 // phpxAssignStaticProp turns `$cls::$prop = v` and `$cls::$prop .= v` into
