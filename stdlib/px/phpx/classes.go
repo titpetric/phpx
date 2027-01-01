@@ -120,6 +120,9 @@ func registerPhpxClasses(rt *runner.Runtime) {
 				if runner.PhpxBuiltinClass(name) {
 					return true, nil
 				}
+				if rt.PhpxHiddenConstructorClass(name) {
+					return false, nil
+				}
 				return core(name, autoload...)
 			})
 		}
