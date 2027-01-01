@@ -45,6 +45,11 @@ func NewCommand(cfg *config.Config, globals *flags.Options) *cli.Command {
 
 // Run runs the script once, and again for every SIGHUP.
 func Run(ctx context.Context, args []string, config config.Config, globals *flags.Options) error {
+	if globals.CodeSet {
+		// php -r <code>: the program is the argument, and the rest is $argv
+		// below php's "Standard input code" name.
+		return runOnce(ctx, "", globals.Code, ".", inlineCodeArgv(args), config, globals)
+	}
 	if len(args) == 0 {
 		// php with no script reads the program from standard input, which is
 		// how phpunit starts a worker for a test that runs in its own process.
@@ -160,8 +165,15 @@ func runOnce(ctx context.Context, script, source, root string, argv []string, co
 	}
 
 	var prog *model.Program
-	if source != "" {
-		prog, err = rt.LoadNamed(argv[0], source)
+	if source != "" || globals.CodeSet {
+		// php names an inline -r program "Command line code" in diagnostics
+		// while keeping "Standard input code" in $argv[0] and PHP_SELF.
+		name := argv[0]
+		if globals.CodeSet {
+			name, source = inlineCodeSource(name, source)
+		}
+		rt.PhpxSetEntrypoint(name)
+		prog, err = rt.LoadNamed(name, source)
 	} else {
 		prog, err = rt.LoadFile(script)
 	}

@@ -80,6 +80,11 @@ type Options struct {
 
 	// Stdlib is --stdlib: the binding areas this process installs.
 	Stdlib string
+
+	// Code is -r: the PHP program php's own command line runs in place of a
+	// script file. CodeSet records the flag even when the program is empty.
+	Code    string
+	CodeSet bool
 }
 
 // Bind declares the shared flags on a command's flag set.
@@ -157,6 +162,16 @@ func Pre(args []string) (*Options, []string, error) {
 			continue
 		case leading && (arg == "-s" || arg == "--signal"):
 			target = &o.Signal
+		case leading && arg == "-r":
+			// php -r <code>: the words after the program are its $argv, not
+			// more phpscript options.
+			next, _, err := phpxInlineCode(o, args, i)
+			if err != nil {
+				return nil, nil, err
+			}
+			i = next
+			leading = false
+			continue
 		case leading && strings.HasPrefix(arg, "--signal="):
 			o.Signal = strings.TrimPrefix(arg, "--signal=")
 			if o.Signal == "" {
@@ -201,6 +216,11 @@ func Pre(args []string) (*Options, []string, error) {
 	if o.TestConfig && o.Signal != "" {
 		return nil, nil, fmt.Errorf("-t and -s do not go together: one tests a configuration, the other signals a running server")
 	}
+	if o.CodeSet {
+		// Run the program through the run command, with the rest kept as its
+		// $argv and the separator keeping flags out of pflag.
+		remaining = append([]string{"run", "--"}, remaining...)
+	}
 	return o, remaining, nil
 }
 
@@ -208,7 +228,7 @@ func Pre(args []string) (*Options, []string, error) {
 var valued = map[string]bool{
 	"--include": true, "--cpuprofile": true, "--memprofile": true,
 	"--cover": true, "--coverfile": true, "--covermode": true, "--file": true, "--workdir": true,
-	"--stdlib": true, "-f": true, "-w": true,
+	"--stdlib": true, "-f": true, "-w": true, "-r": true,
 }
 
 // Split cuts the argument list after the script named for `run`. The words
@@ -221,6 +241,11 @@ func Split(args []string, isCommand func(string) bool) (head, script []string) {
 		arg := args[i]
 		if strings.HasPrefix(arg, "-") {
 			if arg == "--" {
+				return args, nil
+			}
+			// -r takes the program and the rest is its $argv, never a script
+			// path to cut after.
+			if arg == "-r" {
 				return args, nil
 			}
 			if (valued[arg] && arg != "--cover") || arg == "-s" || arg == "--signal" {
