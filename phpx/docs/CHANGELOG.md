@@ -2,6 +2,17 @@
 
 User requests and the work in flight, newest first. The upstream follows and the migration steps are in the root [CHANGELOG.md](../../CHANGELOG.md). The measure each entry cites is in [TESTING.md](TESTING.md), and the areas and sprints are in [AREAS.md](AREAS.md).
 
+## 2027-01-02 - sprint 91
+
+The request for this run: pick up maintenance and implementation work for the fork, keep the integration list and the tested surface refreshed from the repository, close the next compatibility walls, update dependencies with `go get -u ./...`, and benchmark and test the runtime.
+
+- **php's `-r` flag runs inline code.** `phpx -r <code>` runs a program with no script file, keeps `Standard input code` as `$argv[0]` and `PHP_SELF`, passes the words after the program as `$argv` with one `--` separator dropped, and names diagnostics `Command line code` as php does. Empty code is accepted. Go tests cover the flag parser, the run command and the entrypoint name, and fixture [`cli_inline_code.phpt`](../testdata/functions/cli_inline_code.phpt) runs it through php and phpx.
+- **`posix_kill()` is bound.** It sends a signal to a process id, with 0 probing existence, and answers false when the kernel refuses it. Fixture [`posix_kill.phpt`](../testdata/functions/posix_kill.phpt).
+- **`koel`'s `WorkerProcessPoolTest` passes 7 of 7.** At the sprint-91 tree the file passes 7 tests at 14 assertions in 38.77 s at 291 MB, where sprint 90 recorded 6 failures and 1 skip on the `php -r` and `posix_kill()` walls. php answers 7 of 7 at 14 assertions in 5.08 s. The 583-test Unit measurement stands from sprint 90 with the remaining 463 tests stopped on box memory and time.
+- **The `simple-cms` whole suite re-ran alone at this tree under `--cover`.** `tests` passes 254 of 254 at 623 assertions in 9:21.45 (561.45 s), covering 352 of 390 `app/` statements (90.3%) across 62 of 71 files (66 loaded), with framework 8,701 of 26,617 (32.7%) and vendor 36,292 of 105,212 (34.5%). The suite passed whole alone where the first sprint-90 attempt shared the box with koel and hit the 1,700 s timeout.
+- **The gates at the sprint-91 tree.** The fork's fixture tree holds 415 fixtures: runtime passes 415, flatstack runs 184 and skips 231, php passes 401 and skips 14. Upstream passes 323 of 323. `go test -tags phpx ./...` passes 3,970 cases (3,969 pass, 1 skip) and `go test ./...` passes 3,741 (3,740 pass, 1 skip), `go vet` is clean on both builds, `lint-delta.sh` is green, `go get -u ./...` leaves the requirements unchanged, the loop bench is 609.8 ms median (600.3 ms min) at 29,844 KiB against php's 45.8 ms, and upstream stayed `991f5d85`.
+- **The report and compatibility list are refreshed.** [TESTING.md](TESTING.md) carries the sprint-91 results, the refreshed candidate rows, the open blockers and the two new bug rows, and root `README.md` and `README.phpx.md` are synced.
+
 ## 2027-01-01 - sprint 90
 
 The request for this run: implement next steps, increase test measurement for php projects code coverage, find real Laravel or Filament applications in the wild to test, qualify consumer-focused tests without extending the list beyond five, and refresh the holistic TESTING.md with markdown tables per project, a verdict for every blocker, what passing means and what the measurement means for integration.
