@@ -489,6 +489,18 @@ func (rt *Runtime) closureMember(target any, method string, scope *Scope) (any, 
 			if decl, ok := lookupPHPMethod(receiver.Class, method); ok {
 				return rt.newMethod(receiver, decl, scope), nil
 			}
+			// A method the class does not declare is still callable when the
+			// class declares __call: Mockery's mock exposes next() that way,
+			// and `$mock->next(...)` hands the closure to the pipeline.
+			if _, has := lookupPHPMethod(receiver.Class, "__call"); has {
+				return func(args ...any) (any, error) {
+					out, handled, err := rt.phpxMagicCall(receiver, method, args, scope)
+					if !handled {
+						return nil, fmt.Errorf("call to undefined method %s::%s()", phpClassName(receiver), method)
+					}
+					return out, err
+				}, nil
+			}
 		}
 	case string:
 		// A host registers a static with the whole spelling - DateTime::now is
@@ -507,6 +519,15 @@ func (rt *Runtime) closureMember(target any, method string, scope *Scope) (any, 
 		}
 		decl, ok := lookupPHPMethod(class, method)
 		if !ok {
+			if _, has := lookupPHPMethod(class, "__callStatic"); has {
+				return func(args ...any) (any, error) {
+					out, handled, err := rt.phpxMagicCallStatic(class, class.Name, method, args, scope)
+					if !handled {
+						return nil, fmt.Errorf("call to undefined method %s::%s()", receiver, method)
+					}
+					return out, err
+				}, nil
+			}
 			return nil, fmt.Errorf("call to undefined method %s::%s()", receiver, method)
 		}
 		return rt.newStaticMethod(class, decl, scope), nil
