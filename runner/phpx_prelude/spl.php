@@ -308,6 +308,24 @@ abstract class RecursiveFilterIterator extends FilterIterator implements Recursi
     public function getChildren(): ?RecursiveIterator { return new static($this->inner->getChildren()); }
 }
 
+class RecursiveCallbackFilterIterator extends RecursiveFilterIterator {
+    private $callback;
+    public function __construct(RecursiveIterator $iterator, callable $callback) {
+        parent::__construct($iterator);
+        $this->callback = $callback;
+    }
+    public function accept(): bool {
+        return (bool) call_user_func($this->callback, $this->current(), $this->key(), $this->inner);
+    }
+    public function getChildren(): ?RecursiveIterator {
+        $children = $this->inner->getChildren();
+        if ($children instanceof RecursiveIterator) {
+            return new static($children, $this->callback);
+        }
+        return null;
+    }
+}
+
 class LimitIterator extends IteratorIterator {
     private $offset;
     private $limit;
