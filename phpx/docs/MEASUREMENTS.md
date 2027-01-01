@@ -1,10 +1,10 @@
 # Measurements, one test unit at a time
 
-Every unit below ran alone through a coverage build of phpx (`go build -cover -covermode=atomic -coverpkg=./... -tags phpx`) with its own `GOCOVERDIR`, so each statement count belongs to that unit. `phpx/scripts/measure.py <binary>` regenerates the table; [docs/guides](../../docs/guides/how-to-collect-go-code-coverage-from-phpscript-phpx-test.md) explains the build. A unit is a fixture area (`phpx test --matrix <dir>/...`, interpreter and bytecode engine) or one phpunit test file.
+Every unit below ran alone through a coverage build of phpx (`go build -cover -covermode=atomic -coverpkg=./... -tags phpx`) with its own `GOCOVERDIR`, so each statement count belongs to that unit. `phpx/scripts/measure.py <binary>` regenerates the table. [docs/guides](../../docs/guides/how-to-collect-go-code-coverage-from-phpscript-phpx-test.md) explains the build. A unit is a fixture area (`phpx test --matrix <dir>/...`, interpreter and bytecode engine) or one phpunit test file.
 
-Columns: **Passed** is passes over tests (fixtures; for phpunit, tests minus failures, errors, skips and incompletes). **Go statements covered** is every statement of the module the unit executed, **fork-owned** the part of that in `phpx*.go` files and `stdlib/phpx/`, and **% of module** the share of the about 27,000 instrumented statements.
+Columns: **Passed** is passes over tests (fixtures; for phpunit, tests minus failures, errors, skips and incompletes), and **Go statements covered** is every statement of the module the unit executed, **fork-owned** the part of that in `phpx*.go` files and `stdlib/phpx/`, and **% of module** the share of the about 27,000 instrumented statements.
 
-Read the phpunit rows with the deliberate cases in mind: `AssertionsTest` carries one failure and one error, `CalcTest` a failure and a skip, `FunctionsTest` a failure, because php reports the same; No row's shortfall is a gap now. Seconds for a phpunit file are almost all phpunit's own start-up (3 seconds), not the test.
+Read the phpunit rows with the deliberate cases in mind: `AssertionsTest` carries one failure and one error, `CalcTest` a failure and a skip, `FunctionsTest` a failure, because php reports the same. No row's shortfall is a gap now. Seconds for a phpunit file are almost all phpunit's own start-up (3 seconds), not the test.
 
 | Unit                                                  | Kind     | Passed | Seconds | Go statements covered | of which fork-owned | % of module |
 |-------------------------------------------------------|----------|-------:|--------:|----------------------:|--------------------:|------------:|
@@ -65,7 +65,7 @@ Read the phpunit rows with the deliberate cases in mind: `AssertionsTest` carrie
 
 ## Reading it
 
-- **Breadth:** `phpx/testdata/classes` (36 fixtures) reaches 30.5% of the module and the most fork-owned code of any fixture area (2242 statements); `tests/fixtures/bindings` and `stdlib` reach the most of upstream's library.
+- **Breadth:** `phpx/testdata/classes` (36 fixtures) reaches 30.5% of the module and the most fork-owned code of any fixture area (2242 statements). `tests/fixtures/bindings` and `stdlib` reach the most of upstream's library.
 - **Cost:** a fixture area runs in under 0.3 seconds on both engines; phpunit units take about 3 seconds each, so the 8 + 10 phpunit files are the pipeline's slow part.
 - **Overlap:** every phpunit unit covers 25 to 29% of the module and a fork-owned 1.5 to 2.2 thousand statements: they mostly run the same interpreter paths, which is why the union of all units is 88% and not the sum.
 - **Empty units:** `tests/fixtures/github` and `tests/fixtures/routing` hold no `.phpt` fixtures, and their rows are the start-up cost alone (473 statements).
