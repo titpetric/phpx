@@ -46,6 +46,7 @@ var extensionMarkers = map[string]extensionMarker{
 	"gd":        {symbol: "imagecreatetruecolor"},
 	"xmlreader": {symbol: "XMLReader", class: true},
 	"zip":       {symbol: "ZipArchive", class: true},
+	"phar":      {symbol: "PharData", class: true},
 	// xml's expat parser is not bound; its two encoding functions are what
 	// an older phpunit's entry gate names, as tokenizer and xmlwriter are.
 	"xml": {symbol: "utf8_encode"},
