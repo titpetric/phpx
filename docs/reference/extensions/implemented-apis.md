@@ -2446,6 +2446,14 @@ function getimagesize(string $filename): mixed
 ```
 
 ```php
+/**
+ * getimagesizefromstring answers getimagesize's array for image bytes held
+ * in a string, or false when they are not an image.
+ */
+function getimagesizefromstring(string $data): mixed
+```
+
+```php
 // image_type_to_mime_type maps a getimagesize() type to its MIME type.
 function image_type_to_mime_type(int $kind): string
 ```
@@ -2564,6 +2572,14 @@ function imagedestroy(mixed $im): bool
  * region that shares the starting pixel's colour.
  */
 function imagefill(mixed $im, int $x, int $y, int $packed): bool
+```
+
+```php
+/**
+ * imagefilledellipse fills the ellipse centred at $cx, $cy with the given
+ * width and height in $color.
+ */
+function imagefilledellipse(mixed $im, int $cx, int $cy, int $width, int $height, int $packed): bool
 ```
 
 ```php
@@ -6383,6 +6399,15 @@ class DateTimeZone
 
     // get_offset is the zone's offset from UTC in seconds at the given moment.
     public function get_offset(mixed $at): int {}
+
+    /**
+     * get_transitions returns the zone's offset changes from $begin to $end, php's
+     * DateTimeZone::getTransitions(): each entry carries ts, time, offset, isdst
+     * and abbr, with an entry for the state at $begin first. dragonmantank's
+     * cron-expression asks for a year either side of a date to find the DST change
+     * a scheduled hour lands in.
+     */
+    public function get_transitions(mixed ...$args): array {}
 }
 ```
 

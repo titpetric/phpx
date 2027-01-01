@@ -2055,6 +2055,18 @@
           "params": [
             "at"
           ]
+        },
+        "GetTransitions": {
+          "comment": [
+            "get_transitions returns the zone's offset changes from $begin to $end, php's",
+            "DateTimeZone::getTransitions(): each entry carries ts, time, offset, isdst",
+            "and abbr, with an entry for the state at $begin first. dragonmantank's",
+            "cron-expression asks for a year either side of a date to find the DST change",
+            "a scheduled hour lands in."
+          ],
+          "params": [
+            "args"
+          ]
         }
       }
     },
