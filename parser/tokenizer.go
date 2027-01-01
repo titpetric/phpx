@@ -194,6 +194,7 @@ var tokenMultiOps = []struct {
 	{"^=", T_XOR_EQUAL},
 	{"==", T_IS_EQUAL},
 	{"!=", T_IS_NOT_EQUAL},
+	{"<>", T_IS_NOT_EQUAL},
 	{"<=", T_IS_SMALLER_OR_EQUAL},
 	{">=", T_IS_GREATER_OR_EQUAL},
 	{"&&", T_BOOLEAN_AND},

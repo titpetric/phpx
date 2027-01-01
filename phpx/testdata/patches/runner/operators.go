@@ -75,13 +75,13 @@ func phpCompare(op string, a, b any) bool {
 	// one escape is a bool or null on the other side, where both operands go
 	// through the bool domain and (bool)NAN is true.
 	if (isNaNValue(a) || isNaNValue(b)) && !inBoolDomain(a) && !inBoolDomain(b) {
-		return op == "!="
+		return op == "!=" || op == "<>"
 	}
 	c := phpval.Compare(a, b)
 	switch op {
 	case "==":
 		return c == 0
-	case "!=":
+	case "!=", "<>":
 		return c != 0
 	case "<":
 		return c < 0

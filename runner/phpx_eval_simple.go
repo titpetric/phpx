@@ -67,7 +67,7 @@ func (rt *Runtime) evalBinarySimple(n *model.Binary, scope *Scope) (any, bool, e
 	switch n.Op {
 	case "+", "-", "*", "/", "%", "**",
 		"&", "|", "^", "<<", ">>",
-		"==", "!=", "===", "!==", "<", "<=", ">", ">=",
+		"==", "!=", "<>", "===", "!==", "<", "<=", ">", ">=",
 		"&&", "||", "and", "or", "xor", "<=>":
 	default:
 		return nil, false, nil

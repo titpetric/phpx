@@ -221,7 +221,7 @@ func (dc *directCompiler) compileBinary(n *model.Binary) (closure, error) {
 		fn := dc.h.Bitwise
 		op := n.Op
 		return binary2(l, r, func(a, b any) (any, error) { return fn(op, a, b) }), nil
-	case "==", "!=", "===", "!==", "<", "<=", ">", ">=":
+	case "==", "!=", "<>", "===", "!==", "<", "<=", ">", ">=":
 		fn := dc.h.CompareResult
 		op := n.Op
 		return binary2(l, r, func(a, b any) (any, error) { return fn(op, a, b) }), nil

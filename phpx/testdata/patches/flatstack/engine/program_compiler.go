@@ -1463,7 +1463,7 @@ func (c *compiler) binary(node *model.Binary, path string) error {
 			return err
 		}
 		c.emit(instruction{op: opBinary, b: binOpClass(node.Op), name: node.Op})
-	case ".", "+", "-", "*", "/", "%", "**", "==", "!=", "===", "!==", "<", "<=", ">", ">=",
+	case ".", "+", "-", "*", "/", "%", "**", "==", "!=", "<>", "===", "!==", "<", "<=", ">", ">=",
 		"&", "|", "^", "<<", ">>", "<=>", "xor":
 		if err := c.expr(node.Left, path+".left"); err != nil {
 			return err

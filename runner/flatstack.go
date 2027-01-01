@@ -345,7 +345,7 @@ func (h flatHost) Binary(op string, left, right any) (any, error) {
 		return phpBitwise(op, left, right)
 	case "instanceof":
 		return phpInstanceOf(left, right), nil
-	case "==", "!=", "===", "!==", "<", "<=", ">", ">=":
+	case "==", "!=", "<>", "===", "!==", "<", "<=", ">", ">=":
 		return phpCompareResult(op, left, right)
 	case "<=>":
 		return phpSpaceshipResult(left, right)

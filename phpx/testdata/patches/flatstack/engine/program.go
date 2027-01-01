@@ -194,7 +194,7 @@ func binOpClass(op string) int {
 		return binGe
 	case "==":
 		return binEq
-	case "!=":
+	case "!=", "<>":
 		return binNe
 	case "===":
 		return binIdent
