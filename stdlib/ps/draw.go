@@ -194,8 +194,7 @@ func floodFill(im *GdImage, x, y int, packed int64) {
 	}
 }
 
-// fillEllipse paints the ellipse centred at (cx, cy) with full $width and
-// $height, clipped to the image, blending when the colour is not opaque.
+// fillEllipse paints the ellipse centred at (cx, cy) with full $width and $height, clipped to the image, blending when the colour is not opaque.
 func fillEllipse(im *GdImage, cx, cy, width, height int, packed int64) {
 	if width <= 0 || height <= 0 {
 		return
