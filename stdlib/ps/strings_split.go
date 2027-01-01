@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/titpetric/phpx/internal/phpval"
+	"github.com/titpetric/phpx/model"
 	"github.com/titpetric/phpx/modelutil"
 )
 
@@ -101,7 +102,45 @@ func phpSubstrReplace(str, replace string, offset int64, length ...int64) string
 	return str[:start] + replace + str[end:]
 }
 
-func phpStrReplace(search, replace, subject any) (string, error) {
+func phpStrReplace(search, replace, subject any) (any, error) {
+	if modelutil.IsCollection(subject) {
+		if arr, ok := subject.(*model.Array); ok {
+			out := model.NewArraySize(arr.Len())
+			var firstErr error
+			arr.Range(func(key, value any) bool {
+				next, err := phpStrReplaceScalar(search, replace, value)
+				if err != nil {
+					firstErr = err
+					return false
+				}
+				out.Set(key, next)
+				return true
+			})
+			if firstErr != nil {
+				return nil, firstErr
+			}
+			return out, nil
+		}
+		var out []any
+		var firstErr error
+		modelutil.RangeValues(subject, func(_, value any) bool {
+			next, err := phpStrReplaceScalar(search, replace, value)
+			if err != nil {
+				firstErr = err
+				return false
+			}
+			out = append(out, next)
+			return true
+		})
+		if firstErr != nil {
+			return nil, firstErr
+		}
+		return out, nil
+	}
+	return phpStrReplaceScalar(search, replace, subject)
+}
+
+func phpStrReplaceScalar(search, replace, subject any) (string, error) {
 	out, err := phpval.StringContext(subject)
 	if err != nil {
 		return "", err
