@@ -968,7 +968,7 @@ func (t *curlTransfer) fillInfo() {
 	i["redirect_time_us"] = int64(0)
 	i["starttransfer_time_us"] = int64(t.started / time.Microsecond)
 	i["total_time_us"] = int64(total / time.Microsecond)
-	if t.flag("CURLOPT_HEADER_OUT") || t.hasOpt(strconv.Itoa(int(curlOpt("CURLINFO_HEADER_OUT")))) {
+	if t.hasOpt("CURLINFO_HEADER_OUT") {
 		i["request_header"] = t.requestHeader
 	}
 }

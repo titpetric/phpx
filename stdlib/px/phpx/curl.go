@@ -67,9 +67,14 @@ func curlOpt(name string) int64 { return phpxCurlIntConstants[name] }
 var curlCallbackOptions = map[int64]string{}
 
 // curlOptionKnown reports whether n is an option number libcurl defines.
+// CURLINFO_HEADER_OUT is the one CURLINFO_* that curl_setopt() accepts, as
+// php 8.4 does for spatie/ray's client.
 func curlOptionKnown(n int64) bool {
 	if n < 0 {
 		return false
+	}
+	if n == curlOpt("CURLINFO_HEADER_OUT") {
+		return true
 	}
 	for name, v := range phpxCurlIntConstants {
 		if v == n && len(name) > 8 && name[:8] == "CURLOPT_" {

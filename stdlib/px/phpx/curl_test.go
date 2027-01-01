@@ -128,6 +128,21 @@ var_dump(curl_setopt($ch, CURLOPT_HTTPHEADER, ["X: y"]));
 	}
 }
 
+// TestCurlSetoptInfoHeaderOut pins CURLINFO_HEADER_OUT as the one CURLINFO_*
+// curl_setopt accepts, matching php 8.4, while another CURLINFO_* stays refused.
+func TestCurlSetoptInfoHeaderOut(t *testing.T) {
+	t.Parallel()
+	got := runCurl(t, `<?php
+$ch = curl_init("http://127.0.0.1:1/");
+var_dump(curl_setopt($ch, CURLINFO_HEADER_OUT, true));
+try { curl_setopt($ch, CURLINFO_HTTP_CODE, true); } catch (ValueError $e) { echo $e->getMessage(), "\n"; }
+`)
+	want := "bool(true)\ncurl_setopt(): Argument #2 ($option) is not a valid cURL option\n"
+	if got != want {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
 // TestCurlTLSHandshakeEOF pins errno 35 when an https URL meets a server that
 // hangs up on the handshake, where the transport reports a bare EOF.
 func TestCurlTLSHandshakeEOF(t *testing.T) {
