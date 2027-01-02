@@ -17,6 +17,14 @@ func derive(password string, p params) (string, error) {
 	if p.algo != algoBcrypt {
 		return argon2Hash(password, p)
 	}
+	if strings.IndexByte(password, 0) >= 0 {
+		return "", &linkError{class: "ValueError", message: "Bcrypt password must not contain null character"}
+	}
+	// PHP's bcrypt keeps the first 72 bytes and ignores the rest; x/crypto
+	// refuses a longer password instead.
+	if len(password) > 72 {
+		password = password[:72]
+	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), p.cost)
 	if err != nil {
 		return "", err
@@ -27,6 +35,9 @@ func derive(password string, p params) (string, error) {
 func bcryptVerify(password, hash string) bool {
 	if !bcryptRevision(hash) {
 		return false
+	}
+	if len(password) > 72 {
+		password = password[:72]
 	}
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
 }

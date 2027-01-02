@@ -115,6 +115,9 @@ func RegisterCrypto(rt *runner.Runtime) {
 		}
 		hash, err := derive(password, p)
 		if err != nil {
+			if _, ok := err.(runner.Throwable); ok {
+				return "", err
+			}
 			return "", fmt.Errorf("password_hash(): %w", err)
 		}
 		return hash, nil
