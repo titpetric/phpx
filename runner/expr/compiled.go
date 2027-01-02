@@ -62,10 +62,11 @@ type directCompiler struct {
 	// The setter writes the scope. A slot snapshot would hide that write from a
 	// later operand of the same expression.
 	outParams bool
-	// quietTail marks the property read an isset() argument ends on, which
-	// php answers from __isset alone. The base chain compiles with the mark
-	// cleared, because a read on the way needs its value.
-	quietTail bool
+	// quietTail marks the property read an isset() or empty() argument ends
+	// on: 1 for isset(), which php answers from __isset alone, and 2 for
+	// empty(), which asks __isset and then the value. The base chain compiles
+	// with the mark cleared, because a read on the way needs its value.
+	quietTail int
 	slots     map[string]int
 	vars      []BoundVar
 	calls     []string

@@ -6,4 +6,5 @@ package runner
 // isset() argument is the ordinary property read there.
 func (rt *Runtime) phpxInstallEnv(env map[string]any, ref *scopeRef) {
 	env["__getfinal"] = adapt(rt.helperGet(ref))
+	env["__getempty"] = adapt(rt.helperGet(ref))
 }

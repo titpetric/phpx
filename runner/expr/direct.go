@@ -338,7 +338,7 @@ func (dc *directCompiler) compile(e model.Expr) (closure, error) {
 		// compiles with the mark cleared: a property read on the way needs
 		// its value.
 		tail := dc.quietTail
-		dc.quietTail = false
+		dc.quietTail = 0
 		base, err := dc.compile(n.Base)
 		var name closure
 		if err == nil {
@@ -348,8 +348,11 @@ func (dc *directCompiler) compile(e model.Expr) (closure, error) {
 		if err != nil {
 			return nil, err
 		}
-		if tail {
+		switch tail {
+		case 1:
 			return baseCall("__getfinal", []closure{base, name}), nil
+		case 2:
+			return baseCall("__getempty", []closure{base, name}), nil
 		}
 		return baseCall("__get", []closure{base, name}), nil
 
@@ -531,7 +534,7 @@ func (dc *directCompiler) compileCall(n *model.Call) (closure, error) {
 			dc.quietTail = phpxQuietTail(n.Name, a)
 		}
 		c, err := dc.compile(a)
-		dc.quietTail = false
+		dc.quietTail = 0
 		if err != nil {
 			return nil, err
 		}

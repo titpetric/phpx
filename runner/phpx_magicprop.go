@@ -36,12 +36,13 @@ func (rt *Runtime) phpxMagicGet(obj *model.Object, name string, hidden bool, sco
 	}
 	if rt.phpxQuiet > 0 {
 		final := rt.phpxQuietFinal
+		empty := rt.phpxQuietEmpty
 		isset, has := rt.phpxMethod(obj.Class, "__isset")
 		if !has {
-			// isset($obj->p) is false without __isset, but a read the
-			// expression continues from, isset($obj->p['k']), needs the value
-			// and calls __get as php does.
-			if final || !hasGet {
+			// isset($obj->p) and empty($obj->p) answer without __get when
+			// there is no __isset; a read the expression continues from,
+			// isset($obj->p['k']), still needs the value.
+			if final || empty || !hasGet {
 				return nil, hasGet, nil
 			}
 		} else {
@@ -51,7 +52,12 @@ func (rt *Runtime) phpxMagicGet(obj *model.Object, name string, hidden bool, sco
 			if err != nil || !phpTruthy(set) {
 				return nil, true, err
 			}
-			if !hasGet || final {
+			if empty {
+				if !hasGet {
+					return nil, true, nil
+				}
+				// empty() asks for the value after __isset answers true.
+			} else if !hasGet || final {
 				rt.phpxQuietFinal = false
 				return true, true, nil
 			}
@@ -176,10 +182,10 @@ func (rt *Runtime) phpxGuard(obj *model.Object, name, kind string) func() {
 // the argument calls, and anything they call, read a property the ordinary
 // way. The returned func restores the caller's flag.
 func (rt *Runtime) phpxQuietSuspend() func() {
-	quiet, final := rt.phpxQuiet, rt.phpxQuietFinal
-	rt.phpxQuiet, rt.phpxQuietFinal = 0, false
+	quiet, final, empty := rt.phpxQuiet, rt.phpxQuietFinal, rt.phpxQuietEmpty
+	rt.phpxQuiet, rt.phpxQuietFinal, rt.phpxQuietEmpty = 0, false, false
 	return func() {
-		rt.phpxQuiet, rt.phpxQuietFinal = quiet, final
+		rt.phpxQuiet, rt.phpxQuietFinal, rt.phpxQuietEmpty = quiet, final, empty
 	}
 }
 
@@ -188,6 +194,7 @@ func (rt *Runtime) phpxQuietSuspend() func() {
 type phpxQuietMark struct {
 	quiet int
 	final bool
+	empty bool
 }
 
 // phpxQuietEnter and phpxQuietLeave bracket the evaluation of an isset() or
@@ -201,6 +208,19 @@ func (rt *Runtime) phpxQuietLeave() {
 		rt.phpxQuiet--
 	}
 	rt.phpxQuietFinal = false
+	rt.phpxQuietEmpty = false
+}
+
+// helperGetEmpty reads the property an empty() argument ends on. Without
+// __isset php never calls __get; with it, the value is what empty() tests.
+func (rt *Runtime) helperGetEmpty(ref *scopeRef) func(base any, name string) any {
+	get := rt.helperGet(ref)
+	return func(base any, name string) any {
+		quiet, final, empty := rt.phpxQuiet, rt.phpxQuietFinal, rt.phpxQuietEmpty
+		rt.phpxQuietEmpty = true
+		defer func() { rt.phpxQuiet, rt.phpxQuietFinal, rt.phpxQuietEmpty = quiet, final, empty }()
+		return get(base, name)
+	}
 }
 
 // phpxInQuiet reports whether the expression being evaluated is the argument of

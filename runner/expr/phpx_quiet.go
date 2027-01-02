@@ -44,13 +44,19 @@ func phpxQuietMagic(c closure) closure {
 	}
 }
 
-// phpxQuietTail reports whether an isset() argument ends on one property read.
-func phpxQuietTail(name string, arg model.Expr) bool {
-	prop, ok := modelutil.UnwrapParenthesized(arg).(*model.PropAccess)
-	if !ok || prop.NameExpr != nil {
-		return false
+// phpxQuietTail marks an isset() or empty() argument that ends on one
+// property read, dynamic property names included: 1 for isset(), 2 for empty().
+func phpxQuietTail(name string, arg model.Expr) int {
+	if _, ok := modelutil.UnwrapParenthesized(arg).(*model.PropAccess); !ok {
+		return 0
 	}
-	return strings.EqualFold(baseCallName(name), "isset")
+	switch {
+	case strings.EqualFold(baseCallName(name), "isset"):
+		return 1
+	case strings.EqualFold(baseCallName(name), "empty"):
+		return 2
+	}
+	return 0
 }
 
 // phpxPlain evaluates an operand with isset()'s quiet flag cleared, as php reads an index key.

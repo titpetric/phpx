@@ -10,6 +10,7 @@ import (
 func (rt *Runtime) phpxInstallEnv(env map[string]any, ref *scopeRef) {
 	env["__phpx_assign"] = adapt(rt.phpxHelperAssign(ref))
 	env["__getfinal"] = adapt(rt.helperGetFinal(ref))
+	env["__getempty"] = adapt(rt.helperGetEmpty(ref))
 	rt.phpxInstallRefAssign(env, ref)
 	rt.phpxInstallRefArg(env, ref)
 	rt.phpxInstallSplitBase(env, ref)

@@ -313,6 +313,9 @@ type Runtime struct {
 	// phpxQuietFinal is set when the isset() argument is one property read, which
 	// php answers from __isset alone.
 	phpxQuietFinal bool
+	// phpxQuietEmpty is set when the empty() argument is one property read:
+	// without __isset php does not call __get, and with it the value is read.
+	phpxQuietEmpty bool
 
 	// phpxSink receives the warnings PhpxWarning raises; see phpx_warning.go.
 	phpxSink func(level int64, message, file string, line int)
