@@ -90,7 +90,7 @@ func (rt *Runtime) Eval(e model.Expr, scope *Scope) (any, error) {
 		// started. See expr.Lazy.
 		cl, rt := cl, rt
 		vars[slot] = expr.Lazy(func() any {
-			return rt.newClosure(cl, captureClosureEnv(cl, scope))
+			return rt.newClosure(cl, rt.captureClosureEnv(cl, scope))
 		})
 	}
 	for i, name := range ce.vars {
