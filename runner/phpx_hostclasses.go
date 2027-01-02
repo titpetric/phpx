@@ -21,6 +21,8 @@ var phpxHostPHPClasses = map[string]bool{
 	"pdo": true, "resourcebundle": true, "sensitiveparametervalue": true,
 	"weakreference": true, "xmlreader": true, "xmlwriter": true,
 	"ziparchive": true, "finfo": true,
+	// PHP 8.4's Dom namespace classes answer to class_exists as php's do.
+	`dom\htmldocument`: true, `dom\xpath`: true,
 }
 
 // PhpxHiddenConstructorClass reports whether name is a host constructor with
@@ -42,4 +44,11 @@ func (rt *Runtime) PhpxHiddenConstructorClass(name string) bool {
 		return false
 	}
 	return !phpxHostPHPClasses[foldName(clean)]
+}
+
+// phpxHiddenHostClass reports whether name is a host constructor standing in
+// for a php class that an autoloader may still alias, such as Laravel's Mail
+// facade: the static call path must let the loader run before deciding.
+func (rt *Runtime) phpxHiddenHostClass(name string) bool {
+	return rt.PhpxHiddenConstructorClass(name)
 }

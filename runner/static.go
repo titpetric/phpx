@@ -191,7 +191,7 @@ func (rt *Runtime) helperStaticCall(ref *scopeRef) func(class string, methodValu
 			out, err := rt.invokeEntry(entry, args, scope)
 			return rt.phpxWrapHostStatic(class, name, out, scope), err
 		}
-		if !rt.hasClass(name) {
+		if !rt.hasClass(name) || rt.phpxHiddenHostClass(name) {
 			if err := rt.autoload(name, scope); err != nil {
 				return nil, err
 			}

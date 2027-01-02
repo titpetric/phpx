@@ -47,10 +47,13 @@ func registerPhpxDOM(rt *runner.Runtime) {
 	// The HTML5 parser builds the document it parses into through this
 	// factory: `new DOMImplementation`, a doctype, then the document.
 	rt.RegisterConstructor("DOMImplementation", func() *DOMImplementation { return &DOMImplementation{} })
-	// The class queries the document the caller parsed.
-	rt.RegisterConstructor("DOMXPath", func(document *DOMDocument) *DOMXPath {
+	// The class queries the document the caller parsed; PHP 8.4's Dom\XPath
+	// is the same query class beside the Dom\HTMLDocument parser.
+	xpath := func(document *DOMDocument) *DOMXPath {
 		return &DOMXPath{Document: document}
-	})
+	}
+	rt.RegisterConstructor("DOMXPath", xpath)
+	rt.RegisterConstructor(`Dom\XPath`, xpath)
 	registerDomHTML5(rt)
 }
 
