@@ -117,11 +117,8 @@
       ]
     },
     "DOMXPath": {
-      "comment": [
-        "The class queries the document the caller parsed."
-      ],
       "params": [
-        "document"
+        "value"
       ]
     },
     "Database": {
@@ -300,6 +297,11 @@
     "Dom\\XMLDocument": {
       "params": [
         "rest"
+      ]
+    },
+    "Dom\\XPath": {
+      "params": [
+        "value"
       ]
     },
     "DomainException": {

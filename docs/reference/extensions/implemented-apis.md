@@ -2520,6 +2520,14 @@ function imagecopyresampled(mixed $dst, mixed $src, int $dst_x, int $dst_y, int 
 
 ```php
 /**
+ * imagecreate returns a palette image; the fork's canvas is RGBA either
+ * way, and the flag records what the constructor meant.
+ */
+function imagecreate(int $width, int $height): mixed
+```
+
+```php
+/**
  * imagecreatefromgif decodes $filename as GIF and returns an image, or
  * false when the read fails.
  */
@@ -2583,8 +2591,25 @@ function imagefilledellipse(mixed $im, int $cx, int $cy, int $width, int $height
 ```
 
 ```php
+/**
+ * imagefilledpolygon fills the polygon whose points are listed as x, y
+ * pairs; the optional num_points argument every caller before 8.1 passed
+ * is accepted in front of the colour.
+ */
+function imagefilledpolygon(mixed $im, array $points, int $third, int ...$rest): bool
+```
+
+```php
 // imagefilledrectangle fills the rectangle with corners $x1, $y1 and $x2, $y2 in $color.
 function imagefilledrectangle(mixed $im, int $x1, int $y1, int $x2, int $y2, int $packed): bool
+```
+
+```php
+function imageftbbox(mixed $value1, mixed $value2, string $string1, string $string2, mixed ...$args): mixed
+```
+
+```php
+function imagefttext(object $value1, mixed $value2, mixed $value3, int $num1, int $num2, int $num3, string $string1, string $string2, mixed ...$args): mixed
 ```
 
 ```php
@@ -2632,6 +2657,11 @@ function imagepng(mixed $im, mixed ...$args): mixed
 ```
 
 ```php
+// imagepolygon outlines the polygon in $color at the current thickness.
+function imagepolygon(mixed $im, array $points, int $third, int ...$rest): bool
+```
+
+```php
 /**
  * imageresolution reads the image's horizontal and vertical resolution,
  * defaulting to 96 dpi, or sets both when given one or two values.
@@ -2645,6 +2675,19 @@ function imageresolution(mixed $im, mixed ...$rest): mixed
  * its alpha either way.
  */
 function imagesavealpha(mixed $im, bool $unused): bool
+```
+
+```php
+// imagesetpixel paints one pixel at $x, $y in $color.
+function imagesetpixel(mixed $im, int $x, int $y, int $packed): bool
+```
+
+```php
+/**
+ * imagesetthickness sets the line width imagepolygon draws with; zero and
+ * negative reset it to one pixel as GD does.
+ */
+function imagesetthickness(mixed $im, int $thickness): bool
 ```
 
 ```php
@@ -2666,19 +2709,11 @@ function imagetruecolortopalette(mixed $im, bool $dither, int $num_colors): bool
 ```
 
 ```php
-/**
- * imagettfbbox measures $text in the TrueType font at $size points and
- * returns php's eight-point box around the baseline origin.
- */
-function imagettfbbox(mixed $size, mixed $angle, string $font_filename, string $text, mixed ...$rest): mixed
+function imagettfbbox(mixed $value1, mixed $value2, string $string1, string $string2, mixed ...$args): mixed
 ```
 
 ```php
-/**
- * imagettftext draws $text in the TrueType font on $image at baseline
- * $x, $y and returns the box around the drawn glyphs.
- */
-function imagettftext(mixed $im, mixed $size, mixed $angle, int $x, int $y, int $packed, string $font_filename, string $text, mixed ...$rest): mixed
+function imagettftext(object $value1, mixed $value2, mixed $value3, int $num1, int $num2, int $num3, string $string1, string $string2, mixed ...$args): mixed
 ```
 
 ```php
@@ -4786,6 +4821,14 @@ function posix_getgid(): int
 function posix_getuid(): int
 ```
 
+```php
+/**
+ * posix_kill sends a signal to a process id, with 0 probing whether it
+ * exists, and answers false when the kernel refuses the signal.
+ */
+function posix_kill(int $pid, int $signal): bool
+```
+
 ### Runtime\PX\Reflection
 
 ```php
@@ -6129,10 +6172,9 @@ Registered from `stdlib/px/phpx`.
 Area `Runtime\PX\DOM`.
 
 ```php
-// The class queries the document the caller parsed.
 class DOMXPath
 {
-    public function __construct(mixed $document) {}
+    public function __construct(object $value) {}
 
     // query answers the nodes the expression selects.
     public function query(string $expression, mixed ...$context): mixed {}
@@ -6148,6 +6190,8 @@ class DOMXPath
     public function register_php_functions(mixed ...$unused): void {}
 }
 ```
+
+Also registered with this constructor: `Dom\XPath`.
 
 ### `Database`
 
