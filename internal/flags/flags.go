@@ -85,6 +85,12 @@ type Options struct {
 	// script file. CodeSet records the flag even when the program is empty.
 	Code    string
 	CodeSet bool
+
+	// NoIni, IniFile and IniDefs are php's own -n, -c and -d flags. phpx reads
+	// no ini files, so they are accepted and carry no behaviour of their own.
+	NoIni   bool
+	IniFile string
+	IniDefs []string
 }
 
 // Bind declares the shared flags on a command's flag set.
@@ -162,6 +168,26 @@ func Pre(args []string) (*Options, []string, error) {
 			continue
 		case leading && (arg == "-s" || arg == "--signal"):
 			target = &o.Signal
+		case arg == "-n":
+			// `php -n`: no php.ini. phpx loads no ini, so the flag is accepted alone.
+			o.NoIni = true
+			continue
+		case arg == "-c":
+			next, val, err := nextOptionValue(args, i, arg)
+			if err != nil {
+				return nil, nil, err
+			}
+			o.IniFile = val
+			i = next
+			continue
+		case arg == "-d":
+			next, val, err := nextOptionValue(args, i, arg)
+			if err != nil {
+				return nil, nil, err
+			}
+			o.IniDefs = append(o.IniDefs, val)
+			i = next
+			continue
 		case leading && arg == "-r":
 			// php -r <code>: the words after the program are its $argv, not
 			// more phpscript options.
@@ -224,11 +250,20 @@ func Pre(args []string) (*Options, []string, error) {
 	return o, remaining, nil
 }
 
+// nextOptionValue consumes the word following a two-word php option such as
+// `-c file` or `-d key=value`.
+func nextOptionValue(args []string, i int, arg string) (int, string, error) {
+	if i+1 >= len(args) {
+		return i, "", fmt.Errorf("%s requires an argument", arg)
+	}
+	return i + 1, args[i+1], nil
+}
+
 // valued names shared flags that take a value and consume the next word.
 var valued = map[string]bool{
 	"--include": true, "--cpuprofile": true, "--memprofile": true,
 	"--cover": true, "--coverfile": true, "--covermode": true, "--file": true, "--workdir": true,
-	"--stdlib": true, "-f": true, "-w": true, "-r": true,
+	"--stdlib": true, "-f": true, "-w": true, "-r": true, "-c": true, "-d": true,
 }
 
 // Split cuts the argument list after the script named for `run`. The words
