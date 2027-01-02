@@ -2,6 +2,7 @@ package runner
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/titpetric/phpx/model"
@@ -120,6 +121,10 @@ type closureEnv struct {
 	parent any
 	// called is the class `static::` resolves to, carried the same way.
 	called string
+	// declFile and declLine name where a closure literal was written, which
+	// PHP's error messages report as `{closure:file:line}`.
+	declFile string
+	declLine int
 
 	// statics holds this closure value's function-static bags: PHP keeps a
 	// `static $x` storage per closure instance and two counters built by
@@ -131,10 +136,12 @@ type closureEnv struct {
 }
 
 // captureClosureEnv snapshots scope for a closure declared in it.
-func captureClosureEnv(cl *model.Closure, scope *Scope) closureEnv {
+func (rt *Runtime) captureClosureEnv(cl *model.Closure, scope *Scope) closureEnv {
 	env := closureEnv{statics: map[*model.StaticVar]map[string]any{}}
 	env.filename, _ = scope.Get("__FILE__")
 	env.directory, _ = scope.Get("__DIR__")
+	env.declFile = rt.currentSourceFile()
+	env.declLine = rt.currentSourceLine()
 	if !cl.Static {
 		env.this, _ = scope.Get("this")
 	}
@@ -164,7 +171,14 @@ func (rt *Runtime) invokeClosure(cl *model.Closure, args []any, env closureEnv) 
 	// ordinary way; php's quiet covers the argument's own reads alone.
 	defer rt.phpxQuietSuspend()()
 	scope := rt.newScope()
-	scope.fn = "{closure}"
+	switch {
+	case env.declFile != "" && env.declLine > 0:
+		scope.fn = fmt.Sprintf("{closure:%s:%d}", env.declFile, env.declLine)
+	case env.declFile != "":
+		scope.fn = fmt.Sprintf("{closure:%s}", env.declFile)
+	default:
+		scope.fn = "{closure}"
+	}
 	rt.pushFrame(scope)
 	defer func() { rt.popFrameHolding(scope, ret) }()
 	scope.args = args
@@ -252,10 +266,58 @@ func combineErrors(errs ...error) error {
 	}
 }
 
+// phpxCheckArgumentCount refuses a call that stops short of a required
+// parameter, as php does with ArgumentCountError. A variadic tail is optional,
+// and a parameter after a default still counts as required up to its position.
+func (rt *Runtime) phpxCheckArgumentCount(decl *model.FuncDecl, args []any, scope *Scope) error {
+	return rt.phpxCheckArgumentCountGot(decl, len(args), scope)
+}
+
+// phpxCheckArgumentCountGot is phpxCheckArgumentCount for a call that already
+// knows how many arguments it passed, as the bytecode engine does.
+func (rt *Runtime) phpxCheckArgumentCountGot(decl *model.FuncDecl, got int, scope *Scope) error {
+	required, total := phpxArgumentCounts(decl)
+	if got >= required {
+		return nil
+	}
+	name := decl.Name
+	if strings.HasPrefix(scope.fn, "{closure") {
+		name = scope.fn
+	} else if c, ok := scope.Get("__class__"); ok {
+		if s, ok := c.(string); ok && s != "" {
+			name = s + "::" + decl.Name
+		}
+	}
+	return &ArgumentCountError{
+		Name: name, Want: total, Got: got, TooFew: true,
+		Required: required, AtLeast: required < total,
+		File: scope.callFile, Line: scope.callLine,
+	}
+}
+
+// phpxArgumentCounts answers how many arguments a declaration requires and
+// how many non-variadic parameters it declares. A variadic tail is optional,
+// and a parameter after a default counts as required up to its position.
+func phpxArgumentCounts(decl *model.FuncDecl) (required, total int) {
+	for i, p := range decl.Params {
+		if p.Variadic {
+			continue
+		}
+		total++
+		if p.Default == nil {
+			required = i + 1
+		}
+	}
+	return required, total
+}
+
 // bindParams binds positional args to parameters, applying defaults and collecting a variadic tail.
 func (rt *Runtime) bindParams(decl *model.FuncDecl, args []any, scope *Scope) error {
 	args, err := rt.phpxNamedArgs(decl, args, scope)
 	if err != nil {
+		return err
+	}
+	if err := rt.phpxCheckArgumentCount(decl, args, scope); err != nil {
 		return err
 	}
 	for i, p := range decl.Params {

@@ -21,8 +21,20 @@ func (st *execState) coerceArg(def userFuncDef, class string, index int, v any) 
 	return host.CoerceArg(def.decl, class, index, v)
 }
 
+// argCountHost refuses a call that stops short of a required parameter.
+type argCountHost interface {
+	CheckArgumentCount(decl *model.FuncDecl, class string, got int) error
+}
+
 // enterUserFrame pushes def's frame, binding its receiver, positionals and variadic tail.
 func (st *execState) enterUserFrame(def userFuncDef, class string, receiver any, hasReceiver bool, arguments []any) error {
+	if def.decl != nil {
+		if host, ok := st.host.(argCountHost); ok {
+			if err := host.CheckArgumentCount(def.decl, class, len(arguments)); err != nil {
+				return err
+			}
+		}
+	}
 	slots := def.paramSlots
 	if hasReceiver {
 		slots = slots[1:]

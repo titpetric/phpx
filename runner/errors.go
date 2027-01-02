@@ -76,8 +76,8 @@ func (e *HostPanicError) Error() string {
 	return fmt.Sprintf("host panic in %s: %v", e.Callable, e.Value)
 }
 
-// ArgumentCountError reports a call that passed more arguments than the
-// callable declares. PHP raises the same condition with the same name. The
+// ArgumentCountError reports a call that passed more or fewer arguments than
+// the callable declares. PHP raises the same condition with the same name. The
 // error names that class. `catch (ArgumentCountError $e)` and
 // `catch (Error $e)` match it, while `catch (Exception $e)` does not, as in
 // PHP.
@@ -85,17 +85,43 @@ type ArgumentCountError struct {
 	Name string
 	Want int
 	Got  int
+
+	// TooFew marks a userland call that stopped short of a required parameter,
+	// which PHP refuses whereas host bindings zero-pad omitted parameters.
+	TooFew bool
+	// Required is the fewest arguments the call takes, and AtLeast is true
+	// when an optional parameter or a variadic lets the call take more.
+	Required int
+	AtLeast  bool
+	// File and Line name the call site PHP reports for a too-short call.
+	File string
+	Line int
 }
 
 // ThrowableClass names the PHP class, implementing Throwable.
 func (e *ArgumentCountError) ThrowableClass() string { return "ArgumentCountError" }
 
-// Error is php's wording, and says "at most" since a binding spells PHP's
-// optional parameters as extra ones: too few arguments is legal and zero-padded.
+// Error is php's wording: a host binding that was handed extra arguments
+// says "expects at most", while a userland call that stopped short of a
+// required parameter says "Too few arguments to function".
 func (e *ArgumentCountError) Error() string {
 	name := e.Name
 	if name == "" {
 		name = "call"
+	}
+	if e.TooFew {
+		site := ""
+		if e.File != "" {
+			site = " in " + e.File
+			if e.Line > 0 {
+				site += fmt.Sprintf(" on line %d", e.Line)
+			}
+		}
+		expected, want := "exactly", e.Want
+		if e.AtLeast {
+			expected, want = "at least", e.Required
+		}
+		return fmt.Sprintf("Too few arguments to function %s(), %d passed%s and %s %d expected", name, e.Got, site, expected, want)
 	}
 	return fmt.Sprintf("%s() expects at most %s, %d given", name, plural(e.Want, "argument"), e.Got)
 }

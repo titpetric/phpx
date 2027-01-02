@@ -86,6 +86,24 @@ func (h *flatHost) CallMethod(receiver any, method string, args []any) (any, err
 	return result, err
 }
 
+// CheckArgumentCount refuses a bytecode call that stops short of a required
+// parameter, as the interpreter's bindParams does.
+func (h flatHost) CheckArgumentCount(decl *model.FuncDecl, class string, got int) error {
+	required, total := phpxArgumentCounts(decl)
+	if got >= required {
+		return nil
+	}
+	name := decl.Name
+	if class != "" {
+		name = class + "::" + decl.Name
+	}
+	return &ArgumentCountError{
+		Name: name, Want: total, Got: got, TooFew: true,
+		Required: required, AtLeast: required < total,
+		File: h.runtime.currentSourceFile(), Line: h.runtime.currentSourceLine(),
+	}
+}
+
 // CoerceArg answers the value a declared parameter binds in a weak-mode call.
 func (h *flatHost) CoerceArg(decl *model.FuncDecl, class string, index int, v any) (any, error) {
 	if index < 0 || index >= len(decl.Params) {
