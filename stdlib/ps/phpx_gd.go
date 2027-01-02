@@ -233,18 +233,22 @@ func phpxRegisterGD(rt *runner.Runtime, r gdRoot) {
 	})
 
 	// imagettfbbox measures $text in the TrueType font at $size points and
-	// returns php's eight-point box around the baseline origin.
-	rt.RegisterFunc("imagettfbbox", func(size, angle any, fontFilename, text string, rest ...any) any {
+	// returns php's eight-point box around the baseline origin. imageftbbox is
+	// php's older alias, which Intervention Image still calls.
+	bbox := func(size, angle any, fontFilename, text string, rest ...any) any {
 		box, ok := phpxTTFBox(size, r.resolve(fontFilename), text)
 		if !ok {
 			return false
 		}
 		return phpxTTFBoxPoints(box, 0, 0, phpval.Float(angle))
-	})
+	}
+	rt.RegisterFunc("imagettfbbox", bbox)
+	rt.RegisterFunc("imageftbbox", bbox)
 
 	// imagettftext draws $text in the TrueType font on $image at baseline
-	// $x, $y and returns the box around the drawn glyphs.
-	rt.RegisterFunc("imagettftext", func(im *GdImage, size, angle any, x, y, packed int64, fontFilename, text string, rest ...any) any {
+	// $x, $y and returns the box around the drawn glyphs; imagefttext is its
+	// older alias.
+	ttftext := func(im *GdImage, size, angle any, x, y, packed int64, fontFilename, text string, rest ...any) any {
 		if im == nil || im.m == nil {
 			return false
 		}
@@ -303,7 +307,9 @@ func phpxRegisterGD(rt *runner.Runtime, r gdRoot) {
 			}
 		}
 		return phpxTTFBoxPoints(box, x, y, deg)
-	})
+	}
+	rt.RegisterFunc("imagettftext", ttftext)
+	rt.RegisterFunc("imagefttext", ttftext)
 }
 
 func phpxTTFFace(size any, fontFilename string) (font.Face, bool) {

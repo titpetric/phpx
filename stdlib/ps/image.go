@@ -48,6 +48,7 @@ type GdImage struct {
 	interlace bool
 	xres      int
 	yres      int
+	thickness int
 }
 
 // Bounds is the image rectangle, for a host to read.
@@ -160,6 +161,17 @@ func registerCreate(rt *runner.Runtime, r gdRoot) {
 		m := image.NewRGBA(image.Rect(0, 0, int(width), int(height)))
 		fillRect(m, m.Bounds(), color.RGBA{A: 255})
 		return &GdImage{m: m, truecolor: true}, nil
+	})
+
+	// imagecreate returns a palette image; the fork's canvas is RGBA either
+	// way, and the flag records what the constructor meant.
+	rt.RegisterFunc("imagecreate", func(width, height int64) (any, error) {
+		if err := checkDimensions("imagecreate", width, height); err != nil {
+			return false, err
+		}
+		m := image.NewRGBA(image.Rect(0, 0, int(width), int(height)))
+		fillRect(m, m.Bounds(), color.RGBA{A: 255})
+		return &GdImage{m: m, truecolor: false}, nil
 	})
 
 	// imagecreatefromjpeg decodes $filename as JPEG and returns an image, or

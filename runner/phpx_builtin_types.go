@@ -40,6 +40,8 @@ var phpxBuiltinTypes = func() map[string]phpxBuiltinType {
 		{name: `Pdo\Mysql`, parent: "PDO"},
 		{name: `Pdo\Pgsql`, parent: "PDO"},
 		{name: `Pdo\Sqlite`, parent: "PDO"},
+		// unserialize() with allowed_classes false builds one of these.
+		{name: "__PHP_Incomplete_Class", final: true},
 	}
 	out := make(map[string]phpxBuiltinType, len(list))
 	for _, t := range list {

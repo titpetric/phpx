@@ -4,7 +4,10 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"sort"
 
+	"github.com/titpetric/phpx/internal/phpval"
+	"github.com/titpetric/phpx/model"
 	"github.com/titpetric/phpx/runner"
 )
 
@@ -51,6 +54,66 @@ func registerDraw(rt *runner.Runtime) {
 			return false
 		}
 		fillEllipse(im, int(cx), int(cy), int(width), int(height), packed)
+		return true
+	})
+
+	// imagesetpixel paints one pixel at $x, $y in $color.
+	rt.RegisterFunc("imagesetpixel", func(im *GdImage, x, y, packed int64) bool {
+		if im == nil || im.m == nil {
+			return false
+		}
+		if image_ptIn(im, x, y) {
+			blendPixel(im, int(x), int(y), packed)
+		}
+		return true
+	})
+
+	// imagesetthickness sets the line width imagepolygon draws with; zero and
+	// negative reset it to one pixel as GD does.
+	rt.RegisterFunc("imagesetthickness", func(im *GdImage, thickness int64) bool {
+		if im == nil || im.m == nil {
+			return false
+		}
+		if thickness < 1 {
+			thickness = 1
+		}
+		im.thickness = int(thickness)
+		return true
+	})
+
+	// imagefilledpolygon fills the polygon whose points are listed as x, y
+	// pairs; the optional num_points argument every caller before 8.1 passed
+	// is accepted in front of the colour.
+	rt.RegisterFunc("imagefilledpolygon", func(im *GdImage, points *model.Array, third int64, rest ...int64) bool {
+		if im == nil || im.m == nil {
+			return false
+		}
+		packed := third
+		if len(rest) > 0 {
+			packed = rest[0]
+		}
+		fillPolygon(im, polygonPoints(points), packed)
+		return true
+	})
+
+	// imagepolygon outlines the polygon in $color at the current thickness.
+	rt.RegisterFunc("imagepolygon", func(im *GdImage, points *model.Array, third int64, rest ...int64) bool {
+		if im == nil || im.m == nil {
+			return false
+		}
+		packed := third
+		if len(rest) > 0 {
+			packed = rest[0]
+		}
+		pts := polygonPoints(points)
+		thick := im.thickness
+		if thick < 1 {
+			thick = 1
+		}
+		for i := range pts {
+			a, b := pts[i], pts[(i+1)%len(pts)]
+			thickLine(im, int(math.Round(a[0])), int(math.Round(a[1])), int(math.Round(b[0])), int(math.Round(b[1])), packed, thick)
+		}
 		return true
 	})
 
@@ -235,6 +298,93 @@ func fillEllipse(im *GdImage, cx, cy, width, height int, packed int64) {
 		}
 		for x := xs; x < xe; x++ {
 			blendPixel(im, x, y, packed)
+		}
+	}
+}
+
+// polygonPoints reads a polygon's vertices from either the flat x, y list
+// PHP 8.1+ takes or the older array of [x, y] pairs.
+func polygonPoints(points *model.Array) [][2]float64 {
+	var out [][2]float64
+	if points == nil {
+		return out
+	}
+	var vals []any
+	points.Range(func(_, v any) bool { vals = append(vals, v); return true })
+	if len(vals) == 1 {
+		if nested, ok := vals[0].(*model.Array); ok && nested != nil {
+			return polygonPoints(nested)
+		}
+	}
+	if len(vals) > 0 {
+		if _, ok := vals[0].(*model.Array); ok {
+			for _, v := range vals {
+				if pair, ok := v.(*model.Array); ok {
+					coords := polygonPoints(pair)
+					if len(coords) > 0 {
+						out = append(out, coords[0])
+					}
+				}
+			}
+			return out
+		}
+	}
+	for i := 0; i+1 < len(vals); i += 2 {
+		out = append(out, [2]float64{phpval.Float(vals[i]), phpval.Float(vals[i+1])})
+	}
+	return out
+}
+
+// fillPolygon paints the polygon with the even-odd scanline rule at pixel
+// centres, blending each pixel as the colour requires.
+func fillPolygon(im *GdImage, pts [][2]float64, packed int64) {
+	if len(pts) < 3 {
+		return
+	}
+	b := im.m.Bounds()
+	minY, maxY := pts[0][1], pts[0][1]
+	for _, p := range pts {
+		if p[1] < minY {
+			minY = p[1]
+		}
+		if p[1] > maxY {
+			maxY = p[1]
+		}
+	}
+	y0 := max(int(math.Floor(minY)), b.Min.Y)
+	y1 := min(int(math.Ceil(maxY)), b.Max.Y-1)
+	for y := y0; y <= y1; y++ {
+		yc := float64(y) + 0.5
+		var xs []float64
+		for i := range pts {
+			a, c := pts[i], pts[(i+1)%len(pts)]
+			if (a[1] <= yc && c[1] > yc) || (c[1] <= yc && a[1] > yc) {
+				xs = append(xs, a[0]+(yc-a[1])*(c[0]-a[0])/(c[1]-a[1]))
+			}
+		}
+		sort.Float64s(xs)
+		for i := 0; i+1 < len(xs); i += 2 {
+			x0 := max(int(math.Ceil(xs[i]-0.5)), b.Min.X)
+			x1 := min(int(math.Floor(xs[i+1]-0.5)), b.Max.X-1)
+			for x := x0; x <= x1; x++ {
+				blendPixel(im, x, y, packed)
+			}
+		}
+	}
+}
+
+// thickLine draws a line of the given pixel thickness by offsetting the
+// one-pixel line in a square around its centre.
+func thickLine(im *GdImage, x1, y1, x2, y2 int, packed int64, thickness int) {
+	if thickness <= 1 {
+		line(im, x1, y1, x2, y2, packed)
+		return
+	}
+	lo := -(thickness - 1) / 2
+	hi := thickness / 2
+	for dy := lo; dy <= hi; dy++ {
+		for dx := lo; dx <= hi; dx++ {
+			line(im, x1+dx, y1+dy, x2+dx, y2+dy, packed)
 		}
 	}
 }
