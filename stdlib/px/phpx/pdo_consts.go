@@ -3,6 +3,8 @@
 package phpx
 
 import (
+	"strings"
+
 	"github.com/titpetric/phpx/runner"
 )
 
@@ -121,8 +123,27 @@ var pdoConsts = map[string]any{
 // programs, so a registered class or class source would leave the constants
 // unresolved. The host constant registry is the runtime's own and survives.
 func installPDOClass() {
+	// PHP 8.4 exposes the driver constants on PDO and on one subclass per
+	// driver: Pdo\Mysql, Pdo\Pgsql and Pdo\Sqlite. A subclass inherits PDO's
+	// constants and adds its driver's names without the driver prefix.
+	register := func(class, name string, value any) {
+		runner.PhpxRegisterHostConst(class, name, value)
+	}
 	for name, value := range pdoConsts {
-		runner.PhpxRegisterHostConst("PDO", name, value)
+		register("PDO", name, value)
+		register(`Pdo\Mysql`, name, value)
+		register(`Pdo\Pgsql`, name, value)
+		register(`Pdo\Sqlite`, name, value)
+	}
+	for name, value := range pdoConsts {
+		switch {
+		case strings.HasPrefix(name, "MYSQL_"):
+			register(`Pdo\Mysql`, strings.TrimPrefix(name, "MYSQL_"), value)
+		case strings.HasPrefix(name, "PGSQL_"):
+			register(`Pdo\Pgsql`, strings.TrimPrefix(name, "PGSQL_"), value)
+		case strings.HasPrefix(name, "SQLITE_"):
+			register(`Pdo\Sqlite`, strings.TrimPrefix(name, "SQLITE_"), value)
+		}
 	}
 }
 

@@ -19,6 +19,11 @@ func TestExtensionLoaded(t *testing.T) {
 	if !extensionLoaded(exists, hasClass, "pdo") {
 		t.Fatal("pdo names a class marker and the class is present")
 	}
+	for _, driver := range []string{"pdo_mysql", "pdo_pgsql", "pdo_sqlite"} {
+		if !extensionLoaded(exists, hasClass, driver) {
+			t.Fatalf("%s names the PDO driver the binding carries", driver)
+		}
+	}
 	if !extensionLoaded(exists, hasClass, "bcmath") {
 		t.Fatal("bcmath names bcadd, which the runtime carries")
 	}

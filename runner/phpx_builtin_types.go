@@ -36,6 +36,10 @@ var phpxBuiltinTypes = func() map[string]phpxBuiltinType {
 			methods: []string{"getMessage", "getCode", "getFile", "getLine", "getTrace", "getTraceAsString", "getPrevious", "__toString"}},
 		{name: "UnitEnum", iface: true, methods: []string{"cases"}},
 		{name: "BackedEnum", iface: true, interfaces: []string{"UnitEnum"}, methods: []string{"from", "tryFrom"}},
+		// PHP 8.4's per-driver PDO subclasses carry their driver constants.
+		{name: `Pdo\Mysql`, parent: "PDO"},
+		{name: `Pdo\Pgsql`, parent: "PDO"},
+		{name: `Pdo\Sqlite`, parent: "PDO"},
 	}
 	out := make(map[string]phpxBuiltinType, len(list))
 	for _, t := range list {
