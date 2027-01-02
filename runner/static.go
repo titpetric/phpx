@@ -295,7 +295,9 @@ func (rt *Runtime) helperCallableMember(ref *scopeRef) func(target, method any) 
 	return func(target, method any) (any, error) {
 		scope := ref.scope
 		if class, ok := target.(string); ok {
-			resolved, err := resolveClassName(class, scope)
+			// `static::method(...)` keeps late static binding: the callable
+			// runs in the called class, not the class that wrote the method.
+			resolved, err := resolveCalledClass(class, scope)
 			if err != nil {
 				return nil, err
 			}
