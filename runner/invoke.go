@@ -24,6 +24,8 @@ var errorType = reflect.TypeOf((*error)(nil)).Elem()
 
 var durationType = reflect.TypeOf(time.Duration(0))
 
+var arrayPtrType = reflect.TypeOf((*model.Array)(nil))
+
 // callbackPanic sends a PHP callback's error through a Go frame returning no error.
 type callbackPanic struct{ err error }
 
@@ -314,6 +316,13 @@ func coerceArg(want reflect.Type, v any) (reflect.Value, bool) {
 	rv := reflect.ValueOf(v)
 	if rv.Type().AssignableTo(want) {
 		return rv, true
+	}
+	// A binding that answered a Go slice holds PHP's array when another
+	// binding takes one, as in vsprintf($format, str_split(...)).
+	if want == arrayPtrType {
+		if arr, ok := phpxOwnedArray(v).(*model.Array); ok {
+			return reflect.ValueOf(arr), true
+		}
 	}
 	// A script object that extends a host class (CarbonTimeZone extends
 	// DateTimeZone) goes into a binding as the Go value behind it.
